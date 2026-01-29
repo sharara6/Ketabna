@@ -4,7 +4,7 @@ import 'package:ketabna/features/auth/presentation/screens/login_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/signup_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/reset_password_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/home_screen.dart';
-import 'package:ketabna/features/auth/presentation/screens/signup_success_screen.dart';
+import 'package:ketabna/features/auth/presentation/screens/onboarding_screen.dart';
 
 class AppRouter {
   static final router = GoRouter(
@@ -27,8 +27,8 @@ class AppRouter {
         builder: (context, state) => const HomeScreen(),
       ),
       GoRoute(
-        path: '/signup-success',
-        builder: (context, state) => const SignupSuccessScreen(),
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
       ),
     ],
   );

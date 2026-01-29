@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/l10n/app_strings.dart';
+import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/utils/validators.dart';
+import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/auth/data/repositories/auth_repository.dart';
 
@@ -46,7 +49,14 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       );
 
       if (mounted) {
-        context.go('/signup-success');
+        final t = AppStrings.get(ref.read(localeProvider));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t.signUpSuccessful),
+            backgroundColor: Colors.green,
+          ),
+        );
+        context.go('/onboarding');
       }
     } catch (e) {
       if (mounted) {
@@ -66,9 +76,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final locale = ref.watch(localeProvider);
+    final t = AppStrings.get(locale);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Create Account'),
+        title: Text(t.createAccount),
+        actions: const [LanguageSwitcher()],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -79,35 +93,32 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 20),
-                // Name Field
                 TextFormField(
                   controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Full Name',
-                    prefixIcon: Icon(Icons.person_outlined),
+                  decoration: InputDecoration(
+                    labelText: t.fullName,
+                    prefixIcon: const Icon(Icons.person_outlined),
                   ),
-                  validator: (value) => Validators.required(value, 'Name'),
+                  validator: (value) => Validators.required(value, t.fullName),
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 20),
-                // Email Field
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email_outlined),
+                  decoration: InputDecoration(
+                    labelText: t.email,
+                    prefixIcon: const Icon(Icons.email_outlined),
                   ),
                   validator: Validators.email,
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 20),
-                // Password Field
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
-                    labelText: 'Password',
+                    labelText: t.password,
                     prefixIcon: const Icon(Icons.lock_outlined),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -124,12 +135,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 20),
-                // Confirm Password Field
                 TextFormField(
                   controller: _confirmPasswordController,
                   obscureText: _obscureConfirmPassword,
                   decoration: InputDecoration(
-                    labelText: 'Confirm Password',
+                    labelText: t.confirmPassword,
                     prefixIcon: const Icon(Icons.lock_outlined),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -151,32 +161,31 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   onFieldSubmitted: (_) => _handleSignup(),
                 ),
                 const SizedBox(height: 32),
-                // Sign Up Button
                 ElevatedButton(
                   onPressed: _isLoading ? null : _handleSignup,
                   child: _isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           height: 20,
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                                Theme.of(context).colorScheme.onPrimary),
                           ),
                         )
-                      : const Text('Sign Up'),
+                      : Text(t.signUp),
                 ),
                 const SizedBox(height: 24),
-                // Login Link
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Already have an account? ',
+                      t.alreadyHaveAccount,
                       style: TextStyle(color: Colors.grey[600]),
                     ),
                     TextButton(
                       onPressed: () => context.pop(),
-                      child: const Text('Login'),
+                      child: Text(t.login),
                     ),
                   ],
                 ),

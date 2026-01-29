@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/l10n/app_strings.dart';
+import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/utils/validators.dart';
+import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/auth/data/repositories/auth_repository.dart';
 
@@ -62,6 +65,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final locale = ref.watch(localeProvider);
+    final t = AppStrings.get(locale);
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -71,10 +77,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 60),
-                // Logo/Title
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [const LanguageSwitcher(forAppBar: false)],
+                ),
+                const SizedBox(height: 40),
                 Text(
-                  'Ketabna',
+                  t.appTitle,
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.primary,
@@ -83,31 +92,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'BookSwap Egypt',
+                  t.appSubtitle,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: Colors.grey[600],
                       ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 60),
-                // Email Field
+                const SizedBox(height: 40),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email_outlined),
+                  decoration: InputDecoration(
+                    labelText: t.email,
+                    prefixIcon: const Icon(Icons.email_outlined),
                   ),
                   validator: Validators.email,
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 20),
-                // Password Field
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
-                    labelText: 'Password',
+                    labelText: t.password,
                     prefixIcon: const Icon(Icons.lock_outlined),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -125,41 +132,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onFieldSubmitted: (_) => _handleLogin(),
                 ),
                 const SizedBox(height: 12),
-                // Forgot Password
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => context.push('/reset-password'),
-                    child: const Text('Forgot Password?'),
+                    child: Text(t.forgotPassword),
                   ),
                 ),
                 const SizedBox(height: 32),
-                // Login Button
                 ElevatedButton(
                   onPressed: _isLoading ? null : _handleLogin,
                   child: _isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           height: 20,
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                                Theme.of(context).colorScheme.onPrimary),
                           ),
                         )
-                      : const Text('Login'),
+                      : Text(t.login),
                 ),
                 const SizedBox(height: 24),
-                // Sign Up Link
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "Don't have an account? ",
+                      t.dontHaveAccount,
                       style: TextStyle(color: Colors.grey[600]),
                     ),
                     TextButton(
                       onPressed: () => context.push('/signup'),
-                      child: const Text('Sign Up'),
+                      child: Text(t.signUp),
                     ),
                   ],
                 ),

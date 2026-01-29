@@ -48,7 +48,7 @@ class AppConstants {
   static const List<String> languages = [
     'Arabic',
     'English',
-    'Both',
+    'Other languages',
   ];
 
   // Common Cairo Neighborhoods (example)
@@ -77,4 +77,17 @@ class AppConstants {
     'Montaza',
     'Other',
   ];
+
+  /// Neighborhoods for a given city (Cairo, Alexandria get lists; others get [Other]).
+  static List<String> neighborhoodsForCity(String? city) {
+    if (city == null || city.isEmpty) return ['Other'];
+    switch (city) {
+      case 'Cairo':
+        return cairoNeighborhoods;
+      case 'Alexandria':
+        return alexandriaNeighborhoods;
+      default:
+        return ['Other'];
+    }
+  }
 }

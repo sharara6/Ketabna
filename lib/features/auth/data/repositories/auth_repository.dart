@@ -91,6 +91,29 @@ class AuthRepository {
     }
   }
 
+  /// Updates onboarding fields (city, neighborhood, favoriteGenres, languages).
+  Future<void> updateUserOnboarding({
+    required String uid,
+    required String? city,
+    required String? neighborhood,
+    required List<String> favoriteGenres,
+    required List<String> languages,
+  }) async {
+    try {
+      await _firestore.collection('users').doc(uid).set(
+            {
+              'city': city,
+              'neighborhood': neighborhood,
+              'favoriteGenres': favoriteGenres,
+              'languages': languages,
+            },
+            SetOptions(merge: true),
+          );
+    } catch (e) {
+      throw Exception('Failed to save onboarding: $e');
+    }
+  }
+
   String _handleAuthError(dynamic error) {
     if (error is FirebaseAuthException) {
       switch (error.code) {
