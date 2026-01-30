@@ -1,11 +1,15 @@
+import 'dart:io';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:ketabna/features/auth/domain/models/user_model.dart';
 
 class AuthRepository {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseStorage _storage = FirebaseStorage.instance;
 
   User? get currentUser => _auth.currentUser;
 
@@ -91,6 +95,16 @@ class AuthRepository {
     }
   }
 
+  /// Real-time stream of user document for [uid].
+  Stream<UserModel?> streamUserData(String uid) {
+    return _firestore.collection('users').doc(uid).snapshots().map((snap) {
+      if (snap.exists && snap.data() != null) {
+        return UserModel.fromMap(snap.data()!);
+      }
+      return null;
+    });
+  }
+
   /// Updates onboarding fields (city, neighborhood, favoriteGenres, languages).
   Future<void> updateUserOnboarding({
     required String uid,
@@ -111,6 +125,37 @@ class AuthRepository {
           );
     } catch (e) {
       throw Exception('Failed to save onboarding: $e');
+    }
+  }
+
+  /// Uploads profile photo to Storage and returns download URL.
+  Future<String> uploadProfilePhoto({required String uid, required File file}) async {
+    try {
+      final ref = _storage.ref().child('users').child(uid).child('profile.jpg');
+      await ref.putFile(file);
+      return await ref.getDownloadURL();
+    } catch (e) {
+      throw Exception('Failed to upload photo: $e');
+    }
+  }
+
+  /// Updates profile fields (photoUrl, bio) in Firestore.
+  Future<void> updateUserProfile({
+    required String uid,
+    String? photoUrl,
+    String? bio,
+  }) async {
+    try {
+      final data = <String, dynamic>{};
+      if (photoUrl != null) data['photoUrl'] = photoUrl;
+      if (bio != null) data['bio'] = bio;
+      if (data.isEmpty) return;
+      await _firestore.collection('users').doc(uid).set(
+            data,
+            SetOptions(merge: true),
+          );
+    } catch (e) {
+      throw Exception('Failed to save profile: $e');
     }
   }
 

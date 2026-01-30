@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
+import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/data/repositories/auth_repository.dart';
@@ -27,6 +28,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       AppConstants.neighborhoodsForCity(_selectedCity);
 
   /// Effective neighborhood to save: custom name if "Other", else selected.
+  /// User-typed text (e.g. Arabic) is saved as-is; Firestore stores UTF-8.
   String? get _neighborhoodToSave {
     if (_selectedNeighborhood == 'Other' &&
         _customNeighborhoodName != null &&
@@ -80,7 +82,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           SnackBar(content: Text(t.pleaseSignInAgain)),
         );
       }
-      context.go('/login');
+      context.go(AppRoutes.login);
       return;
     }
 
@@ -121,7 +123,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       );
 
       if (mounted) {
-        context.go('/home');
+        context.go(AppRoutes.home);
       }
     } catch (e) {
       if (mounted) {

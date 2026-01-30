@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/utils/validators.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -45,7 +46,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       if (mounted) {
         // Navigate to home (will redirect to profile setup if needed)
-        context.go('/home');
+        context.go(AppRoutes.home);
       }
     } catch (e) {
       if (mounted) {
@@ -135,7 +136,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () => context.push('/reset-password'),
+                    onPressed: () => context.push(AppRoutes.resetPassword),
                     child: Text(t.forgotPassword),
                   ),
                 ),
@@ -163,7 +164,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: TextStyle(color: Colors.grey[600]),
                     ),
                     TextButton(
-                      onPressed: () => context.push('/signup'),
+                      onPressed: () => context.push(AppRoutes.signup),
                       child: Text(t.signUp),
                     ),
                   ],

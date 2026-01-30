@@ -36,6 +36,21 @@ abstract class AppStrings {
   String get welcome;
   String get loggedInAs;
   String get comingSoon;
+  String get editProfile;
+  String get profileSetup;
+  String get uploadPhotoOptional;
+  String get bioOptional;
+  String get save;
+  String get profilePhoto;
+  String get bio;
+  String get saveSuccess;
+  String get viewProfile;
+  String get city;
+  String get neighborhood;
+  String get genres;
+  String get languages;
+  String get noBio;
+  String get retry;
   String get logout;
   String get pleaseSignInAgain;
   String get languageEn;
@@ -126,6 +141,36 @@ class _AppStringsEn extends AppStrings {
   String get loggedInAs => 'Logged in as: ';
   @override
   String get comingSoon => 'Profile and other features coming soon...';
+  @override
+  String get editProfile => 'Edit profile';
+  @override
+  String get profileSetup => 'Profile setup';
+  @override
+  String get uploadPhotoOptional => 'Upload profile photo (optional)';
+  @override
+  String get bioOptional => 'Bio (optional)';
+  @override
+  String get save => 'Save';
+  @override
+  String get profilePhoto => 'Profile photo';
+  @override
+  String get bio => 'Bio';
+  @override
+  String get saveSuccess => 'Profile saved.';
+  @override
+  String get viewProfile => 'Profile';
+  @override
+  String get city => 'City';
+  @override
+  String get neighborhood => 'Neighborhood';
+  @override
+  String get genres => 'Genres';
+  @override
+  String get languages => 'Languages';
+  @override
+  String get noBio => 'No bio yet.';
+  @override
+  String get retry => 'Retry';
   @override
   String get logout => 'Logout';
   @override
@@ -218,6 +263,36 @@ class _AppStringsAr extends AppStrings {
   String get loggedInAs => 'مسجل كـ ';
   @override
   String get comingSoon => 'الملف والميزات الأخرى قريباً...';
+  @override
+  String get editProfile => 'تعديل ملفك';
+  @override
+  String get profileSetup => 'انشاء الملف';
+  @override
+  String get uploadPhotoOptional => 'رفع صورة الملف (اختياري)';
+  @override
+  String get bioOptional => 'نبذة (اختياري)';
+  @override
+  String get save => 'حفظ';
+  @override
+  String get profilePhoto => 'صورة الملف';
+  @override
+  String get bio => 'نبذة';
+  @override
+  String get saveSuccess => 'تم حفظ الملف.';
+  @override
+  String get viewProfile => 'الملف';
+  @override
+  String get city => 'المدينة';
+  @override
+  String get neighborhood => 'المنطقة';
+  @override
+  String get genres => 'الأنواع';
+  @override
+  String get languages => 'اللغات';
+  @override
+  String get noBio => 'لا توجد نبذة بعد.';
+  @override
+  String get retry => 'إعادة المحاولة';
   @override
   String get logout => 'تسجيل الخروج';
   @override

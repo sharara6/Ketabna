@@ -52,7 +52,7 @@ lib/firebase_options.dart
 # Firebase (web - optional, if generated in your setup)
 web/firebase-config.js
 
-# Environment variables
+# Environment variables (not used in this project; keep ignored if added later)
 .env
 .env.local
 

@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
-import 'package:ketabna/features/auth/data/repositories/auth_repository.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -20,19 +20,7 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(t.appTitle),
-        actions: [
-          const LanguageSwitcher(),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              final authRepository = ref.read(authRepositoryProvider);
-              await authRepository.signOut();
-              if (context.mounted) {
-                context.go('/login');
-              }
-            },
-          ),
-        ],
+        actions: const [LanguageSwitcher()],
       ),
       body: Center(
         child: Column(
@@ -58,6 +46,18 @@ class HomeScreen extends ConsumerWidget {
             Text(
               t.comingSoon,
               style: const TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: () => context.push(AppRoutes.profile),
+              icon: const Icon(Icons.person_outline),
+              label: Text(t.viewProfile),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => context.push(AppRoutes.profileSetup),
+              icon: const Icon(Icons.edit),
+              label: Text(t.editProfile),
             ),
           ],
         ),
