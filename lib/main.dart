@@ -7,6 +7,7 @@ import 'package:ketabna/core/router/app_router.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/utils/platform_utils.dart';
+import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/firebase_options.dart';
 
 void main() async {
@@ -36,6 +37,27 @@ class KetabnaApp extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
     final isRtl = locale.languageCode == 'ar';
 
+    ref.listen(authStateProvider, (prev, next) {
+      next.when(
+        loading: () => ref.read(authRefreshNotifierProvider).setLoading(),
+        data: (user) => ref.read(authRefreshNotifierProvider).setUser(user),
+        error: (_, __) => ref.read(authRefreshNotifierProvider).setUser(null),
+      );
+    });
+
+    ref.listen(currentUserDataProvider, (prev, next) {
+      next.whenOrNull(
+        data: (userModel) {
+          final complete = userModel != null &&
+              userModel.favoriteGenres.isNotEmpty &&
+              userModel.languages.isNotEmpty;
+          ref.read(authRefreshNotifierProvider).setOnboardingComplete(complete);
+        },
+      );
+    });
+
+    final goRouter = ref.watch(goRouterProvider);
+
     return MaterialApp.router(
       title: 'Ketabna - BookSwap Egypt',
       theme: AppTheme.lightTheme,
@@ -53,7 +75,7 @@ class KetabnaApp extends ConsumerWidget {
         textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
         child: child!,
       ),
-      routerConfig: AppRouter.router,
+      routerConfig: goRouter,
       debugShowCheckedModeBanner: false,
     );
   }
