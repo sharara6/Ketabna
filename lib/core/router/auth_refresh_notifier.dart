@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 class AuthRefreshNotifier extends ChangeNotifier {
   User? _user;
   bool _isLoading = true;
+
   /// True = onboarding done (has genres + languages), false = not done, null = still loading user data.
   bool? _onboardingComplete;
 

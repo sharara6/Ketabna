@@ -63,7 +63,9 @@ class KetabnaApp extends ConsumerWidget {
           } else {
             final complete = userModel.favoriteGenres.isNotEmpty &&
                 userModel.languages.isNotEmpty;
-            ref.read(authRefreshNotifierProvider).setOnboardingComplete(complete);
+            ref
+                .read(authRefreshNotifierProvider)
+                .setOnboardingComplete(complete);
           }
         },
       );
