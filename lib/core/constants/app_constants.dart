@@ -2,20 +2,8 @@ class AppConstants {
   // Egyptian Cities
   static const List<String> egyptianCities = [
     'Cairo',
-    'Alexandria',
     'Giza',
-    'Shubra El Kheima',
-    'Port Said',
-    'Suez',
-    'Luxor',
-    'Aswan',
-    'Mansoura',
-    'Tanta',
-    'Ismailia',
-    'Damietta',
-    'Zagazig',
-    'Asyut',
-    'Minya',
+    'Alexandria',
     'Other',
   ];
 
@@ -51,7 +39,7 @@ class AppConstants {
     'Other languages',
   ];
 
-  // Common Cairo Neighborhoods (example)
+  // Common Cairo Neighborhoods
   static const List<String> cairoNeighborhoods = [
     'Zamalek',
     'Maadi',
@@ -63,10 +51,43 @@ class AppConstants {
     'Mohandessin',
     'Garden City',
     'Downtown',
+    'Giza Square',
+    'Shubra',
+    'Abbasia',
+    'Tawfiq',
+    'Rod El Farag',
+    'Imbaba',
+    'Kasr El Nile',
+    'Bulaq',
+    'Fatih',
     'Other',
   ];
 
-  // Common Alexandria Neighborhoods (example)
+  // Common Giza Neighborhoods
+  static const List<String> gizaNeighborhoods = [
+    'Dokki',
+    'Haraneya',
+    'Agouza',
+    'Mohandessin',
+    '6th of October City',
+    'Sheikh Zayed',
+    'New Giza',
+    'Haram',
+    'Kerdasa',
+    'Wahat',
+    'Badrasheen',
+    'Fayoum Road',
+    'Imbaba',
+    'Bulaq',
+    'Pyramids Area',
+    'Giza Square',
+    'Zamalek',
+    '15 May City',
+    'Nahia City',
+    'Other',
+  ];
+
+  // Common Alexandria Neighborhoods
   static const List<String> alexandriaNeighborhoods = [
     'Stanley',
     'Sidi Bishr',
@@ -75,15 +96,32 @@ class AppConstants {
     'Smouha',
     'Miami',
     'Montaza',
+    'Assafra',
+    'Mandara',
+    'Bahary',
+    'Azarita',
+    'Sporting',
+    'Mahatet Masr',
+    'Nuzha',
+    'Loran',
+    'Muharam Beh',
+    'Ramleh Station',
+    'Cleopatra',
+    'San Stefano',
+    'Rushdy',
+    'Agami',
+    'New Alamein',
     'Other',
   ];
 
-  /// Neighborhoods for a given city (Cairo, Alexandria get lists; others get [Other]).
+  /// Neighborhoods for a given city (Cairo, Giza, Alexandria get lists; others get [Other]).
   static List<String> neighborhoodsForCity(String? city) {
     if (city == null || city.isEmpty) return ['Other'];
     switch (city) {
       case 'Cairo':
         return cairoNeighborhoods;
+      case 'Giza':
+        return gizaNeighborhoods;
       case 'Alexandria':
         return alexandriaNeighborhoods;
       default:

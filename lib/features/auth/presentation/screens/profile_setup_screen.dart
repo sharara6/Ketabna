@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
@@ -20,15 +21,41 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
+  // Controllers
   final _bioController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _customNeighborhoodController = TextEditingController();
+
+  // State
   File? _pickedImage;
   bool _isLoading = false;
   bool _initialLoadDone = false;
   final _picker = ImagePicker();
 
+  // Profile fields
+  String? _selectedCity;
+  String? _selectedNeighborhood;
+  String? _customNeighborhoodName;
+  final List<String> _selectedGenres = [];
+  final List<String> _selectedLanguages = [];
+
+  List<String> get _neighborhoods =>
+      AppConstants.neighborhoodsForCity(_selectedCity);
+
+  String? get _neighborhoodToSave {
+    if (_selectedNeighborhood == 'Other' &&
+        _customNeighborhoodName != null &&
+        _customNeighborhoodName!.trim().isNotEmpty) {
+      return _customNeighborhoodName!.trim();
+    }
+    return _selectedNeighborhood;
+  }
+
   @override
   void dispose() {
     _bioController.dispose();
+    _emailController.dispose();
+    _customNeighborhoodController.dispose();
     super.dispose();
   }
 
@@ -40,6 +67,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       final userData = await authRepository.getUserData(user.uid);
       if (userData != null && mounted) {
         _bioController.text = userData.bio ?? '';
+        _emailController.text = userData.email;
+        _selectedCity = userData.city;
+        _selectedNeighborhood = userData.neighborhood;
+        _selectedGenres.addAll(userData.favoriteGenres);
+        _selectedLanguages.addAll(userData.languages);
         setState(() => _initialLoadDone = true);
       } else {
         setState(() => _initialLoadDone = true);
@@ -58,6 +90,44 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     );
     if (xFile != null && mounted) {
       setState(() => _pickedImage = File(xFile.path));
+    }
+  }
+
+  Future<void> _promptCustomNeighborhood() async {
+    final t = AppStrings.get(ref.read(localeProvider));
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        final controller =
+            TextEditingController(text: _customNeighborhoodName);
+        return AlertDialog(
+          title: Text(t.yourNeighborhood),
+          content: TextField(
+            controller: controller,
+            decoration: InputDecoration(
+              labelText: t.neighborhoodName,
+              hintText: t.neighborhoodHint,
+            ),
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(t.cancel),
+            ),
+            ElevatedButton(
+              onPressed: () =>
+                  Navigator.pop(context, controller.text.trim()),
+              child: Text(t.ok),
+            ),
+          ],
+        );
+      },
+    );
+    if (name != null && mounted) {
+      setState(() =>
+          _customNeighborhoodName = name.isEmpty ? null : name);
     }
   }
 
@@ -96,11 +166,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       }
 
       final bioText = _bioController.text.trim();
+      final emailText = _emailController.text.trim();
 
       await authRepository.updateUserProfile(
         uid: user.uid,
         photoUrl: photoUrl,
         bio: bioText.isEmpty ? null : bioText,
+        email: emailText.isEmpty ? null : emailText,
+        city: _selectedCity,
+        neighborhood: _neighborhoodToSave,
+        favoriteGenres: _selectedGenres,
+        languages: _selectedLanguages,
       );
 
       if (mounted) {
@@ -149,7 +225,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(t.profileSetup),
+        title: Text(t.editProfile),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
@@ -162,6 +238,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Photo Section
               Text(
                 t.uploadPhotoOptional,
                 style: Theme.of(context).textTheme.titleMedium,
@@ -192,8 +269,149 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 ),
               ),
               const SizedBox(height: 32),
+
+              // Email Section
               Text(
-                t.bioOptional,
+                t.email,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _emailController,
+                decoration: InputDecoration(
+                  hintText: t.email,
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.email),
+                ),
+                keyboardType: TextInputType.emailAddress,
+              ),
+              const SizedBox(height: 24),
+
+              // City Section
+              Text(
+                t.city,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              DropdownButton<String>(
+                isExpanded: true,
+                value: _selectedCity,
+                hint: Text(t.city),
+                items: AppConstants.egyptianCities.map((city) {
+                  return DropdownMenuItem(
+                    value: city,
+                    child: Text(t.cityOptionLabel(city)),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedCity = value;
+                    _selectedNeighborhood = null;
+                    _customNeighborhoodName = null;
+                  });
+                },
+              ),
+              const SizedBox(height: 24),
+
+              // Neighborhood Section
+              if (_selectedCity != null && _selectedCity!.isNotEmpty)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      t.neighborhood,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButton<String>(
+                      isExpanded: true,
+                      value: _selectedNeighborhood,
+                      hint: Text(t.neighborhood),
+                      items: _neighborhoods.map((neighborhood) {
+                        return DropdownMenuItem(
+                          value: neighborhood,
+                          child: Text(neighborhood),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() => _selectedNeighborhood = value);
+                        if (value == 'Other') {
+                          _promptCustomNeighborhood();
+                        }
+                      },
+                    ),
+                    if (_selectedNeighborhood == 'Other' &&
+                        _customNeighborhoodName != null &&
+                        _customNeighborhoodName!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8.0),
+                        child: Text(
+                          'Custom: $_customNeighborhoodName',
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary),
+                        ),
+                      ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+
+              // Genres Section
+              Text(
+                t.genres,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8.0,
+                children: AppConstants.bookGenres.map((genre) {
+                  final isSelected = _selectedGenres.contains(genre);
+                  return FilterChip(
+                    label: Text(t.genreOptionLabel(genre)),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      setState(() {
+                        if (selected) {
+                          _selectedGenres.add(genre);
+                        } else {
+                          _selectedGenres.remove(genre);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 24),
+
+              // Languages Section
+              Text(
+                t.languages,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8.0,
+                children: AppConstants.languages.map((language) {
+                  final isSelected = _selectedLanguages.contains(language);
+                  return FilterChip(
+                    label: Text(t.languageOptionLabel(language)),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      setState(() {
+                        if (selected) {
+                          _selectedLanguages.add(language);
+                        } else {
+                          _selectedLanguages.remove(language);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 24),
+
+              // Bio Section
+              Text(
+                t.bio,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
@@ -207,6 +425,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 ),
               ),
               const SizedBox(height: 32),
+
+              // Save Button
               ElevatedButton(
                 onPressed: _isLoading ? null : _handleSave,
                 child: _isLoading

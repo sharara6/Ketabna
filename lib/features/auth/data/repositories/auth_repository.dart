@@ -168,16 +168,27 @@ class AuthRepository {
     }
   }
 
-  /// Updates profile fields (photoUrl, bio) in Firestore.
+  /// Updates profile fields in Firestore.
+  /// Supports: photoUrl, bio, email, city, neighborhood, favoriteGenres, languages
   Future<void> updateUserProfile({
     required String uid,
     String? photoUrl,
     String? bio,
+    String? email,
+    String? city,
+    String? neighborhood,
+    List<String>? favoriteGenres,
+    List<String>? languages,
   }) async {
     try {
       final data = <String, dynamic>{};
       if (photoUrl != null) data['photoUrl'] = photoUrl;
       if (bio != null) data['bio'] = bio;
+      if (email != null) data['email'] = email;
+      if (city != null) data['city'] = city;
+      if (neighborhood != null) data['neighborhood'] = neighborhood;
+      if (favoriteGenres != null) data['favoriteGenres'] = favoriteGenres;
+      if (languages != null) data['languages'] = languages;
       if (data.isEmpty) return;
       await _firestore.collection('users').doc(uid).set(
             data,
