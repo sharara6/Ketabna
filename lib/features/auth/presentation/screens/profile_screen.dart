@@ -42,8 +42,9 @@ class ProfileScreen extends ConsumerWidget {
                       Center(
                         child: CircleAvatar(
                           radius: 56,
-                          backgroundColor:
-                              Theme.of(context).colorScheme.surfaceContainerHighest,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
                           backgroundImage: userData.photoUrl != null &&
                                   userData.photoUrl!.isNotEmpty
                               ? CachedNetworkImageProvider(userData.photoUrl!)
@@ -53,13 +54,20 @@ class ProfileScreen extends ConsumerWidget {
                               ? Icon(
                                   Icons.person,
                                   size: 56,
-                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 )
                               : null,
                         ),
                       ),
                       const SizedBox(height: 24),
-                      _ProfileRow(label: t.email, value: authUser.email ?? ''),
+                      _ProfileRow(
+                          label: t.phoneNumber,
+                          value: userData.phoneNumber ??
+                              authUser.phoneNumber ??
+                              'N/A'),
+                      _ProfileRow(label: t.email, value: userData.email),
                       if (userData.city != null && userData.city!.isNotEmpty)
                         _ProfileRow(
                           label: t.city,

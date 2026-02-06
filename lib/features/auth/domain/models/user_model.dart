@@ -3,6 +3,7 @@ class UserModel {
   final String email;
   final String? displayName;
   final String? photoUrl;
+  final String? phoneNumber;
   final String? city;
   final String? neighborhood;
   final List<String> favoriteGenres;
@@ -18,6 +19,7 @@ class UserModel {
     required this.email,
     this.displayName,
     this.photoUrl,
+    this.phoneNumber,
     this.city,
     this.neighborhood,
     this.favoriteGenres = const [],
@@ -35,6 +37,7 @@ class UserModel {
       'email': email,
       'displayName': displayName,
       'photoUrl': photoUrl,
+      'phoneNumber': phoneNumber,
       'city': city,
       'neighborhood': neighborhood,
       'favoriteGenres': favoriteGenres,
@@ -53,6 +56,7 @@ class UserModel {
       email: map['email'] ?? '',
       displayName: map['displayName'],
       photoUrl: map['photoUrl'],
+      phoneNumber: map['phoneNumber'],
       city: map['city'],
       neighborhood: map['neighborhood'],
       favoriteGenres: List<String>.from(map['favoriteGenres'] ?? []),
@@ -61,7 +65,8 @@ class UserModel {
       booksCount: map['booksCount'] ?? 0,
       clubsCount: map['clubsCount'] ?? 0,
       swapsCount: map['swapsCount'] ?? 0,
-      createdAt: DateTime.parse(map['createdAt'] ?? DateTime.now().toIso8601String()),
+      createdAt:
+          DateTime.parse(map['createdAt'] ?? DateTime.now().toIso8601String()),
     );
   }
 
@@ -70,6 +75,7 @@ class UserModel {
     String? email,
     String? displayName,
     String? photoUrl,
+    String? phoneNumber,
     String? city,
     String? neighborhood,
     List<String>? favoriteGenres,
@@ -85,6 +91,7 @@ class UserModel {
       email: email ?? this.email,
       displayName: displayName ?? this.displayName,
       photoUrl: photoUrl ?? this.photoUrl,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
       city: city ?? this.city,
       neighborhood: neighborhood ?? this.neighborhood,
       favoriteGenres: favoriteGenres ?? this.favoriteGenres,

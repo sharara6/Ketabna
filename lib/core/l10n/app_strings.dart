@@ -55,13 +55,39 @@ abstract class AppStrings {
   String get pleaseSignInAgain;
   String get languageEn;
   String get languageAr;
+  String get verifyEmailTitle;
+  String get verifyEmailMessage;
+  String get resendVerificationEmail;
+  String get iveVerified;
+  String get verificationEmailSent;
+  String get notVerifiedYet;
+  String get checkSpamFolder;
+
+  // Google & Phone Authentication
+  String get signInWithGoogle;
+  String get signInWithPhone;
+  String get phoneNumber;
+  String get enterPhoneNumber;
+  String get verifyPhoneNumber;
+  String get enterOtp;
+  String get otpCodeSent;
+  String get resendOtp;
+  String get signInWithGoogleFailed;
+  String get phoneVerificationFailed;
+  String get invalidOtp;
+  String get continueButton;
+  String get orContinueWith;
+  String get landingTagline;
 
   /// Display label for city option (key is from AppConstants.egyptianCities).
   String cityOptionLabel(String key);
+
   /// Display label for genre option (key is from AppConstants.bookGenres).
   String genreOptionLabel(String key);
+
   /// Display label for language option (key is from AppConstants.languages).
   String languageOptionLabel(String key);
+
   /// Display label for neighborhood option (Cairo/Alexandria/Other).
   String neighborhoodOptionLabel(String key);
 
@@ -179,6 +205,54 @@ class _AppStringsEn extends AppStrings {
   String get languageEn => 'EN';
   @override
   String get languageAr => 'ع';
+  @override
+  String get verifyEmailTitle => 'Verify your email';
+  @override
+  String get verifyEmailMessage =>
+      'We sent a verification link to your email. Please open the link to verify your account.';
+  @override
+  String get resendVerificationEmail => 'Resend verification email';
+  @override
+  String get iveVerified => "I've verified my email";
+  @override
+  String get verificationEmailSent =>
+      'Verification email sent. Check your inbox.';
+  @override
+  String get notVerifiedYet =>
+      'Not verified yet. Open the link we sent to your email.';
+  @override
+  String get checkSpamFolder =>
+      "If you don't see the email, check your spam or junk folder.";
+
+  // Google & Phone Authentication
+  @override
+  String get signInWithGoogle => 'Sign in with Google';
+  @override
+  String get signInWithPhone => 'Sign in with Phone';
+  @override
+  String get phoneNumber => 'Phone Number';
+  @override
+  String get enterPhoneNumber => 'Enter your phone number';
+  @override
+  String get verifyPhoneNumber => 'Verify Phone Number';
+  @override
+  String get enterOtp => 'Enter OTP';
+  @override
+  String get otpCodeSent => 'Verification code sent to your phone';
+  @override
+  String get resendOtp => 'Resend code';
+  @override
+  String get signInWithGoogleFailed => 'Failed to sign in with Google';
+  @override
+  String get phoneVerificationFailed => 'Phone verification failed';
+  @override
+  String get invalidOtp => 'Invalid verification code';
+  @override
+  String get continueButton => 'Continue';
+  @override
+  String get orContinueWith => 'Or continue with';
+  @override
+  String get landingTagline => 'Swap books with readers near you';
 
   @override
   String cityOptionLabel(String key) => key;
@@ -301,6 +375,53 @@ class _AppStringsAr extends AppStrings {
   String get languageEn => 'EN';
   @override
   String get languageAr => 'ع';
+  @override
+  String get verifyEmailTitle => 'تحقق من بريدك الإلكتروني';
+  @override
+  String get verifyEmailMessage =>
+      'أرسلنا رابط تحقق إلى بريدك. افتح الرابط للتحقق من حسابك.';
+  @override
+  String get resendVerificationEmail => 'إعادة إرسال رابط التحقق';
+  @override
+  String get iveVerified => 'قمت بالتحقق من بريدي';
+  @override
+  String get verificationEmailSent => 'تم إرسال رابط التحقق. تحقق من بريدك.';
+  @override
+  String get notVerifiedYet =>
+      'لم يتم التحقق بعد. افتح الرابط الذي أرسلناه إلى بريدك.';
+  @override
+  String get checkSpamFolder =>
+      'إذا لم تجد الرسالة، تحقق من مجلد البريد العشوائي أو غير المرغوب فيه.';
+
+  // Google & Phone Authentication
+  @override
+  String get signInWithGoogle => 'تسجيل الدخول عبر جوجل';
+  @override
+  String get signInWithPhone => 'تسجيل الدخول برقم الهاتف';
+  @override
+  String get phoneNumber => 'رقم الهاتف';
+  @override
+  String get enterPhoneNumber => 'أدخل رقم هاتفك';
+  @override
+  String get verifyPhoneNumber => 'التحقق من رقم الهاتف';
+  @override
+  String get enterOtp => 'أدخل رمز التحقق';
+  @override
+  String get otpCodeSent => 'تم إرسال رمز التحقق إلى هاتفك';
+  @override
+  String get resendOtp => 'إعادة إرسال الرمز';
+  @override
+  String get signInWithGoogleFailed => 'فشل تسجيل الدخول عبر جوجل';
+  @override
+  String get phoneVerificationFailed => 'فشل التحقق من رقم الهاتف';
+  @override
+  String get invalidOtp => 'رمز التحقق غير صحيح';
+  @override
+  String get continueButton => 'متابعة';
+  @override
+  String get orContinueWith => 'أو متابعة عبر';
+  @override
+  String get landingTagline => 'بدل كتبك مع القراء من حولك';
 
   static const Map<String, String> _cityAr = {
     'Cairo': 'القاهرة',
@@ -382,6 +503,5 @@ class _AppStringsAr extends AppStrings {
   String languageOptionLabel(String key) => _languageAr[key] ?? key;
 
   @override
-  String neighborhoodOptionLabel(String key) =>
-      _neighborhoodAr[key] ?? key;
+  String neighborhoodOptionLabel(String key) => _neighborhoodAr[key] ?? key;
 }

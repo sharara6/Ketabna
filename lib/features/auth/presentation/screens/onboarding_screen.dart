@@ -22,6 +22,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String? _customNeighborhoodName; // when "Other" is selected
   final List<String> _selectedGenres = [];
   final List<String> _selectedLanguages = [];
+  final _emailController = TextEditingController();
   bool _isLoading = false;
 
   List<String> get _neighborhoods =>
@@ -73,6 +74,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
   Future<void> _handleFinish() async {
     final user = ref.read(currentUserProvider);
     if (user == null) {
@@ -120,6 +127,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         neighborhood: _neighborhoodToSave,
         favoriteGenres: _selectedGenres,
         languages: _selectedLanguages,
+        email: _emailController.text.trim().isEmpty
+            ? null
+            : _emailController.text.trim(),
       );
 
       if (mounted) {
@@ -163,7 +173,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 24),
-
               Text(
                 t.cityNeighborhoodNote,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -172,7 +181,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
               ),
               const SizedBox(height: 16),
-
               DropdownButtonFormField<String>(
                 value: _selectedCity,
                 decoration: InputDecoration(
@@ -194,7 +202,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 },
               ),
               const SizedBox(height: 20),
-
               DropdownButtonFormField<String>(
                 value: _selectedNeighborhood != null &&
                         _neighborhoods.contains(_selectedNeighborhood)
@@ -238,7 +245,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
               ],
               const SizedBox(height: 24),
-
               Text(
                 t.favoriteGenresRequired,
                 style: Theme.of(context).textTheme.titleMedium,
@@ -265,7 +271,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 }).toList(),
               ),
               const SizedBox(height: 24),
-
               Text(
                 t.languagesRequired,
                 style: Theme.of(context).textTheme.titleMedium,
@@ -291,8 +296,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   );
                 }).toList(),
               ),
+              const SizedBox(height: 24),
+              Text(
+                t.email,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                enabled: !_isLoading,
+                decoration: InputDecoration(
+                  labelText: t.email,
+                  hintText: 'you@example.com',
+                  prefixIcon: const Icon(Icons.email_outlined),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
               const SizedBox(height: 32),
-
               ElevatedButton(
                 onPressed: _isLoading ? null : _handleFinish,
                 child: _isLoading
