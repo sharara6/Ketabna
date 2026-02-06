@@ -14,13 +14,13 @@ import 'package:ketabna/firebase_options.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  
+
   // Enable App Check for enhanced security
   await FirebaseAppCheck.instance.activate(
     androidProvider: AndroidProvider.playIntegrity,
     appleProvider: AppleProvider.appAttest,
   );
-  
+
   // Firestore offline persistence: phone (Android/iOS) only
   if (isMobilePlatform) {
     try {

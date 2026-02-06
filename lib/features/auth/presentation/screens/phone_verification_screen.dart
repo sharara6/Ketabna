@@ -8,7 +8,7 @@ import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 
 /// Phone Verification Screen - Firebase Phone Auth Implementation
-/// 
+///
 /// FLOW:
 /// 1. User enters phone number (+20 pre-filled)
 /// 2. Request OTP via SMS
@@ -17,20 +17,20 @@ import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart'
 /// 5. User manually enters 6-digit code
 /// 6. Sign in with verificationId + code
 /// 7. Navigate to Home (if returning user) or Onboarding (if new user)
-/// 
+///
 /// STATES:
 /// - _showOtpInput = false: Phone number entry screen
 /// - _showOtpInput = true: OTP code entry screen
 /// - _isLoading: Block UI during network requests
 /// - _verificationId: Temporary token from Firebase (max ~15 min validity)
-/// 
+///
 /// SECURITY NOTES:
 /// - Phone number always formatted with country code (+20)
 /// - OTP code is 6 digits, numeric only
 /// - VerificationId is temporary; codes expire ~15 minutes
 /// - No hardcoded credentials; all via Firebase Auth
 /// - App Check (Play Integrity) enabled in main.dart
-/// 
+///
 /// ERROR HANDLING:
 /// - Phone errors: "invalid-phone-number", "too-many-requests", "device-blocked"
 /// - OTP errors: "invalid-verification-code", "code-expired"
@@ -86,13 +86,13 @@ class _PhoneVerificationScreenState
   }
 
   /// STEP 1: Request SMS code
-  /// 
+  ///
   /// 1. Validate phone number format
   /// 2. Ensure country code is present
   /// 3. Call Firebase verifyPhoneNumber()
   /// 4. Receive verificationId (temporary token)
   /// 5. Show OTP input screen if successful
-  /// 
+  ///
   /// ERROR CODES:
   /// - invalid-phone-number: Bad format or not Egyptian
   /// - too-many-requests: Rate-limited; wait 15-30 min
@@ -169,13 +169,13 @@ class _PhoneVerificationScreenState
   }
 
   /// STEP 2: Submit OTP code
-  /// 
+  ///
   /// 1. Validate 6-digit code format
   /// 2. Create PhoneAuthCredential with verificationId + code
   /// 3. Sign in user
   /// 4. Create Firestore user document
   /// 5. Navigate based on onboarding status
-  /// 
+  ///
   /// ERROR CODES:
   /// - invalid-verification-code: Wrong code entered
   /// - code-expired: Too long since SMS sent (~15 min limit)
