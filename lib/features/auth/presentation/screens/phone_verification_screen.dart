@@ -408,30 +408,35 @@ class _PhoneVerificationScreenState
                         const SizedBox(height: 20),
                         Text(
                           t.appTitle,
-                          style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                              color: primary,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.5,
-                            ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .displaySmall
+                              ?.copyWith(
+                                color: primary,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.5,
+                              ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 6),
                         Text(
                           t.appSubtitle,
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
-                            ),
+                          style:
+                              Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 12),
                         Text(
                           t.landingTagline,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: colorScheme.onSurfaceVariant
-                                  .withValues(alpha: 0.9),
-                              height: 1.4,
-                            ),
+                          style:
+                              Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    color: colorScheme.onSurfaceVariant
+                                        .withValues(alpha: 0.9),
+                                    height: 1.4,
+                                  ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 40),
@@ -466,7 +471,8 @@ class _PhoneVerificationScreenState
                                       Form(
                                         key: _phoneFormKey,
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Text(
@@ -475,7 +481,8 @@ class _PhoneVerificationScreenState
                                                   .textTheme
                                                   .titleMedium
                                                   ?.copyWith(
-                                                    color: colorScheme.onSurface,
+                                                    color:
+                                                        colorScheme.onSurface,
                                                   ),
                                             ),
                                             const SizedBox(height: 16),
@@ -489,36 +496,43 @@ class _PhoneVerificationScreenState
                                                 labelText: t.phoneNumber,
                                                 prefixIcon: Icon(
                                                   Icons.phone_android_rounded,
-                                                  color: primary.withValues(alpha: 0.8),
+                                                  color: primary.withValues(
+                                                      alpha: 0.8),
                                                 ),
                                                 hintText: '+201XXXXXXXXX',
                                               ),
                                               validator: (value) {
-                                                if (value == null || value.isEmpty) {
+                                                if (value == null ||
+                                                    value.isEmpty) {
                                                   return '${t.phoneNumber} is required';
                                                 }
-                                                final digits =
-                                                    value.replaceAll(RegExp(r'\D'), '');
+                                                final digits = value.replaceAll(
+                                                    RegExp(r'\D'), '');
                                                 if (digits.length < 10) {
                                                   return 'Please enter a valid phone number';
                                                 }
                                                 return null;
                                               },
-                                              textInputAction: TextInputAction.done,
-                                              onFieldSubmitted: (_) => _handlePhoneSubmit(),
+                                              textInputAction:
+                                                  TextInputAction.done,
+                                              onFieldSubmitted: (_) =>
+                                                  _handlePhoneSubmit(),
                                             ),
                                             const SizedBox(height: 24),
                                             ElevatedButton(
-                                              onPressed:
-                                                  _isLoading ? null : _handlePhoneSubmit,
+                                              onPressed: _isLoading
+                                                  ? null
+                                                  : _handlePhoneSubmit,
                                               child: SizedBox(
                                                 height: 22,
                                                 child: _isLoading
                                                     ? CircularProgressIndicator(
                                                         strokeWidth: 2,
                                                         valueColor:
-                                                            AlwaysStoppedAnimation<Color>(
-                                                                colorScheme.onPrimary),
+                                                            AlwaysStoppedAnimation<
+                                                                    Color>(
+                                                                colorScheme
+                                                                    .onPrimary),
                                                       )
                                                     : Text(t.continueButton),
                                               ),

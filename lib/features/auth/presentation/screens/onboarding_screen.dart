@@ -27,7 +27,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   List<String> get _neighborhoods =>
       AppConstants.neighborhoodsForCity(_selectedCity);
 
-  /// Effective neighborhood to save: custom name if "Other", else selected.  
+  /// Effective neighborhood to save: custom name if "Other", else selected.
   /// User-typed text (e.g. Arabic) is saved as-is; Firestore stores UTF-8.
   String? get _neighborhoodToSave {
     if (_selectedNeighborhood == 'Other' &&
