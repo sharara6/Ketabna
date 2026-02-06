@@ -13,8 +13,7 @@ void main() {
       final routes = router.configuration.routes;
       final paths = routes.whereType<GoRoute>().map((r) => r.path).toList();
       expect(paths, contains(AppRoutes.login));
-      expect(paths, contains(AppRoutes.signup));
-      expect(paths, contains(AppRoutes.resetPassword));
+      expect(paths, contains(AppRoutes.phoneVerification));
       expect(paths, contains(AppRoutes.home));
       expect(paths, contains(AppRoutes.onboarding));
       expect(paths, contains(AppRoutes.profileSetup));

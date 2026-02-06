@@ -10,7 +10,6 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/utils/image_compression.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
-import 'package:ketabna/features/auth/data/repositories/auth_repository.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 
 class ProfileSetupScreen extends ConsumerStatefulWidget {
@@ -97,6 +96,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       }
 
       final bioText = _bioController.text.trim();
+
       await authRepository.updateUserProfile(
         uid: user.uid,
         photoUrl: photoUrl,
@@ -172,10 +172,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   onTap: _isLoading ? null : _pickImage,
                   child: CircleAvatar(
                     radius: 56,
-                    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    backgroundColor:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                     backgroundImage: _pickedImage != null
                         ? FileImage(_pickedImage!) as ImageProvider
-                        : (existingPhotoUrl != null && existingPhotoUrl.isNotEmpty
+                        : (existingPhotoUrl != null &&
+                                existingPhotoUrl.isNotEmpty
                             ? CachedNetworkImageProvider(existingPhotoUrl)
                             : null),
                     child: hasPhoto
@@ -183,7 +185,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                         : Icon(
                             Icons.add_a_photo,
                             size: 48,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                   ),
                 ),

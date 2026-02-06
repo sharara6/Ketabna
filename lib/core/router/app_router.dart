@@ -3,13 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/router/auth_refresh_notifier.dart';
-import 'package:ketabna/features/auth/presentation/screens/login_screen.dart';
-import 'package:ketabna/features/auth/presentation/screens/signup_screen.dart';
-import 'package:ketabna/features/auth/presentation/screens/reset_password_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/home_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/onboarding_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_setup_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_screen.dart';
+import 'package:ketabna/features/auth/presentation/screens/phone_verification_screen.dart';
 
 final authRefreshNotifierProvider =
     ChangeNotifierProvider<AuthRefreshNotifier>((ref) => AuthRefreshNotifier());
@@ -17,19 +15,22 @@ final authRefreshNotifierProvider =
 final goRouterProvider = Provider<GoRouter>((ref) {
   final notifier = ref.watch(authRefreshNotifierProvider);
   return GoRouter(
-    initialLocation: AppRoutes.login,
+    initialLocation: AppRoutes.phoneVerification,
     refreshListenable: notifier,
     redirect: (BuildContext context, GoRouterState state) {
       if (notifier.isLoading) return null;
       final user = notifier.currentUser;
       final isPublicRoute = state.matchedLocation == AppRoutes.login ||
-          state.matchedLocation == AppRoutes.signup ||
-          state.matchedLocation == AppRoutes.resetPassword;
+          state.matchedLocation == AppRoutes.phoneVerification;
       final isOnboardingRoute = state.matchedLocation == AppRoutes.onboarding;
       final onboardingComplete = notifier.isOnboardingComplete;
 
       if (user == null) {
-        return isPublicRoute ? null : AppRoutes.login;
+        // Send /login to phone screen so user lands on input directly
+        if (state.matchedLocation == AppRoutes.login) {
+          return AppRoutes.phoneVerification;
+        }
+        return isPublicRoute ? null : AppRoutes.phoneVerification;
       }
       // Logged in and onboarding done → home (and leave public/onboarding)
       if (onboardingComplete == true) {
@@ -45,15 +46,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) => const PhoneVerificationScreen(),
       ),
       GoRoute(
-        path: AppRoutes.signup,
-        builder: (context, state) => const SignupScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.resetPassword,
-        builder: (context, state) => const ResetPasswordScreen(),
+        path: AppRoutes.phoneVerification,
+        builder: (context, state) => const PhoneVerificationScreen(),
       ),
       GoRoute(
         path: AppRoutes.home,
@@ -74,4 +71,3 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
-
