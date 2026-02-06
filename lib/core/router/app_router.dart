@@ -8,6 +8,7 @@ import 'package:ketabna/features/auth/presentation/screens/onboarding_screen.dar
 import 'package:ketabna/features/auth/presentation/screens/profile_setup_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/phone_verification_screen.dart';
+import 'package:ketabna/features/books/presentation/screens/add_book_screen.dart';
 
 final authRefreshNotifierProvider =
     ChangeNotifierProvider<AuthRefreshNotifier>((ref) => AuthRefreshNotifier());
@@ -67,6 +68,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.profile,
         builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.addBook,
+        builder: (context, state) => const AddBookScreen(),
       ),
     ],
   );

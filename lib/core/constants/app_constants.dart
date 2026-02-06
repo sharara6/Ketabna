@@ -114,6 +114,24 @@ class AppConstants {
     'Other',
   ];
 
+  // Book condition (for listing)
+  static const List<String> bookConditions = [
+    'Like New',
+    'Good',
+    'Fair',
+    'Poor',
+  ];
+
+  // Book language (for listing: Arabic, English, Other)
+  static const List<String> bookLanguages = [
+    'Arabic',
+    'English',
+    'Other',
+  ];
+
+  /// Free users can list up to this many books.
+  static const int freeUserBookLimit = 5;
+
   /// Neighborhoods for a given city (Cairo, Giza, Alexandria get lists; others get [Other]).
   static List<String> neighborhoodsForCity(String? city) {
     if (city == null || city.isEmpty) return ['Other'];

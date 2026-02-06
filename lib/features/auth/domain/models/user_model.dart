@@ -13,6 +13,7 @@ class UserModel {
   final int clubsCount;
   final int swapsCount;
   final DateTime createdAt;
+  final bool isPremium;
 
   UserModel({
     required this.uid,
@@ -29,6 +30,7 @@ class UserModel {
     this.clubsCount = 0,
     this.swapsCount = 0,
     required this.createdAt,
+    this.isPremium = false,
   });
 
   Map<String, dynamic> toMap() {
@@ -47,6 +49,7 @@ class UserModel {
       'clubsCount': clubsCount,
       'swapsCount': swapsCount,
       'createdAt': createdAt.toIso8601String(),
+      'isPremium': isPremium,
     };
   }
 
@@ -67,6 +70,7 @@ class UserModel {
       swapsCount: map['swapsCount'] ?? 0,
       createdAt:
           DateTime.parse(map['createdAt'] ?? DateTime.now().toIso8601String()),
+      isPremium: map['isPremium'] ?? false,
     );
   }
 
@@ -85,6 +89,7 @@ class UserModel {
     int? clubsCount,
     int? swapsCount,
     DateTime? createdAt,
+    bool? isPremium,
   }) {
     return UserModel(
       uid: uid ?? this.uid,
@@ -101,6 +106,7 @@ class UserModel {
       clubsCount: clubsCount ?? this.clubsCount,
       swapsCount: swapsCount ?? this.swapsCount,
       createdAt: createdAt ?? this.createdAt,
+      isPremium: isPremium ?? this.isPremium,
     );
   }
 }
