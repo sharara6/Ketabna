@@ -256,31 +256,31 @@ class AuthRepository {
   }
 
   /// Start phone verification process following Firebase best practices
-  /// 
+  ///
   /// Supports both real phone numbers and Firebase test phone numbers.
-  /// 
+  ///
   /// TEST PHONE NUMBERS (Development Only):
   /// Use any of these to test without sending real SMS:
   /// - +1 650-253-0000
   /// - +1 650-253-0001
   /// - +1 650-253-0002
   /// - etc. (all +1 650-253-000X numbers)
-  /// 
+  ///
   /// Or add custom test phone numbers in Firebase Console:
   /// Project Settings → Phone Numbers for Testing
-  /// 
+  ///
   /// VERIFICATION STATES:
   /// 1. verificationCompleted: Auto-sign-in (instant verification on some devices)
   /// 2. codeSent: User manually enters OTP code
   /// 3. verificationFailed: Error (rate limit, device block, invalid number)
   /// 4. codeAutoRetrievalTimeout: OTP code not automatically retrieved
-  /// 
+  ///
   /// BEST PRACTICES:
   /// - Timeout: 60 seconds (Firebase default, prevents hanging)
   /// - Resend Token: Use to resend code efficiently without rate limiting
   /// - Error Handling: Always handle verificationFailed callback
   /// - UI: Don't block UI; use async callbacks
-  /// 
+  ///
   /// COMMON ISSUES & FIXES:
   /// - "Missing app identifier" error → Add SHA-1 fingerprint to Firebase Console
   /// - "Too many requests" → User hit rate limit; wait ~15-30 minutes
@@ -297,14 +297,15 @@ class AuthRepository {
       if (!phoneNumber.startsWith('+')) {
         throw FirebaseAuthException(
           code: 'invalid-phone-number',
-          message: 'Phone number must start with country code (e.g., +20XXXXXXXXXX)',
+          message:
+              'Phone number must start with country code (e.g., +20XXXXXXXXXX)',
         );
       }
 
       await _auth.verifyPhoneNumber(
         phoneNumber: phoneNumber,
         timeout: const Duration(seconds: 60),
-        
+
         /// Called when SMS is automatically verified (instant verification)
         /// Happens on some devices with Gplay Services; not common
         /// Do NOT rely on this; users usually need to enter code manually
@@ -317,7 +318,7 @@ class AuthRepository {
             // Ignore; user will sign in manually with code
           }
         },
-        
+
         /// Called when verification fails
         /// Common causes:
         /// - Invalid phone number format
@@ -328,20 +329,21 @@ class AuthRepository {
           debugPrint('Phone verification failed: ${e.code} - ${e.message}');
           onError(e);
         },
-        
+
         /// Called when SMS code is sent successfully
         /// Save verificationId to confirm code later
         codeSent: (String verificationId, int? resendToken) {
-          debugPrint('SMS code sent. Verification ID: ${verificationId.substring(0, 10)}...');
+          debugPrint(
+              'SMS code sent. Verification ID: ${verificationId.substring(0, 10)}...');
           debugPrint('Resend token available: ${resendToken != null}');
-          
+
           final credential = PhoneAuthProvider.credential(
             verificationId: verificationId,
             smsCode: '', // Will be filled by user
           );
           onCodeSent(credential);
         },
-        
+
         /// Called when auto-retrieval times out (60 seconds)
         /// This is NORMAL - user must manually enter code
         codeAutoRetrievalTimeout: (String verificationId) {
@@ -352,7 +354,7 @@ class AuthRepository {
           );
           onCodeAutoRetrievalTimeout(credential);
         },
-        
+
         /// Resend token for efficient code resend (if available)
         // resendToken: resendToken,
       );
@@ -362,17 +364,17 @@ class AuthRepository {
   }
 
   /// Sign in with phone number and OTP code
-  /// 
+  ///
   /// PARAMETERS:
   /// - verificationId: From codeSent callback (do NOT use as credential)
   /// - smsCode: 6-digit code from SMS message
-  /// 
+  ///
   /// BEST PRACTICES:
   /// - Validate OTP code is 6 digits before calling
   /// - Show user feedback that sign-in is in progress
   /// - Handle rate limits gracefully
   /// - Create Firestore user doc only after successful sign-in
-  /// 
+  ///
   /// COMMON ERRORS:
   /// - "invalid-verification-code" → User entered wrong code
   /// - "code-expired" → Code was valid for ~15 minutes; ask user to request new code
@@ -389,7 +391,7 @@ class AuthRepository {
           message: 'Verification ID not found. Please request code again.',
         );
       }
-      
+
       if (smsCode.isEmpty || smsCode.length != 6) {
         throw FirebaseAuthException(
           code: 'invalid-code',
@@ -410,8 +412,9 @@ class AuthRepository {
       // Do this AFTER successful sign-in to ensure user exists in Firebase Auth
       if (userCredential.user != null) {
         final user = userCredential.user!;
-        debugPrint('Phone auth successful. Checking Firestore user doc for: ${user.uid}');
-        
+        debugPrint(
+            'Phone auth successful. Checking Firestore user doc for: ${user.uid}');
+
         try {
           // Check if user document already exists
           final userDoc = await _firestore
@@ -419,22 +422,19 @@ class AuthRepository {
               .doc(user.uid)
               .get()
               .timeout(const Duration(seconds: 10));
-          
+
           if (userDoc.exists) {
             // RETURNING USER: Only update basic fields (phone, display name, photo)
             // PRESERVE onboarding data (favoriteGenres, languages, city, neighborhood, email)
-            debugPrint('Returning user detected. Preserving onboarding data...');
-            await _firestore
-                .collection('users')
-                .doc(user.uid)
-                .update({
-                  'phoneNumber': user.phoneNumber,
-                  'displayName': user.displayName,
-                  'photoUrl': user.photoURL,
-                  // NOTE: NOT updating favoriteGenres, languages, city, neighborhood, email
-                  // These are preserved from previous sessions
-                })
-                .timeout(const Duration(seconds: 10));
+            debugPrint(
+                'Returning user detected. Preserving onboarding data...');
+            await _firestore.collection('users').doc(user.uid).update({
+              'phoneNumber': user.phoneNumber,
+              'displayName': user.displayName,
+              'photoUrl': user.photoURL,
+              // NOTE: NOT updating favoriteGenres, languages, city, neighborhood, email
+              // These are preserved from previous sessions
+            }).timeout(const Duration(seconds: 10));
             debugPrint('Returning user updated successfully');
           } else {
             // NEW USER: Create full document with empty onboarding fields

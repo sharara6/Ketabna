@@ -98,8 +98,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (context) {
-        final controller =
-            TextEditingController(text: _customNeighborhoodName);
+        final controller = TextEditingController(text: _customNeighborhoodName);
         return AlertDialog(
           title: Text(t.yourNeighborhood),
           content: TextField(
@@ -117,8 +116,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
               child: Text(t.cancel),
             ),
             ElevatedButton(
-              onPressed: () =>
-                  Navigator.pop(context, controller.text.trim()),
+              onPressed: () => Navigator.pop(context, controller.text.trim()),
               child: Text(t.ok),
             ),
           ],
@@ -126,8 +124,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       },
     );
     if (name != null && mounted) {
-      setState(() =>
-          _customNeighborhoodName = name.isEmpty ? null : name);
+      setState(() => _customNeighborhoodName = name.isEmpty ? null : name);
     }
   }
 
