@@ -51,7 +51,8 @@ class PhoneVerificationScreen extends ConsumerStatefulWidget {
 }
 
 class _PhoneVerificationScreenState
-    extends ConsumerState<PhoneVerificationScreen> {
+    extends ConsumerState<PhoneVerificationScreen>
+    with SingleTickerProviderStateMixin {
   final _phoneFormKey = GlobalKey<FormState>();
   final _otpFormKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
@@ -61,10 +62,12 @@ class _PhoneVerificationScreenState
   bool _isLoading = false;
   String? _verificationId;
   bool _showOtpInput = false;
+  late TabController _tabController;
 
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 1, vsync: this);
     if (widget.initialPhoneNumber != null) {
       _phoneController.text = widget.initialPhoneNumber!;
     } else {
@@ -82,6 +85,7 @@ class _PhoneVerificationScreenState
     _phoneController.dispose();
     _otpController.dispose();
     _phoneFocusNode.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
@@ -199,6 +203,12 @@ class _PhoneVerificationScreenState
         return 'Wrong code. Please check and try again.';
       case 'code-expired':
         return 'Code expired. Request a new one.';
+      case 'user-not-found':
+        return 'Email not found. Please sign up.';
+      case 'wrong-password':
+        return 'Wrong password. Please try again.';
+      case 'invalid-email':
+        return 'Invalid email format.';
       default:
         return 'An error occurred. Please try again.';
     }
@@ -355,156 +365,194 @@ class _PhoneVerificationScreenState
     final colorScheme = Theme.of(context).colorScheme;
     final primary = colorScheme.primary;
 
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              primary.withValues(alpha: 0.08),
-              colorScheme.surface,
-              colorScheme.surfaceContainerHighest,
-            ],
-            stops: const [0.0, 0.35, 1.0],
+    return DefaultTabController(
+      length: 1,
+      initialIndex: 0,
+      child: Scaffold(
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                primary.withValues(alpha: 0.08),
+                colorScheme.surface,
+                colorScheme.surfaceContainerHighest,
+              ],
+              stops: const [0.0, 0.35, 1.0],
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: const [LanguageSwitcher(forAppBar: false)],
+          child: SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: const [LanguageSwitcher(forAppBar: false)],
+                    ),
                   ),
                 ),
-              ),
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 32),
-                      Icon(
-                        Icons.menu_book_rounded,
-                        size: 64,
-                        color: primary.withValues(alpha: 0.9),
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        t.appTitle,
-                        style:
-                            Theme.of(context).textTheme.displaySmall?.copyWith(
-                                  color: primary,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.5,
-                                ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        t.appSubtitle,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
-                            ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        t.landingTagline,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: colorScheme.onSurfaceVariant
-                                  .withValues(alpha: 0.9),
-                              height: 1.4,
-                            ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 40),
-                      Card(
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          side: BorderSide(
-                            color: colorScheme.outline.withValues(alpha: 0.2),
-                            width: 1,
-                          ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 32),
+                        Icon(
+                          Icons.menu_book_rounded,
+                          size: 64,
+                          color: primary.withValues(alpha: 0.9),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Form(
-                            key: _phoneFormKey,
+                        const SizedBox(height: 20),
+                        Text(
+                          t.appTitle,
+                          style: Theme.of(context)
+                              .textTheme
+                              .displaySmall
+                              ?.copyWith(
+                                color: primary,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.5,
+                              ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          t.appSubtitle,
+                          style:
+                              Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          t.landingTagline,
+                          style:
+                              Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    color: colorScheme.onSurfaceVariant
+                                        .withValues(alpha: 0.9),
+                                    height: 1.4,
+                                  ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 40),
+                        Card(
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: BorderSide(
+                              color: colorScheme.outline.withValues(alpha: 0.2),
+                              width: 1,
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  t.enterPhoneNumber,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium
-                                      ?.copyWith(
-                                        color: colorScheme.onSurface,
-                                      ),
-                                ),
-                                const SizedBox(height: 16),
-                                TextFormField(
-                                  controller: _phoneController,
-                                  focusNode: _phoneFocusNode,
-                                  keyboardType: TextInputType.phone,
-                                  enabled: !_isLoading,
-                                  autofocus: true,
-                                  decoration: InputDecoration(
-                                    labelText: t.phoneNumber,
-                                    prefixIcon: Icon(
-                                      Icons.phone_android_rounded,
-                                      color: primary.withValues(alpha: 0.8),
-                                    ),
-                                    hintText: '+201XXXXXXXXX',
-                                  ),
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return '${t.phoneNumber} is required';
-                                    }
-                                    final digits =
-                                        value.replaceAll(RegExp(r'\D'), '');
-                                    if (digits.length < 10) {
-                                      return 'Please enter a valid phone number';
-                                    }
-                                    return null;
-                                  },
-                                  textInputAction: TextInputAction.done,
-                                  onFieldSubmitted: (_) => _handlePhoneSubmit(),
+                                TabBar(
+                                  controller: _tabController,
+                                  tabs: [
+                                    Tab(text: t.phoneNumber),
+                                  ],
                                 ),
                                 const SizedBox(height: 24),
-                                ElevatedButton(
-                                  onPressed:
-                                      _isLoading ? null : _handlePhoneSubmit,
-                                  child: SizedBox(
-                                    height: 22,
-                                    child: _isLoading
-                                        ? CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            valueColor:
-                                                AlwaysStoppedAnimation<Color>(
-                                                    colorScheme.onPrimary),
-                                          )
-                                        : Text(t.continueButton),
+                                SizedBox(
+                                  height: 240,
+                                  child: TabBarView(
+                                    controller: _tabController,
+                                    children: [
+                                      // Phone Sign In Tab
+                                      Form(
+                                        key: _phoneFormKey,
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              t.enterPhoneNumber,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleMedium
+                                                  ?.copyWith(
+                                                    color:
+                                                        colorScheme.onSurface,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 16),
+                                            TextFormField(
+                                              controller: _phoneController,
+                                              focusNode: _phoneFocusNode,
+                                              keyboardType: TextInputType.phone,
+                                              enabled: !_isLoading,
+                                              autofocus: true,
+                                              decoration: InputDecoration(
+                                                labelText: t.phoneNumber,
+                                                prefixIcon: Icon(
+                                                  Icons.phone_android_rounded,
+                                                  color: primary.withValues(
+                                                      alpha: 0.8),
+                                                ),
+                                                hintText: '+201XXXXXXXXX',
+                                              ),
+                                              validator: (value) {
+                                                if (value == null ||
+                                                    value.isEmpty) {
+                                                  return '${t.phoneNumber} is required';
+                                                }
+                                                final digits = value.replaceAll(
+                                                    RegExp(r'\D'), '');
+                                                if (digits.length < 10) {
+                                                  return 'Please enter a valid phone number';
+                                                }
+                                                return null;
+                                              },
+                                              textInputAction:
+                                                  TextInputAction.done,
+                                              onFieldSubmitted: (_) =>
+                                                  _handlePhoneSubmit(),
+                                            ),
+                                            const SizedBox(height: 24),
+                                            ElevatedButton(
+                                              onPressed: _isLoading
+                                                  ? null
+                                                  : _handlePhoneSubmit,
+                                              child: SizedBox(
+                                                height: 22,
+                                                child: _isLoading
+                                                    ? CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                        valueColor:
+                                                            AlwaysStoppedAnimation<
+                                                                    Color>(
+                                                                colorScheme
+                                                                    .onPrimary),
+                                                      )
+                                                    : Text(t.continueButton),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

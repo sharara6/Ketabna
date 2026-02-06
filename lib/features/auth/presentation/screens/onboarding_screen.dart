@@ -22,7 +22,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String? _customNeighborhoodName; // when "Other" is selected
   final List<String> _selectedGenres = [];
   final List<String> _selectedLanguages = [];
-  final _emailController = TextEditingController();
   bool _isLoading = false;
 
   List<String> get _neighborhoods =>
@@ -76,7 +75,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   void dispose() {
-    _emailController.dispose();
     super.dispose();
   }
 
@@ -127,9 +125,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         neighborhood: _neighborhoodToSave,
         favoriteGenres: _selectedGenres,
         languages: _selectedLanguages,
-        email: _emailController.text.trim().isEmpty
-            ? null
-            : _emailController.text.trim(),
       );
 
       if (mounted) {
@@ -295,23 +290,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     },
                   );
                 }).toList(),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                t.email,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                enabled: !_isLoading,
-                decoration: InputDecoration(
-                  labelText: t.email,
-                  hintText: 'you@example.com',
-                  prefixIcon: const Icon(Icons.email_outlined),
-                  border: const OutlineInputBorder(),
-                ),
               ),
               const SizedBox(height: 32),
               ElevatedButton(

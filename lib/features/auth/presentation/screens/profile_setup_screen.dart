@@ -23,7 +23,6 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   // Controllers
   final _bioController = TextEditingController();
-  final _emailController = TextEditingController();
   final _customNeighborhoodController = TextEditingController();
 
   // State
@@ -54,7 +53,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   @override
   void dispose() {
     _bioController.dispose();
-    _emailController.dispose();
     _customNeighborhoodController.dispose();
     super.dispose();
   }
@@ -67,7 +65,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       final userData = await authRepository.getUserData(user.uid);
       if (userData != null && mounted) {
         _bioController.text = userData.bio ?? '';
-        _emailController.text = userData.email;
         _selectedCity = userData.city;
         _selectedNeighborhood = userData.neighborhood;
         _selectedGenres.addAll(userData.favoriteGenres);
@@ -163,13 +160,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       }
 
       final bioText = _bioController.text.trim();
-      final emailText = _emailController.text.trim();
 
       await authRepository.updateUserProfile(
         uid: user.uid,
         photoUrl: photoUrl,
         bio: bioText.isEmpty ? null : bioText,
-        email: emailText.isEmpty ? null : emailText,
         city: _selectedCity,
         neighborhood: _neighborhoodToSave,
         favoriteGenres: _selectedGenres,
@@ -266,23 +261,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 ),
               ),
               const SizedBox(height: 32),
-
-              // Email Section
-              Text(
-                t.email,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _emailController,
-                decoration: InputDecoration(
-                  hintText: t.email,
-                  border: const OutlineInputBorder(),
-                  prefixIcon: const Icon(Icons.email),
-                ),
-                keyboardType: TextInputType.emailAddress,
-              ),
-              const SizedBox(height: 24),
 
               // City Section
               Text(

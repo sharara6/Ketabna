@@ -18,95 +18,12 @@ class AuthRepository {
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
-  Future<UserCredential> signUpWithEmailAndPassword({
-    required String email,
-    required String password,
-  }) async {
-    try {
-      final userCredential = await _auth
-          .createUserWithEmailAndPassword(
-            email: email,
-            password: password,
-          )
-          .timeout(const Duration(seconds: 20));
-
-      // Create user document in Firestore (best-effort; do NOT block signup UX)
-      if (userCredential.user != null) {
-        final userModel = UserModel(
-          uid: userCredential.user!.uid,
-          email: email,
-          createdAt: DateTime.now(),
-        );
-        try {
-          await _firestore
-              .collection('users')
-              .doc(userCredential.user!.uid)
-              .set(userModel.toMap())
-              .timeout(const Duration(seconds: 10));
-        } catch (e, st) {
-          // Non-fatal: the user is created in Firebase Auth already.
-          debugPrint('Firestore user doc creation failed: $e');
-          debugPrintStack(stackTrace: st);
-        }
-        // Send verification email so we know the address is real
-        try {
-          await userCredential.user!.sendEmailVerification();
-        } catch (e, st) {
-          debugPrint('Send verification email failed: $e');
-          debugPrintStack(stackTrace: st);
-        }
-      }
-
-      return userCredential;
-    } catch (e) {
-      throw Exception(authErrorMessage(e));
-    }
-  }
-
-  Future<UserCredential> signInWithEmailAndPassword({
-    required String email,
-    required String password,
-  }) async {
-    try {
-      return await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-    } catch (e) {
-      throw Exception(authErrorMessage(e));
-    }
-  }
-
   Future<void> signOut() async {
     try {
       await _auth.signOut();
     } catch (e) {
       throw Exception(authErrorMessage(e));
     }
-  }
-
-  Future<void> resetPassword(String email) async {
-    try {
-      await _auth.sendPasswordResetEmail(email: email);
-    } catch (e) {
-      throw Exception(authErrorMessage(e));
-    }
-  }
-
-  /// Sends a verification email to the current user.
-  Future<void> sendEmailVerification() async {
-    final user = _auth.currentUser;
-    if (user == null) return;
-    try {
-      await user.sendEmailVerification();
-    } catch (e) {
-      throw Exception(authErrorMessage(e));
-    }
-  }
-
-  /// Reloads the current user from the server (e.g. after verifying email).
-  Future<void> reloadUser() async {
-    await _auth.currentUser?.reload();
   }
 
   Future<UserModel?> getUserData(String uid) async {
@@ -138,7 +55,6 @@ class AuthRepository {
     required String? neighborhood,
     required List<String> favoriteGenres,
     required List<String> languages,
-    String? email,
   }) async {
     try {
       await _firestore.collection('users').doc(uid).set(
@@ -147,7 +63,6 @@ class AuthRepository {
           'neighborhood': neighborhood,
           'favoriteGenres': favoriteGenres,
           'languages': languages,
-          if (email != null) 'email': email,
         },
         SetOptions(merge: true),
       );
@@ -169,12 +84,11 @@ class AuthRepository {
   }
 
   /// Updates profile fields in Firestore.
-  /// Supports: photoUrl, bio, email, city, neighborhood, favoriteGenres, languages
+  /// Supports: photoUrl, bio, city, neighborhood, favoriteGenres, languages
   Future<void> updateUserProfile({
     required String uid,
     String? photoUrl,
     String? bio,
-    String? email,
     String? city,
     String? neighborhood,
     List<String>? favoriteGenres,
@@ -184,7 +98,6 @@ class AuthRepository {
       final data = <String, dynamic>{};
       if (photoUrl != null) data['photoUrl'] = photoUrl;
       if (bio != null) data['bio'] = bio;
-      if (email != null) data['email'] = email;
       if (city != null) data['city'] = city;
       if (neighborhood != null) data['neighborhood'] = neighborhood;
       if (favoriteGenres != null) data['favoriteGenres'] = favoriteGenres;
@@ -470,21 +383,6 @@ class AuthRepository {
     } catch (e) {
       debugPrint('Unexpected error during phone sign-in: $e');
       throw Exception('Sign-in failed. Please try again.');
-    }
-  }
-
-  /// Updates user email in Firestore for password recovery
-  Future<void> updateUserEmail({
-    required String uid,
-    required String email,
-  }) async {
-    try {
-      await _firestore.collection('users').doc(uid).set(
-        {'email': email},
-        SetOptions(merge: true),
-      );
-    } catch (e) {
-      throw Exception('Failed to update email: $e');
     }
   }
 }

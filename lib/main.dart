@@ -56,10 +56,17 @@ class KetabnaApp extends ConsumerWidget {
     ref.listen(currentUserDataProvider, (prev, next) {
       next.whenOrNull(
         data: (userModel) {
-          final complete = userModel != null &&
-              userModel.favoriteGenres.isNotEmpty &&
-              userModel.languages.isNotEmpty;
-          ref.read(authRefreshNotifierProvider).setOnboardingComplete(complete);
+          if (userModel == null) {
+            // User document was deleted from Firestore (account deleted from database)
+            // Force logout by clearing the current user
+            ref.read(authRefreshNotifierProvider).onUserDocumentDeleted();
+          } else {
+            final complete = userModel.favoriteGenres.isNotEmpty &&
+                userModel.languages.isNotEmpty;
+            ref
+                .read(authRefreshNotifierProvider)
+                .setOnboardingComplete(complete);
+          }
         },
       );
     });

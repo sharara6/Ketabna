@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users collection: users can read/write their own document
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Books collection: books for swapping
+    match /books/{bookId} {
+      // Anyone authenticated can read books (for feed/detail)
+      allow read: if request.auth != null;
+      
+      // Only owner can create/update/delete their own books
+      allow create: if request.auth != null 
+        && request.resource.data.ownerId == request.auth.uid;
+      
+      allow update, delete: if request.auth != null 
+        && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}

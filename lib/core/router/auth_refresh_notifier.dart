@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 class AuthRefreshNotifier extends ChangeNotifier {
   User? _user;
   bool _isLoading = true;
+
   /// True = onboarding done (has genres + languages), false = not done, null = still loading user data.
   bool? _onboardingComplete;
 
@@ -27,9 +28,16 @@ class AuthRefreshNotifier extends ChangeNotifier {
   }
 
   /// Call when user profile data is loaded. Onboarding is complete when favoriteGenres and languages are non-empty.
+  /// If userModel is null (user doc deleted from Firestore), forces logout by setting user to null.
   void setOnboardingComplete(bool complete) {
     if (_onboardingComplete == complete) return;
     _onboardingComplete = complete;
     notifyListeners();
+  }
+
+  /// Call when user document is deleted from Firestore (e.g., account deleted).
+  /// This will trigger a logout by clearing the current user.
+  void onUserDocumentDeleted() {
+    setUser(null);
   }
 }

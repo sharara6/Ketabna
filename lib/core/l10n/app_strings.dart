@@ -79,6 +79,19 @@ abstract class AppStrings {
   String get orContinueWith;
   String get landingTagline;
 
+  // Add Book
+  String get addBook;
+  String get bookTitle;
+  String get author;
+  String get bookLanguageLabel;
+  String get conditionLabel;
+  String get descriptionOptional;
+  String get bookPhotoRequired;
+  String get searchGoogleBooks;
+  String get upgradeToPremiumForUnlimitedBooks;
+  String get addBookSuccess;
+  String get upgradeToPremium;
+
   /// Display label for city option (key is from AppConstants.egyptianCities).
   String cityOptionLabel(String key);
 
@@ -90,6 +103,12 @@ abstract class AppStrings {
 
   /// Display label for neighborhood option (Cairo/Alexandria/Other).
   String neighborhoodOptionLabel(String key);
+
+  /// Display label for book condition (Like New, Good, Fair, Poor).
+  String bookConditionOptionLabel(String key);
+
+  /// Display label for book language (Arabic, English, Both).
+  String bookLanguageOptionLabel(String key);
 
   static AppStrings get(Locale locale) {
     if (locale.languageCode == 'ar') return _AppStringsAr();
@@ -254,6 +273,31 @@ class _AppStringsEn extends AppStrings {
   @override
   String get landingTagline => 'Swap books with readers near you';
 
+  // Add Book
+  @override
+  String get addBook => 'Add Book';
+  @override
+  String get bookTitle => 'Title';
+  @override
+  String get author => 'Author';
+  @override
+  String get bookLanguageLabel => 'Language';
+  @override
+  String get conditionLabel => 'Condition';
+  @override
+  String get descriptionOptional => 'Description (optional)';
+  @override
+  String get bookPhotoRequired => 'Book photo (required)';
+  @override
+  String get searchGoogleBooks => 'Search Google Books';
+  @override
+  String get upgradeToPremiumForUnlimitedBooks =>
+      'Upgrade to Premium for unlimited books';
+  @override
+  String get addBookSuccess => 'Book added successfully.';
+  @override
+  String get upgradeToPremium => 'Upgrade to Premium';
+
   @override
   String cityOptionLabel(String key) => key;
 
@@ -265,6 +309,12 @@ class _AppStringsEn extends AppStrings {
 
   @override
   String neighborhoodOptionLabel(String key) => key;
+
+  @override
+  String bookConditionOptionLabel(String key) => key;
+
+  @override
+  String bookLanguageOptionLabel(String key) => key;
 }
 
 class _AppStringsAr extends AppStrings {
@@ -423,6 +473,31 @@ class _AppStringsAr extends AppStrings {
   @override
   String get landingTagline => 'بدل كتبك مع القراء من حولك';
 
+  // Add Book
+  @override
+  String get addBook => 'إضافة كتاب';
+  @override
+  String get bookTitle => 'العنوان';
+  @override
+  String get author => 'المؤلف';
+  @override
+  String get bookLanguageLabel => 'اللغة';
+  @override
+  String get conditionLabel => 'الحالة';
+  @override
+  String get descriptionOptional => 'الوصف (اختياري)';
+  @override
+  String get bookPhotoRequired => 'صورة الكتاب (مطلوبة)';
+  @override
+  String get searchGoogleBooks => 'البحث في Google Books';
+  @override
+  String get upgradeToPremiumForUnlimitedBooks =>
+      'ترقية إلى Premium لإضافة كتب غير محدودة';
+  @override
+  String get addBookSuccess => 'تمت إضافة الكتاب بنجاح.';
+  @override
+  String get upgradeToPremium => 'ترقية إلى Premium';
+
   static const Map<String, String> _cityAr = {
     'Cairo': 'القاهرة',
     'Alexandria': 'الإسكندرية',
@@ -472,6 +547,19 @@ class _AppStringsAr extends AppStrings {
     'Other languages': 'لغات أخرى',
   };
 
+  static const Map<String, String> _conditionAr = {
+    'Like New': 'كالجديد',
+    'Good': 'جيد',
+    'Fair': 'مقبول',
+    'Poor': 'ضعيف',
+  };
+
+  static const Map<String, String> _bookLanguageAr = {
+    'Arabic': 'العربية',
+    'English': 'الإنجليزية',
+    'Other': 'أخرى',
+  };
+
   static const Map<String, String> _neighborhoodAr = {
     'Zamalek': 'الزمالك',
     'Maadi': 'المعادي',
@@ -504,4 +592,11 @@ class _AppStringsAr extends AppStrings {
 
   @override
   String neighborhoodOptionLabel(String key) => _neighborhoodAr[key] ?? key;
+
+  @override
+  String bookConditionOptionLabel(String key) => _conditionAr[key] ?? key;
+
+  @override
+  String bookLanguageOptionLabel(String key) =>
+      _bookLanguageAr[key] ?? key;
 }

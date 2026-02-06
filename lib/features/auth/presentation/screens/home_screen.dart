@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
@@ -9,6 +10,38 @@ import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart'
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  void _onAddBook(BuildContext context, WidgetRef ref) {
+    final userData = ref.read(currentUserDataProvider).valueOrNull;
+    if (userData == null) return;
+    final isPremium = userData.isPremium;
+    final booksCount = userData.booksCount;
+    final atLimit =
+        !isPremium && booksCount >= AppConstants.freeUserBookLimit;
+    final t = AppStrings.get(ref.read(localeProvider));
+
+    if (atLimit) {
+      showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(t.upgradeToPremium),
+          content: Text(t.upgradeToPremiumForUnlimitedBooks),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(t.cancel),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(t.ok),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    context.push(AppRoutes.addBook);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,6 +57,11 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(t.appTitle),
         actions: const [LanguageSwitcher()],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _onAddBook(context, ref),
+        icon: const Icon(Icons.add),
+        label: Text(t.addBook),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
