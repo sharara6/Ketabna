@@ -73,6 +73,64 @@ class BooksRepository {
     }
   }
 
+  /// Stream of available books for swap feed. Optional filters: city, genre, language, condition.
+  ///
+  /// Index design (see firestore.indexes.json):
+  /// - Field order in the query matches index: equality filters first (most selective
+  ///   first would be ideal; we use a fixed order for predictable composite indexes),
+  ///   then orderBy(createdAt). Each filter combination requires its own composite index.
+  /// - Single-filter indexes are defined; combined filters (e.g. city+genre) will
+  ///   trigger a missing-index error with a console link — add those to
+  ///   firestore.indexes.json if they become common.
+  /// - Doc IDs are auto-generated (scatter), avoiding write hotspots.
+  Stream<List<BookModel>> streamAvailableBooks({
+    String? city,
+    String? genre,
+    String? language,
+    String? condition,
+  }) {
+    Query<Map<String, dynamic>> query = _firestore
+        .collection(_collection)
+        .where('isAvailable', isEqualTo: true);
+
+    if (city != null && city.isNotEmpty) {
+      query = query.where('location.city', isEqualTo: city);
+    }
+    if (genre != null && genre.isNotEmpty) {
+      query = query.where('genre', isEqualTo: genre);
+    }
+    if (language != null && language.isNotEmpty) {
+      query = query.where('language', isEqualTo: language);
+    }
+    if (condition != null && condition.isNotEmpty) {
+      query = query.where('condition', isEqualTo: condition);
+    }
+
+    return query
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs
+            .map((doc) => BookModel.fromMap({
+                  ...doc.data(),
+                  'id': doc.id,
+                }))
+            .toList());
+  }
+
+  /// Fetches a single book by id. Returns null if not found.
+  Future<BookModel?> getBook(String bookId) async {
+    try {
+      final doc = await _firestore.collection(_collection).doc(bookId).get();
+      if (doc.exists && doc.data() != null) {
+        return BookModel.fromMap({...doc.data()!, 'id': doc.id});
+      }
+      return null;
+    } catch (e) {
+      debugPrint('BooksRepository.getBook: $e');
+      rethrow;
+    }
+  }
+
   /// Saves a new book to Firestore. [book.id] must be set (e.g. new doc id).
   Future<void> addBook(BookModel book) async {
     try {

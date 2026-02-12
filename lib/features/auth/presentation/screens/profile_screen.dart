@@ -63,11 +63,13 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 24),
                       _ProfileRow(
-                          label: t.phoneNumber,
-                          value: userData.phoneNumber ??
-                              authUser.phoneNumber ??
-                              'N/A'),
-                      _ProfileRow(label: t.email, value: userData.email),
+                        label: t.fullName,
+                        value: (userData.displayName?.trim().isNotEmpty == true
+                                ? userData.displayName
+                                : null) ??
+                            authUser.phoneNumber ??
+                            '—',
+                      ),
                       if (userData.city != null && userData.city!.isNotEmpty)
                         _ProfileRow(
                           label: t.city,

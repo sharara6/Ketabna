@@ -17,6 +17,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  final _nameController = TextEditingController();
   String? _selectedCity;
   String? _selectedNeighborhood;
   String? _customNeighborhoodName; // when "Other" is selected
@@ -75,6 +76,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   void dispose() {
+    _nameController.dispose();
     super.dispose();
   }
 
@@ -92,6 +94,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
 
     final t = AppStrings.get(ref.read(localeProvider));
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t.nameRequired),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+      return;
+    }
     if (_selectedGenres.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -121,6 +135,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       final authRepository = ref.read(authRepositoryProvider);
       await authRepository.updateUserOnboarding(
         uid: user.uid,
+        displayName: name,
         city: _selectedCity,
         neighborhood: _neighborhoodToSave,
         favoriteGenres: _selectedGenres,
@@ -168,6 +183,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 24),
+              TextFormField(
+                controller: _nameController,
+                decoration: InputDecoration(
+                  labelText: t.fullName,
+                  hintText: t.fullName,
+                  prefixIcon: const Icon(Icons.person_outline),
+                ),
+                textCapitalization: TextCapitalization.words,
+              ),
+              const SizedBox(height: 20),
               Text(
                 t.cityNeighborhoodNote,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(

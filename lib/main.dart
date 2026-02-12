@@ -57,9 +57,12 @@ class KetabnaApp extends ConsumerWidget {
       next.whenOrNull(
         data: (userModel) {
           if (userModel == null) {
-            // User document was deleted from Firestore (account deleted from database)
-            // Force logout by clearing the current user
-            ref.read(authRefreshNotifierProvider).onUserDocumentDeleted();
+            // Only treat as "document deleted" if we previously had user data.
+            // New users can get one null emission before Firestore doc is in the stream.
+            final hadUserData = prev?.valueOrNull != null;
+            if (hadUserData) {
+              ref.read(authRefreshNotifierProvider).onUserDocumentDeleted();
+            }
           } else {
             final complete = userModel.favoriteGenres.isNotEmpty &&
                 userModel.languages.isNotEmpty;

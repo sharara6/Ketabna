@@ -9,6 +9,7 @@ import 'package:ketabna/features/auth/presentation/screens/profile_setup_screen.
 import 'package:ketabna/features/auth/presentation/screens/profile_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/phone_verification_screen.dart';
 import 'package:ketabna/features/books/presentation/screens/add_book_screen.dart';
+import 'package:ketabna/features/books/presentation/screens/book_detail_screen.dart';
 
 final authRefreshNotifierProvider =
     ChangeNotifierProvider<AuthRefreshNotifier>((ref) => AuthRefreshNotifier());
@@ -16,22 +17,22 @@ final authRefreshNotifierProvider =
 final goRouterProvider = Provider<GoRouter>((ref) {
   final notifier = ref.watch(authRefreshNotifierProvider);
   return GoRouter(
-    initialLocation: AppRoutes.phoneVerification,
+    initialLocation: AppRoutes.root, // Open to sign up (root shows PhoneVerificationScreen)
     refreshListenable: notifier,
     redirect: (BuildContext context, GoRouterState state) {
       if (notifier.isLoading) return null;
       final user = notifier.currentUser;
-      final isPublicRoute = state.matchedLocation == AppRoutes.login ||
-          state.matchedLocation == AppRoutes.phoneVerification;
-      final isOnboardingRoute = state.matchedLocation == AppRoutes.onboarding;
+      final location = state.matchedLocation;
+      final isPublicRoute = location == AppRoutes.login ||
+          location == AppRoutes.phoneVerification ||
+          location == AppRoutes.root;
+      final isOnboardingRoute = location == AppRoutes.onboarding;
       final onboardingComplete = notifier.isOnboardingComplete;
 
+      // Not logged in: always show sign up (phone verification), never onboarding
       if (user == null) {
-        // Send /login to phone screen so user lands on input directly
-        if (state.matchedLocation == AppRoutes.login) {
-          return AppRoutes.phoneVerification;
-        }
-        return isPublicRoute ? null : AppRoutes.phoneVerification;
+        if (isPublicRoute) return null; // already on root/login/phone-verification
+        return AppRoutes.phoneVerification;
       }
       // Logged in and onboarding done → home (and leave public/onboarding)
       if (onboardingComplete == true) {
@@ -39,12 +40,19 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         if (isOnboardingRoute) return AppRoutes.home;
         return null;
       }
-      // Logged in but onboarding not done (or still loading) → onboarding
-      if (isPublicRoute) return AppRoutes.onboarding;
-      if (state.matchedLocation == AppRoutes.home) return AppRoutes.onboarding;
+      // Logged in but onboarding not done: only redirect when we know it's incomplete.
+      // When onboardingComplete is null we're still loading user data — don't send to onboarding yet.
+      if (onboardingComplete == false) {
+        if (isPublicRoute) return AppRoutes.onboarding;
+        if (state.matchedLocation == AppRoutes.home) return AppRoutes.onboarding;
+      }
       return null;
     },
     routes: [
+      GoRoute(
+        path: AppRoutes.root,
+        builder: (context, state) => const PhoneVerificationScreen(),
+      ),
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const PhoneVerificationScreen(),
@@ -72,6 +80,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.addBook,
         builder: (context, state) => const AddBookScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.bookDetailPath}/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return BookDetailScreen(bookId: id);
+        },
       ),
     ],
   );
