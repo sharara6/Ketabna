@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/router/app_router.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -234,7 +235,7 @@ class _PhoneVerificationScreenState
 
     try {
       final authRepository = ref.read(authRepositoryProvider);
-      await authRepository.signInWithPhoneNumber(
+      final credential = await authRepository.signInWithPhoneNumber(
         verificationId: _verificationId!,
         smsCode: _otpController.text.trim(),
       );
@@ -247,8 +248,12 @@ class _PhoneVerificationScreenState
             backgroundColor: Colors.green,
           ),
         );
-        // Router redirect will handle navigation based on onboarding status
-        context.go(AppRoutes.home);
+        // Update auth notifier immediately so router redirect runs and sends
+        // the user to onboarding (new user) or home (returning user).
+        final user = credential.user;
+        if (user != null) {
+          ref.read(authRefreshNotifierProvider).setUser(user);
+        }
       }
     } catch (e) {
       if (mounted) {

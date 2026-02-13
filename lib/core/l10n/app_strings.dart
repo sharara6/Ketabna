@@ -23,6 +23,7 @@ abstract class AppStrings {
   String get favoriteGenresRequired;
   String get languagesLabel;
   String get languagesRequired;
+  String get nameRequired;
   String get selectAtLeastOneGenre;
   String get selectAtLeastOneLanguage;
   String get finish;
@@ -92,6 +93,28 @@ abstract class AppStrings {
   String get addBookSuccess;
   String get upgradeToPremium;
 
+  // Swap Feed (Home)
+  String get searchBooksHint;
+  String get filter;
+  String get all;
+  String get noBooksAvailable;
+  String get locationLabel;
+  String get requestSwap;
+  String get descriptionLabel;
+  String get yourListing;
+
+  // My Books Screen
+  String get myBooks;
+  String get noMyBooks;
+  String get markAsSwapped;
+  String get markAsAvailable;
+  String get deleteBook;
+  String get deleteBookConfirm;
+  String get bookDeleted;
+  String get available;
+  String get swapped;
+  String get edit;
+
   /// Display label for city option (key is from AppConstants.egyptianCities).
   String cityOptionLabel(String key);
 
@@ -160,6 +183,8 @@ class _AppStringsEn extends AppStrings {
   String get languagesLabel => 'Languages';
   @override
   String get languagesRequired => 'Languages (required)';
+  @override
+  String get nameRequired => 'Please enter your name.';
   @override
   String get selectAtLeastOneGenre => 'Please select at least one genre.';
   @override
@@ -298,6 +323,46 @@ class _AppStringsEn extends AppStrings {
   @override
   String get upgradeToPremium => 'Upgrade to Premium';
 
+  // Swap Feed (Home)
+  @override
+  String get searchBooksHint => 'Search by title or author';
+  @override
+  String get filter => 'Filters';
+  @override
+  String get all => 'All';
+  @override
+  String get noBooksAvailable => 'No books available for swap';
+  @override
+  String get locationLabel => 'Location';
+  @override
+  String get requestSwap => 'Request Swap';
+  @override
+  String get descriptionLabel => 'Description';
+  @override
+  String get yourListing => 'Your listing';
+
+  // My Books Screen
+  @override
+  String get myBooks => 'My Books';
+  @override
+  String get noMyBooks => 'You haven\'t listed any books yet';
+  @override
+  String get markAsSwapped => 'Mark as Swapped';
+  @override
+  String get markAsAvailable => 'Mark as Available';
+  @override
+  String get deleteBook => 'Delete Book';
+  @override
+  String get deleteBookConfirm => 'Are you sure you want to delete this book?';
+  @override
+  String get bookDeleted => 'Book deleted successfully';
+  @override
+  String get available => 'Available';
+  @override
+  String get swapped => 'Swapped';
+  @override
+  String get edit => 'Edit';
+
   @override
   String cityOptionLabel(String key) => key;
 
@@ -361,6 +426,8 @@ class _AppStringsAr extends AppStrings {
   String get languagesLabel => 'اللغات';
   @override
   String get languagesRequired => 'اللغات (مطلوب)';
+  @override
+  String get nameRequired => 'يرجى إدخال اسمك.';
   @override
   String get selectAtLeastOneGenre => 'يرجى اختيار نوع واحد على الأقل.';
   @override
@@ -497,6 +564,46 @@ class _AppStringsAr extends AppStrings {
   String get addBookSuccess => 'تمت إضافة الكتاب بنجاح.';
   @override
   String get upgradeToPremium => 'ترقية إلى Premium';
+
+  // Swap Feed (Home)
+  @override
+  String get searchBooksHint => 'البحث بالعنوان أو المؤلف';
+  @override
+  String get filter => 'تصفية';
+  @override
+  String get all => 'الكل';
+  @override
+  String get noBooksAvailable => 'لا توجد كتب متاحة للتبديل';
+  @override
+  String get locationLabel => 'الموقع';
+  @override
+  String get requestSwap => 'طلب التبديل';
+  @override
+  String get descriptionLabel => 'الوصف';
+  @override
+  String get yourListing => 'إعلانك';
+
+  // My Books Screen
+  @override
+  String get myBooks => 'كتبي';
+  @override
+  String get noMyBooks => 'لم تقم بإضافة أي كتب بعد';
+  @override
+  String get markAsSwapped => 'تعيين كمُبدّل';
+  @override
+  String get markAsAvailable => 'تعيين كمتاح';
+  @override
+  String get deleteBook => 'حذف الكتاب';
+  @override
+  String get deleteBookConfirm => 'هل أنت متأكد من حذف هذا الكتاب؟';
+  @override
+  String get bookDeleted => 'تم حذف الكتاب بنجاح';
+  @override
+  String get available => 'متاح';
+  @override
+  String get swapped => 'تم التبديل';
+  @override
+  String get edit => 'تعديل';
 
   static const Map<String, String> _cityAr = {
     'Cairo': 'القاهرة',

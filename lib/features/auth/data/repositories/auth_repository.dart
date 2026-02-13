@@ -48,9 +48,10 @@ class AuthRepository {
     });
   }
 
-  /// Updates onboarding fields (city, neighborhood, favoriteGenres, languages).
+  /// Updates onboarding fields (displayName, city, neighborhood, favoriteGenres, languages).
   Future<void> updateUserOnboarding({
     required String uid,
+    required String displayName,
     required String? city,
     required String? neighborhood,
     required List<String> favoriteGenres,
@@ -59,6 +60,7 @@ class AuthRepository {
     try {
       await _firestore.collection('users').doc(uid).set(
         {
+          'displayName': displayName.trim(),
           'city': city,
           'neighborhood': neighborhood,
           'favoriteGenres': favoriteGenres,
