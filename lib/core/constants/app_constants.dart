@@ -129,6 +129,13 @@ class AppConstants {
     'Other',
   ];
 
+  // Club languages (for clubs: Arabic, English, Both)
+  static const List<String> clubLanguages = [
+    'Arabic',
+    'English',
+    'Both',
+  ];
+
   /// Free users can list up to this many books.
   static const int freeUserBookLimit = 5;
 

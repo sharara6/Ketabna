@@ -280,6 +280,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             onPressed: () => _showFiltersSheet(context, ref),
             tooltip: t.filter,
           ),
+          IconButton(
+            icon: const Icon(Icons.groups_outlined),
+            onPressed: () => context.push(AppRoutes.clubs),
+            tooltip: 'Book Clubs',
+          ),
           const Spacer(),
           // Language switcher with better contrast
           Container(

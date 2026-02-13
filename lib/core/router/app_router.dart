@@ -13,6 +13,11 @@ import 'package:ketabna/features/books/presentation/screens/book_detail_screen.d
 import 'package:ketabna/features/books/presentation/screens/edit_book_screen.dart';
 import 'package:ketabna/features/books/presentation/screens/my_books_screen.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
+import 'package:ketabna/features/clubs/presentation/screens/clubs_list_screen.dart';
+import 'package:ketabna/features/clubs/presentation/screens/club_detail_screen.dart';
+import 'package:ketabna/features/clubs/presentation/screens/create_club_screen.dart';
+import 'package:ketabna/features/clubs/presentation/screens/discussion_thread_screen.dart';
+import 'package:ketabna/features/clubs/presentation/screens/my_clubs_screen.dart';
 
 final authRefreshNotifierProvider =
     ChangeNotifierProvider<AuthRefreshNotifier>((ref) => AuthRefreshNotifier());
@@ -100,6 +105,36 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final book = state.extra as BookModel;
           return EditBookScreen(book: book);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.clubs,
+        builder: (context, state) => const ClubsListScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.clubDetailPath}/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return ClubDetailScreen(clubId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.createClub,
+        builder: (context, state) => const CreateClubScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.myClubs,
+        builder: (context, state) => const MyClubsScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.discussionThreadPath}/:clubId/:discussionId',
+        builder: (context, state) {
+          final clubId = state.pathParameters['clubId'] ?? '';
+          final discussionId = state.pathParameters['discussionId'] ?? '';
+          return DiscussionThreadScreen(
+            clubId: clubId,
+            discussionId: discussionId,
+          );
         },
       ),
     ],
