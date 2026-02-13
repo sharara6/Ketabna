@@ -18,4 +18,22 @@ abstract class AppRoutes {
   /// Edit book path; use editBook(id) for full path.
   static const String editBookPath = '/edit-book';
   static String editBook(String bookId) => '$editBookPath/$bookId';
+
+  /// Book clubs routes
+  static const String clubs = '/clubs';
+  
+  /// Club detail path; use clubDetail(id) for full path.
+  static const String clubDetailPath = '/club';
+  static String clubDetail(String clubId) => '$clubDetailPath/$clubId';
+  
+  /// Create club
+  static const String createClub = '/create-club';
+
+  /// My clubs (user's joined clubs)
+  static const String myClubs = '/my-clubs';
+
+  /// Discussion thread path; use discussionThread(clubId, discussionId) for full path.
+  static const String discussionThreadPath = '/discussion';
+  static String discussionThread(String clubId, String discussionId) =>
+      '$discussionThreadPath/$clubId/$discussionId';
 }

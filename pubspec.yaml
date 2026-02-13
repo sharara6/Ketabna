@@ -38,6 +38,7 @@ dependencies:
   cached_network_image: ^3.4.1
   intl: ^0.20.2
   shared_preferences: ^2.2.2
+  timeago: ^3.7.0
 
   # Icons
   cupertino_icons: ^1.0.8

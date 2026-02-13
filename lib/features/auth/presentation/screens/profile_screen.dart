@@ -198,6 +198,22 @@ class ProfileScreen extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: 12),
+                            ElevatedButton.icon(
+                              onPressed: () => context.push(AppRoutes.myClubs),
+                              icon: const Icon(Icons.groups, size: 20),
+                              label: const Text('My Clubs'),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 2,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
                             FilledButton.tonalIcon(
                               onPressed: () => context.push(AppRoutes.profileSetup),
                               icon: const Icon(Icons.edit, size: 20),
