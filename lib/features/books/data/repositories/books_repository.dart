@@ -144,6 +144,36 @@ class BooksRepository {
     }
   }
 
+  /// Updates an existing book in Firestore. Only updates the provided fields.
+  Future<void> updateBook({
+    required String bookId,
+    String? title,
+    String? author,
+    String? genre,
+    String? language,
+    String? condition,
+    String? description,
+    String? coverImageURL,
+  }) async {
+    try {
+      final data = <String, dynamic>{};
+      if (title != null) data['title'] = title;
+      if (author != null) data['author'] = author;
+      if (genre != null) data['genre'] = genre;
+      if (language != null) data['language'] = language;
+      if (condition != null) data['condition'] = condition;
+      if (description != null) data['description'] = description;
+      if (coverImageURL != null) data['coverImageURL'] = coverImageURL;
+      
+      if (data.isEmpty) return;
+      
+      await _firestore.collection(_collection).doc(bookId).update(data);
+    } catch (e) {
+      debugPrint('BooksRepository.updateBook: $e');
+      throw Exception('Failed to update book: $e');
+    }
+  }
+
   /// Increments user's booksCount in users/{uid}. Call after adding a book.
   Future<void> incrementUserBooksCount(String uid) async {
     try {
@@ -153,6 +183,52 @@ class BooksRepository {
     } catch (e) {
       debugPrint('BooksRepository.incrementUserBooksCount: $e');
       // Non-fatal; book is already saved
+    }
+  }
+
+  /// Stream of books owned by [ownerId] for "My Books" screen.
+  Stream<List<BookModel>> streamMyBooks(String ownerId) {
+    return _firestore
+        .collection(_collection)
+        .where('ownerId', isEqualTo: ownerId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs
+            .map((doc) => BookModel.fromMap({
+                  ...doc.data(),
+                  'id': doc.id,
+                }))
+            .toList());
+  }
+
+  /// Updates book availability status (true = available for swap, false = swapped/unavailable).
+  Future<void> updateBookAvailability(String bookId, bool isAvailable) async {
+    try {
+      await _firestore.collection(_collection).doc(bookId).update({
+        'isAvailable': isAvailable,
+        if (!isAvailable) 'swappedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('BooksRepository.updateBookAvailability: $e');
+      throw Exception('Failed to update book availability: $e');
+    }
+  }
+
+  /// Deletes a book and decrements user's booksCount.
+  Future<void> deleteBook(String bookId, String ownerId) async {
+    try {
+      await _firestore.collection(_collection).doc(bookId).delete();
+      // Decrement user's count (non-fatal if it fails)
+      try {
+        await _firestore.collection('users').doc(ownerId).update({
+          'booksCount': FieldValue.increment(-1),
+        });
+      } catch (e) {
+        debugPrint('BooksRepository.deleteBook: failed to decrement count: $e');
+      }
+    } catch (e) {
+      debugPrint('BooksRepository.deleteBook: $e');
+      throw Exception('Failed to delete book: $e');
     }
   }
 }

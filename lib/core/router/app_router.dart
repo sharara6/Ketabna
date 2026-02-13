@@ -10,6 +10,9 @@ import 'package:ketabna/features/auth/presentation/screens/profile_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/phone_verification_screen.dart';
 import 'package:ketabna/features/books/presentation/screens/add_book_screen.dart';
 import 'package:ketabna/features/books/presentation/screens/book_detail_screen.dart';
+import 'package:ketabna/features/books/presentation/screens/edit_book_screen.dart';
+import 'package:ketabna/features/books/presentation/screens/my_books_screen.dart';
+import 'package:ketabna/features/books/domain/models/book_model.dart';
 
 final authRefreshNotifierProvider =
     ChangeNotifierProvider<AuthRefreshNotifier>((ref) => AuthRefreshNotifier());
@@ -82,10 +85,21 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const AddBookScreen(),
       ),
       GoRoute(
+        path: AppRoutes.myBooks,
+        builder: (context, state) => const MyBooksScreen(),
+      ),
+      GoRoute(
         path: '${AppRoutes.bookDetailPath}/:id',
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           return BookDetailScreen(bookId: id);
+        },
+      ),
+      GoRoute(
+        path: '${AppRoutes.editBookPath}/:id',
+        builder: (context, state) {
+          final book = state.extra as BookModel;
+          return EditBookScreen(book: book);
         },
       ),
     ],

@@ -92,3 +92,16 @@ final bookDetailProvider =
   final repo = ref.watch(booksRepositoryProvider);
   return repo.getBook(bookId);
 });
+
+/// Stream of books owned by the current user for "My Books" screen.
+final myBooksProvider = StreamProvider<List<BookModel>>((ref) {
+  final repo = ref.watch(booksRepositoryProvider);
+  final currentUser = ref.watch(currentUserProvider);
+  final userId = currentUser?.uid;
+
+  if (userId == null) {
+    return Stream.value([]);
+  }
+
+  return repo.streamMyBooks(userId);
+});

@@ -20,6 +20,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _nameController = TextEditingController();
   String? _selectedCity;
   String? _selectedNeighborhood;
+  String? _customCityName; // when "Other" is selected
   String? _customNeighborhoodName; // when "Other" is selected
   final List<String> _selectedGenres = [];
   final List<String> _selectedLanguages = [];
@@ -27,6 +28,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   List<String> get _neighborhoods =>
       AppConstants.neighborhoodsForCity(_selectedCity);
+
+  /// Effective city to save: custom name if "Other", else selected.
+  String? get _cityToSave {
+    if (_selectedCity == 'Other' &&
+        _customCityName != null &&
+        _customCityName!.trim().isNotEmpty) {
+      return _customCityName!.trim();
+    }
+    return _selectedCity;
+  }
 
   /// Effective neighborhood to save: custom name if "Other", else selected.
   /// User-typed text (e.g. Arabic) is saved as-is; Firestore stores UTF-8.
@@ -37,6 +48,46 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return _customNeighborhoodName!.trim();
     }
     return _selectedNeighborhood;
+  }
+
+  Future<void> _promptCustomCity() async {
+    final t = AppStrings.get(ref.read(localeProvider));
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        final controller = TextEditingController(text: _customCityName);
+        return AlertDialog(
+          title: Text(t.city),
+          content: TextField(
+            controller: controller,
+            decoration: InputDecoration(
+              labelText: t.city,
+              hintText: 'e.g. Aswan, Port Said',
+            ),
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(t.cancel),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, controller.text.trim()),
+              child: Text(t.ok),
+            ),
+          ],
+        );
+      },
+    );
+    if (name != null && mounted) {
+      setState(() {
+        _customCityName = name.isEmpty ? null : name;
+        // Reset neighborhood when city changes
+        _selectedNeighborhood = null;
+        _customNeighborhoodName = null;
+      });
+    }
   }
 
   Future<void> _promptCustomNeighborhood() async {
@@ -136,7 +187,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       await authRepository.updateUserOnboarding(
         uid: user.uid,
         displayName: name,
-        city: _selectedCity,
+        city: _cityToSave,
         neighborhood: _neighborhoodToSave,
         favoriteGenres: _selectedGenres,
         languages: _selectedLanguages,
@@ -206,6 +257,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 decoration: InputDecoration(
                   labelText: t.cityOptional,
                   prefixIcon: const Icon(Icons.location_city_outlined),
+                  suffixIcon: _selectedCity == 'Other' && _customCityName != null
+                      ? Icon(Icons.check_circle,
+                          color: Theme.of(context).colorScheme.primary)
+                      : null,
                 ),
                 items: AppConstants.egyptianCities
                     .map((c) => DropdownMenuItem(
@@ -218,9 +273,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     _selectedCity = value;
                     _selectedNeighborhood = null;
                     _customNeighborhoodName = null;
+                    if (value != 'Other') _customCityName = null;
                   });
+                  if (value == 'Other') {
+                    _promptCustomCity();
+                  }
                 },
               ),
+              if (_selectedCity == 'Other' && _customCityName != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '${t.city}: $_customCityName',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Colors.grey[600],
+                      ),
+                ),
+              ],
               const SizedBox(height: 20),
               DropdownButtonFormField<String>(
                 value: _selectedNeighborhood != null &&

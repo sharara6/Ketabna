@@ -9,8 +9,13 @@ abstract class AppRoutes {
   static const String profileSetup = '/profile-setup';
   static const String profile = '/profile';
   static const String addBook = '/add-book';
+  static const String myBooks = '/my-books';
 
   /// Book detail path; use bookDetail(id) for full path.
   static const String bookDetailPath = '/book';
   static String bookDetail(String bookId) => '$bookDetailPath/$bookId';
+
+  /// Edit book path; use editBook(id) for full path.
+  static const String editBookPath = '/edit-book';
+  static String editBook(String bookId) => '$editBookPath/$bookId';
 }

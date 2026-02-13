@@ -7,6 +7,7 @@ import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
+import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
@@ -65,138 +66,193 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final locale = ref.read(localeProvider);
     final t = AppStrings.get(locale);
     final filters = ref.read(swapFeedFiltersProvider);
-    String? city = filters.city;
-    String? genre = filters.genre;
-    String? language = filters.language;
-    String? condition = filters.condition;
+    // Use local copies that can be modified independently
+    String? selectedCity = filters.city;
+    String? selectedGenre = filters.genre;
+    String? selectedLanguage = filters.language;
+    String? selectedCondition = filters.condition;
 
     final cleared = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       builder: (context) => StatefulBuilder(
         builder: (context, setModalState) {
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        t.filter,
-                        style: Theme.of(context).textTheme.titleLarge,
+          return Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Handle bar
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant
+                              .withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
-                      TextButton(
-                        onPressed: () {
-                          ref.read(swapFeedFiltersProvider.notifier).clearFilters();
-                          Navigator.pop(context, true);
-                        },
-                        child: Text(t.all),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    value: city,
-                    decoration: InputDecoration(
-                      labelText: t.city,
-                      border: const OutlineInputBorder(),
                     ),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(t.all)),
-                      ...AppConstants.egyptianCities.map(
-                        (c) => DropdownMenuItem(
-                          value: c,
-                          child: Text(t.cityOptionLabel(c)),
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          t.filter,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
                         ),
-                      ),
-                    ],
-                    onChanged: (v) => setModalState(() => city = v),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: genre,
-                    decoration: InputDecoration(
-                      labelText: t.genres,
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(t.all)),
-                      ...AppConstants.bookGenres.map(
-                        (g) => DropdownMenuItem(
-                          value: g,
-                          child: Text(t.genreOptionLabel(g)),
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) => setModalState(() => genre = v),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: language,
-                    decoration: InputDecoration(
-                      labelText: t.bookLanguageLabel,
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(t.all)),
-                      ...AppConstants.bookLanguages.map(
-                        (l) => DropdownMenuItem(
-                          value: l,
-                          child: Text(t.bookLanguageOptionLabel(l)),
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) => setModalState(() => language = v),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: condition,
-                    decoration: InputDecoration(
-                      labelText: t.conditionLabel,
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(t.all)),
-                      ...AppConstants.bookConditions.map(
-                        (c) => DropdownMenuItem(
-                          value: c,
-                          child: Text(t.bookConditionOptionLabel(c)),
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) => setModalState(() => condition = v),
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: Text(t.cancel),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: ElevatedButton(
+                        TextButton.icon(
                           onPressed: () {
-                            ref.read(swapFeedFiltersProvider.notifier)
-                              ..setCity(city)
-                              ..setGenre(genre)
-                              ..setLanguage(language)
-                              ..setCondition(condition);
-                            Navigator.pop(context, false);
+                            ref.read(swapFeedFiltersProvider.notifier).clearFilters();
+                            Navigator.pop(context, true);
                           },
-                          child: Text(t.ok),
+                          icon: const Icon(Icons.clear_all, size: 18),
+                          label: Text(t.all),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    DropdownButtonFormField<String>(
+                      value: selectedCity,
+                      decoration: InputDecoration(
+                        labelText: t.city,
+                        prefixIcon: const Icon(Icons.location_city_outlined, size: 20),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
                       ),
-                    ],
-                  ),
-                ],
+                      items: [
+                        DropdownMenuItem(value: null, child: Text(t.all)),
+                        ...AppConstants.egyptianCities.map(
+                          (c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(t.cityOptionLabel(c)),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setModalState(() => selectedCity = v),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: selectedGenre,
+                      decoration: InputDecoration(
+                        labelText: t.genres,
+                        prefixIcon: const Icon(Icons.category_outlined, size: 20),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                      ),
+                      items: [
+                        DropdownMenuItem(value: null, child: Text(t.all)),
+                        ...AppConstants.bookGenres.map(
+                          (g) => DropdownMenuItem(
+                            value: g,
+                            child: Text(t.genreOptionLabel(g)),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setModalState(() => selectedGenre = v),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: selectedLanguage,
+                      decoration: InputDecoration(
+                        labelText: t.bookLanguageLabel,
+                        prefixIcon: const Icon(Icons.language_outlined, size: 20),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                      ),
+                      items: [
+                        DropdownMenuItem(value: null, child: Text(t.all)),
+                        ...AppConstants.bookLanguages.map(
+                          (l) => DropdownMenuItem(
+                            value: l,
+                            child: Text(t.bookLanguageOptionLabel(l)),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setModalState(() => selectedLanguage = v),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: selectedCondition,
+                      decoration: InputDecoration(
+                        labelText: t.conditionLabel,
+                        prefixIcon: const Icon(Icons.star_outline, size: 20),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                      ),
+                      items: [
+                        DropdownMenuItem(value: null, child: Text(t.all)),
+                        ...AppConstants.bookConditions.map(
+                          (c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(t.bookConditionOptionLabel(c)),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setModalState(() => selectedCondition = v),
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: Text(t.cancel),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              // Apply all filter changes at once
+                              ref.read(swapFeedFiltersProvider.notifier)
+                                ..setCity(selectedCity)
+                                ..setGenre(selectedGenre)
+                                ..setLanguage(selectedLanguage)
+                                ..setCondition(selectedCondition);
+                              Navigator.pop(context, false);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              elevation: 2,
+                            ),
+                            child: Text(t.ok),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -213,6 +269,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final locale = ref.watch(localeProvider);
     final t = AppStrings.get(locale);
     final booksAsync = ref.watch(swapFeedBooksProvider);
+    final userData = ref.watch(currentUserDataProvider).valueOrNull;
 
     return Scaffold(
       appBar: AppBar(
@@ -223,31 +280,102 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             onPressed: () => _showFiltersSheet(context, ref),
             tooltip: t.filter,
           ),
-          const LanguageSwitcher(),
+          const Spacer(),
+          // Language switcher with better contrast
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                width: 1,
+              ),
+            ),
+            child: const LanguageSwitcher(),
+          ),
+          // Profile avatar button
+          Padding(
+            padding: const EdgeInsets.only(left: 4, right: 8),
+            child: IconButton(
+              onPressed: () => context.push(AppRoutes.profile),
+              tooltip: t.viewProfile,
+              icon: CircleAvatar(
+                radius: 16,
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                backgroundImage: userData?.photoUrl != null &&
+                        userData!.photoUrl!.isNotEmpty
+                    ? CachedNetworkImageProvider(userData.photoUrl!)
+                    : null,
+                child: userData?.photoUrl == null || userData!.photoUrl!.isEmpty
+                    ? Icon(
+                        Icons.person,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      )
+                    : null,
+              ),
+            ),
+          ),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
-              controller: _searchController,
-              focusNode: _searchFocus,
-              decoration: InputDecoration(
-                hintText: t.searchBooksHint,
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                filled: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              onChanged: (value) {
-                ref.read(swapFeedFiltersProvider.notifier).setSearchQuery(value);
-              },
+              child: TextField(
+                controller: _searchController,
+                focusNode: _searchFocus,
+                decoration: InputDecoration(
+                  hintText: t.searchBooksHint,
+                  hintStyle: TextStyle(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurfaceVariant
+                        .withValues(alpha: 0.6),
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, size: 20),
+                          onPressed: () {
+                            _searchController.clear();
+                            ref
+                                .read(swapFeedFiltersProvider.notifier)
+                                .setSearchQuery('');
+                          },
+                        )
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                  filled: true,
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 16,
+                  ),
+                ),
+                onChanged: (value) {
+                  ref.read(swapFeedFiltersProvider.notifier).setSearchQuery(value);
+                  setState(() {}); // Update to show/hide clear button
+                },
+              ),
             ),
           ),
           Expanded(
@@ -297,9 +425,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     padding: const EdgeInsets.all(16),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
-                      childAspectRatio: 0.58,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.6,
+                      crossAxisSpacing: 16,
+                      mainAxisSpacing: 16,
                     ),
                     itemCount: books.length,
                     itemBuilder: (context, index) {
@@ -308,7 +436,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     },
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const GridLoadingSkeleton(),
                 error: (err, _) => Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -336,8 +464,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _onAddBook(context, ref),
-        icon: const Icon(Icons.add),
-        label: Text(t.addBook),
+        icon: const Icon(Icons.add, size: 24),
+        label: Text(
+          t.addBook,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        elevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
       ),
     );
   }
@@ -357,72 +492,146 @@ class _BookCard extends StatelessWidget {
     ].join(', ');
 
     return Card(
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: 0.1),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push(AppRoutes.bookDetail(book.id)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Cover with gradient overlay
             Expanded(
               flex: 3,
-              child: book.coverImageURL.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: book.coverImageURL,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => const Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      errorWidget: (_, __, ___) => _coverPlaceholder(context),
-                    )
-                  : _coverPlaceholder(context),
-            ),
-            Expanded(
-              flex: 2,
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      book.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                    Text(
-                      book.author,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
-                    ),
-                    if (locationText.isNotEmpty)
-                      Text(
-                        locationText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  book.coverImageURL.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: book.coverImageURL,
+                          fit: BoxFit.cover,
+                          placeholder: (_, __) => SkeletonLoader(
+                            child: Container(
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             ),
-                      ),
-                    Text(
-                      t.bookConditionOptionLabel(book.condition),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
                           ),
+                          errorWidget: (_, __, ___) => _coverPlaceholder(context),
+                        )
+                      : _coverPlaceholder(context),
+                  // Subtle gradient overlay for better text readability
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: Container(
+                      height: 60,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.7),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Condition badge
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.15),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        t.bookConditionOptionLabel(book.condition),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Book info
+            Container(
+              padding: const EdgeInsets.all(12.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    book.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    book.author,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                        ),
+                  ),
+                  if (locationText.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 12,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant
+                              .withValues(alpha: 0.7),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            locationText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant
+                                      .withValues(alpha: 0.7),
+                                ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                ),
+                ],
               ),
             ),
           ],
