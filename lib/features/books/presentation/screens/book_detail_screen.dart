@@ -4,11 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
+import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
+import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
 
 class BookDetailScreen extends ConsumerWidget {
   const BookDetailScreen({super.key, required this.bookId});
@@ -50,7 +53,7 @@ class BookDetailScreen extends ConsumerWidget {
               children: [
                 // Hero cover image
                 Container(
-                  height: 400,
+                  height: (MediaQuery.of(context).size.height * 0.45).clamp(280.0, 450.0),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
@@ -64,28 +67,31 @@ class BookDetailScreen extends ConsumerWidget {
                   child: Stack(
                     children: [
                       Center(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: book.coverImageURL.isNotEmpty
-                              ? CachedNetworkImage(
-                                  imageUrl: book.coverImageURL,
-                                  width: 220,
-                                  height: 330,
-                                  fit: BoxFit.cover,
-                                  placeholder: (_, __) => SizedBox(
+                        child: Hero(
+                          tag: 'book-cover-$bookId',
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: book.coverImageURL.isNotEmpty
+                                ? CachedNetworkImage(
+                                    imageUrl: book.coverImageURL,
                                     width: 220,
                                     height: 330,
-                                    child: SkeletonLoader(
-                                      child: Container(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .surfaceContainerHighest,
+                                    fit: BoxFit.cover,
+                                    placeholder: (_, __) => SizedBox(
+                                      width: 220,
+                                      height: 330,
+                                      child: SkeletonLoader(
+                                        child: Container(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .surfaceContainerHighest,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  errorWidget: (_, __, ___) => _coverPlaceholder(context, 220, 330),
-                                )
-                              : _coverPlaceholder(context, 220, 330),
+                                    errorWidget: (_, __, ___) => _coverPlaceholder(context, 220, 330),
+                                  )
+                                : _coverPlaceholder(context, 220, 330),
+                          ),
                         ),
                       ),
                       // Shadow overlay for better depth
@@ -208,28 +214,7 @@ class BookDetailScreen extends ConsumerWidget {
                 if (currentUser != null && currentUser.uid != book.ownerId)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(t.requestSwap),
-                          ),
-                        );
-                        // Stage 4: Navigate to chat
-                      },
-                      icon: const Icon(Icons.swap_horiz, size: 22),
-                      label: Text(t.requestSwap),
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 32,
-                          vertical: 16,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 2,
-                      ),
-                    ),
+                    child: _RequestSwapButton(book: book, t: t),
                   )
                 else if (currentUser != null && currentUser.uid == book.ownerId)
                   Padding(
@@ -396,26 +381,197 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-class _OwnerTile extends ConsumerWidget {
+class _RequestSwapButton extends ConsumerStatefulWidget {
+  const _RequestSwapButton({required this.book, required this.t});
+
+  final BookModel book;
+  final AppStrings t;
+
+  @override
+  ConsumerState<_RequestSwapButton> createState() => _RequestSwapButtonState();
+}
+
+class _RequestSwapButtonState extends ConsumerState<_RequestSwapButton> {
+  bool _isLoading = false;
+
+  Future<void> _handleRequestSwap() async {
+    if (_isLoading) return;
+
+    final user = ref.read(currentUserProvider);
+    final userData = ref.read(currentUserDataProvider).valueOrNull;
+
+    if (user == null || userData == null) return;
+
+    // Premium gate: check monthly conversation limit for free users
+    if (!userData.isPremium) {
+      final monthlyCount = await ref
+          .read(messagingRepositoryProvider)
+          .getUserMonthlyConversationCount(user.uid);
+
+      if (monthlyCount >= 10 && mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Monthly Limit Reached'),
+            content: const Text(
+              'Free users can start up to 10 new conversations per month. '
+              'Upgrade to Premium for unlimited messaging!',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('OK'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  // TODO: Navigate to premium upgrade screen
+                },
+                child: const Text('Upgrade'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final repository = ref.read(messagingRepositoryProvider);
+      final initialMessage =
+          'Hi! I\'m interested in swapping "${widget.book.title}" by ${widget.book.author}.';
+
+      final conversationId = await repository.startOrOpenConversation(
+        currentUserId: user.uid,
+        currentUserName: userData.displayName ?? user.phoneNumber ?? 'User',
+        currentUserPhoto: userData.photoUrl,
+        otherUserId: widget.book.ownerId,
+        otherUserName: widget.book.ownerName,
+        otherUserPhoto: widget.book.ownerPhotoURL,
+        initialMessage: initialMessage,
+      );
+
+      if (!mounted) return;
+
+      // Navigate to chat
+      context.push(AppRoutes.chat(conversationId));
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to start conversation: ${e.toString().replaceAll('Exception: ', '')}'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton.icon(
+      onPressed: _isLoading ? null : _handleRequestSwap,
+      icon: _isLoading
+          ? SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            )
+          : const Icon(Icons.swap_horiz, size: 22),
+      label: Text(_isLoading ? 'Connecting...' : widget.t.requestSwap),
+      style: ElevatedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 32,
+          vertical: 16,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        elevation: 2,
+      ),
+    );
+  }
+}
+
+class _OwnerTile extends ConsumerStatefulWidget {
   const _OwnerTile({required this.book, required this.t});
 
   final BookModel book;
   final AppStrings t;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_OwnerTile> createState() => _OwnerTileState();
+}
+
+class _OwnerTileState extends ConsumerState<_OwnerTile> {
+  bool _isOpening = false;
+
+  Future<void> _openChat() async {
+    final user = ref.read(currentUserProvider);
+    final userData = ref.read(currentUserDataProvider).valueOrNull;
+
+    if (user == null || userData == null) return;
+
+    // Don't open chat with yourself
+    if (user.uid == widget.book.ownerId) return;
+
+    setState(() => _isOpening = true);
+
+    try {
+      final repository = ref.read(messagingRepositoryProvider);
+      final conversationId = await repository.startOrOpenConversation(
+        currentUserId: user.uid,
+        currentUserName: userData.displayName ?? user.phoneNumber ?? 'User',
+        currentUserPhoto: userData.photoUrl,
+        otherUserId: widget.book.ownerId,
+        otherUserName: widget.book.ownerName,
+        otherUserPhoto: widget.book.ownerPhotoURL,
+      );
+
+      if (!mounted) return;
+      context.push(AppRoutes.chat(conversationId));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed to open chat: ${e.toString().replaceAll('Exception: ', '')}',
+          ),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isOpening = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUser = ref.watch(currentUserProvider);
+    final isOwnBook = currentUser?.uid == widget.book.ownerId;
     final locationText = [
-      if (book.location.city.isNotEmpty) t.cityOptionLabel(book.location.city),
-      if (book.location.neighborhood.isNotEmpty) book.location.neighborhood,
+      if (widget.book.location.city.isNotEmpty)
+        widget.t.cityOptionLabel(widget.book.location.city),
+      if (widget.book.location.neighborhood.isNotEmpty)
+        widget.book.location.neighborhood,
     ].join(', ');
+
     return Card(
       elevation: 1,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
-        onTap: () {
-          // Stage 4 or later: navigate to user public profile
-          // context.push(AppRoutes.userProfile(book.ownerId));
-        },
+        onTap: isOwnBook || _isOpening ? null : _openChat,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -424,11 +580,12 @@ class _OwnerTile extends ConsumerWidget {
               CircleAvatar(
                 radius: 30,
                 backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                backgroundImage: book.ownerPhotoURL != null &&
-                        book.ownerPhotoURL!.isNotEmpty
-                    ? CachedNetworkImageProvider(book.ownerPhotoURL!)
+                backgroundImage: widget.book.ownerPhotoURL != null &&
+                        widget.book.ownerPhotoURL!.isNotEmpty
+                    ? CachedNetworkImageProvider(widget.book.ownerPhotoURL!)
                     : null,
-                child: book.ownerPhotoURL == null || book.ownerPhotoURL!.isEmpty
+                child: widget.book.ownerPhotoURL == null ||
+                        widget.book.ownerPhotoURL!.isEmpty
                     ? Icon(
                         Icons.person,
                         size: 28,
@@ -442,7 +599,7 @@ class _OwnerTile extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      book.ownerName,
+                      widget.book.ownerName,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -454,16 +611,43 @@ class _OwnerTile extends ConsumerWidget {
                           Icon(
                             Icons.location_on_outlined,
                             size: 14,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               locationText,
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                   ),
                             ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (!isOwnBook) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline,
+                            size: 13,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Tap to message',
+                            style:
+                                Theme.of(context).textTheme.labelSmall?.copyWith(
+                                      color: Theme.of(context).colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                           ),
                         ],
                       ),
@@ -471,10 +655,22 @@ class _OwnerTile extends ConsumerWidget {
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              if (_isOpening)
+                SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                )
+              else
+                Icon(
+                  isOwnBook ? Icons.person : Icons.chat_bubble_outline,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
             ],
           ),
         ),

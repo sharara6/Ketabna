@@ -29,7 +29,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(AppStrings.get(ref.read(localeProvider)).verificationEmailSent),
-            backgroundColor: Colors.green,
+            backgroundColor: Theme.of(context).colorScheme.tertiary,
           ),
         );
       }

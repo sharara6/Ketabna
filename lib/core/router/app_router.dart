@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/router/auth_refresh_notifier.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/features/auth/presentation/screens/home_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/onboarding_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_setup_screen.dart';
@@ -18,14 +19,43 @@ import 'package:ketabna/features/clubs/presentation/screens/club_detail_screen.d
 import 'package:ketabna/features/clubs/presentation/screens/create_club_screen.dart';
 import 'package:ketabna/features/clubs/presentation/screens/discussion_thread_screen.dart';
 import 'package:ketabna/features/clubs/presentation/screens/my_clubs_screen.dart';
+import 'package:ketabna/features/messaging/presentation/screens/conversations_list_screen.dart';
+import 'package:ketabna/features/messaging/presentation/screens/chat_screen.dart';
 
 final authRefreshNotifierProvider =
     ChangeNotifierProvider<AuthRefreshNotifier>((ref) => AuthRefreshNotifier());
 
+/// Shared page transition: smooth fade + slide up
+CustomTransitionPage<void> _buildPage(Widget child, GoRouterState state) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: AppSpacing.durationMedium,
+    reverseTransitionDuration: AppSpacing.durationFast,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curve = CurvedAnimation(
+        parent: animation,
+        curve: AppSpacing.curveEnter,
+        reverseCurve: AppSpacing.curveExit,
+      );
+      return FadeTransition(
+        opacity: curve,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(curve),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 final goRouterProvider = Provider<GoRouter>((ref) {
   final notifier = ref.watch(authRefreshNotifierProvider);
   return GoRouter(
-    initialLocation: AppRoutes.root, // Open to sign up (root shows PhoneVerificationScreen)
+    initialLocation: AppRoutes.root,
     refreshListenable: notifier,
     redirect: (BuildContext context, GoRouterState state) {
       if (notifier.isLoading) return null;
@@ -37,19 +67,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       final isOnboardingRoute = location == AppRoutes.onboarding;
       final onboardingComplete = notifier.isOnboardingComplete;
 
-      // Not logged in: always show sign up (phone verification), never onboarding
       if (user == null) {
-        if (isPublicRoute) return null; // already on root/login/phone-verification
+        if (isPublicRoute) return null;
         return AppRoutes.phoneVerification;
       }
-      // Logged in and onboarding done → home (and leave public/onboarding)
       if (onboardingComplete == true) {
         if (isPublicRoute) return AppRoutes.home;
         if (isOnboardingRoute) return AppRoutes.home;
         return null;
       }
-      // Logged in but onboarding not done: only redirect when we know it's incomplete.
-      // When onboardingComplete is null we're still loading user data — don't send to onboarding yet.
       if (onboardingComplete == false) {
         if (isPublicRoute) return AppRoutes.onboarding;
         if (state.matchedLocation == AppRoutes.home) return AppRoutes.onboarding;
@@ -59,82 +85,106 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: AppRoutes.root,
-        builder: (context, state) => const PhoneVerificationScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const PhoneVerificationScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const PhoneVerificationScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const PhoneVerificationScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.phoneVerification,
-        builder: (context, state) => const PhoneVerificationScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const PhoneVerificationScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.home,
-        builder: (context, state) => const HomeScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const HomeScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => const OnboardingScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const OnboardingScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.profileSetup,
-        builder: (context, state) => const ProfileSetupScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const ProfileSetupScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.profile,
-        builder: (context, state) => const ProfileScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const ProfileScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.addBook,
-        builder: (context, state) => const AddBookScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const AddBookScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.myBooks,
-        builder: (context, state) => const MyBooksScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const MyBooksScreen(), state),
       ),
       GoRoute(
         path: '${AppRoutes.bookDetailPath}/:id',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return BookDetailScreen(bookId: id);
+          return _buildPage(BookDetailScreen(bookId: id), state);
         },
       ),
       GoRoute(
         path: '${AppRoutes.editBookPath}/:id',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final book = state.extra as BookModel;
-          return EditBookScreen(book: book);
+          return _buildPage(EditBookScreen(book: book), state);
         },
       ),
       GoRoute(
         path: AppRoutes.clubs,
-        builder: (context, state) => const ClubsListScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const ClubsListScreen(), state),
       ),
       GoRoute(
         path: '${AppRoutes.clubDetailPath}/:id',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return ClubDetailScreen(clubId: id);
+          return _buildPage(ClubDetailScreen(clubId: id), state);
         },
       ),
       GoRoute(
         path: AppRoutes.createClub,
-        builder: (context, state) => const CreateClubScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const CreateClubScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.myClubs,
-        builder: (context, state) => const MyClubsScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const MyClubsScreen(), state),
       ),
       GoRoute(
         path: '${AppRoutes.discussionThreadPath}/:clubId/:discussionId',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final clubId = state.pathParameters['clubId'] ?? '';
           final discussionId = state.pathParameters['discussionId'] ?? '';
-          return DiscussionThreadScreen(
-            clubId: clubId,
-            discussionId: discussionId,
+          return _buildPage(
+            DiscussionThreadScreen(clubId: clubId, discussionId: discussionId),
+            state,
           );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.conversations,
+        pageBuilder: (context, state) =>
+            _buildPage(const ConversationsListScreen(), state),
+      ),
+      GoRoute(
+        path: '${AppRoutes.chatPath}/:id',
+        pageBuilder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return _buildPage(ChatScreen(conversationId: id), state);
         },
       ),
     ],

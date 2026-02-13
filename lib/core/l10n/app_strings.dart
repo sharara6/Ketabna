@@ -105,6 +105,8 @@ abstract class AppStrings {
 
   // My Books Screen
   String get myBooks;
+  String get myClubs;
+  String get messages;
   String get noMyBooks;
   String get markAsSwapped;
   String get markAsAvailable;
@@ -344,6 +346,10 @@ class _AppStringsEn extends AppStrings {
   // My Books Screen
   @override
   String get myBooks => 'My Books';
+  @override
+  String get myClubs => 'My Clubs';
+  @override
+  String get messages => 'Messages';
   @override
   String get noMyBooks => 'You haven\'t listed any books yet';
   @override
@@ -586,6 +592,10 @@ class _AppStringsAr extends AppStrings {
   // My Books Screen
   @override
   String get myBooks => 'كتبي';
+  @override
+  String get myClubs => 'نواديي';
+  @override
+  String get messages => 'الرسائل';
   @override
   String get noMyBooks => 'لم تقم بإضافة أي كتب بعد';
   @override

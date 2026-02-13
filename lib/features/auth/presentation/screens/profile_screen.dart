@@ -99,12 +99,11 @@ class ProfileScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 16),
                       // Stats cards
-                      Transform.translate(
-                        offset: const Offset(0, -24),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Row(
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Row(
                             children: [
                               Expanded(
                                 child: _StatCard(
@@ -126,7 +125,6 @@ class ProfileScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                      ),
                       // User info card
                       Padding(
                         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -182,11 +180,11 @@ class ProfileScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 24),
                         child: Column(
                           children: [
-                            ElevatedButton.icon(
+                            FilledButton.tonalIcon(
                               onPressed: () => context.push(AppRoutes.myBooks),
                               icon: const Icon(Icons.library_books, size: 20),
                               label: Text(t.myBooks),
-                              style: ElevatedButton.styleFrom(
+                              style: FilledButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 24,
                                   vertical: 16,
@@ -194,15 +192,14 @@ class ProfileScreen extends ConsumerWidget {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                elevation: 2,
                               ),
                             ),
                             const SizedBox(height: 12),
-                            ElevatedButton.icon(
+                            FilledButton.tonalIcon(
                               onPressed: () => context.push(AppRoutes.myClubs),
                               icon: const Icon(Icons.groups, size: 20),
-                              label: const Text('My Clubs'),
-                              style: ElevatedButton.styleFrom(
+                              label: Text(t.myClubs),
+                              style: FilledButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 24,
                                   vertical: 16,
@@ -210,7 +207,21 @@ class ProfileScreen extends ConsumerWidget {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                elevation: 2,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton.tonalIcon(
+                              onPressed: () => context.push(AppRoutes.conversations),
+                              icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                              label: Text(t.messages),
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 12),

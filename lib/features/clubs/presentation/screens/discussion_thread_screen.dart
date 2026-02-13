@@ -2,8 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ketabna/core/l10n/app_strings.dart';
-import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/clubs/data/repositories/clubs_repository.dart';
 import 'package:ketabna/features/clubs/domain/models/discussion_model.dart';
@@ -57,7 +55,7 @@ class _DiscussionThreadScreenState
     repository.createReply(
       discussionId: widget.discussionId,
       authorId: user.uid,
-      authorName: userData.displayName ?? 'Anonymous',
+      authorName: userData.displayName ?? user.phoneNumber ?? 'User',
       authorPhotoURL: userData.photoUrl,
       content: content,
     ).timeout(
@@ -130,9 +128,9 @@ class _DiscussionThreadScreenState
       context.pop();
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Discussion deleted'),
-          backgroundColor: Colors.green,
+        SnackBar(
+          content: const Text('Discussion deleted'),
+          backgroundColor: Theme.of(context).colorScheme.tertiary,
         ),
       );
     } catch (e) {
@@ -183,9 +181,9 @@ class _DiscussionThreadScreenState
       ref.invalidate(discussionRepliesProvider(widget.discussionId));
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Reply deleted'),
-          backgroundColor: Colors.green,
+        SnackBar(
+          content: const Text('Reply deleted'),
+          backgroundColor: Theme.of(context).colorScheme.tertiary,
         ),
       );
     } catch (e) {
@@ -202,8 +200,6 @@ class _DiscussionThreadScreenState
 
   @override
   Widget build(BuildContext context) {
-    final locale = ref.watch(localeProvider);
-    final t = AppStrings.get(locale);
     final discussionAsync = ref.watch(discussionDetailProvider(widget.discussionId));
     final repliesAsync = ref.watch(discussionRepliesProvider(widget.discussionId));
     final user = ref.watch(currentUserProvider);
@@ -675,8 +671,7 @@ class _ReplyCard extends StatelessWidget {
                         icon: const Icon(Icons.delete_outline, size: 18),
                         color: Theme.of(context).colorScheme.error,
                         tooltip: 'Delete',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
+                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                       ),
                   ],
                 ),

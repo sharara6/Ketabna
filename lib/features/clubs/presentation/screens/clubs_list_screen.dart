@@ -6,6 +6,7 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -386,7 +387,10 @@ class _ClubsListScreenState extends ConsumerState<ClubsListScreen> {
                     itemCount: clubs.length,
                     itemBuilder: (context, index) {
                       final club = clubs[index];
-                      return _ClubCard(club: club, t: t);
+                      return AnimatedListItem(
+                        index: index,
+                        child: _ClubCard(club: club, t: t),
+                      );
                     },
                   );
                 },

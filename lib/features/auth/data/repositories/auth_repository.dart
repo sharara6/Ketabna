@@ -339,17 +339,26 @@ class AuthRepository {
               .timeout(const Duration(seconds: 10));
 
           if (userDoc.exists) {
-            // RETURNING USER: Only update basic fields (phone, display name, photo)
-            // PRESERVE onboarding data (favoriteGenres, languages, city, neighborhood, email)
+            // RETURNING USER: Only update phone number
+            // PRESERVE all user-set data (displayName, photoUrl, onboarding fields)
+            // Firebase Auth User.displayName is null for phone auth, so we must
+            // NOT overwrite the Firestore displayName (set during onboarding)
             debugPrint(
-                'Returning user detected. Preserving onboarding data...');
-            await _firestore.collection('users').doc(user.uid).update({
+                'Returning user detected. Preserving user data...');
+            final updateData = <String, dynamic>{
               'phoneNumber': user.phoneNumber,
-              'displayName': user.displayName,
-              'photoUrl': user.photoURL,
-              // NOTE: NOT updating favoriteGenres, languages, city, neighborhood, email
-              // These are preserved from previous sessions
-            }).timeout(const Duration(seconds: 10));
+            };
+            // Only update displayName/photoUrl from Auth if they are non-null
+            // (e.g., Google sign-in sets these, phone auth does not)
+            if (user.displayName != null) {
+              updateData['displayName'] = user.displayName;
+            }
+            if (user.photoURL != null) {
+              updateData['photoUrl'] = user.photoURL;
+            }
+            await _firestore.collection('users').doc(user.uid)
+                .update(updateData)
+                .timeout(const Duration(seconds: 10));
             debugPrint('Returning user updated successfully');
           } else {
             // NEW USER: Create full document with empty onboarding fields

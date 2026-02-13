@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
@@ -155,12 +156,58 @@ class MyBooksScreen extends ConsumerWidget {
               itemCount: books.length,
               itemBuilder: (context, index) {
                 final book = books[index];
-                return _MyBookCard(
-                  book: book,
-                  t: t,
-                  onToggleAvailability: () =>
-                      _toggleAvailability(context, ref, book),
-                  onDelete: () => _deleteBook(context, ref, book),
+                return AnimatedListItem(
+                  index: index,
+                  child: Dismissible(
+                    key: ValueKey(book.id),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 24),
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.error,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Icon(
+                        Icons.delete_outline,
+                        color: Theme.of(context).colorScheme.onError,
+                        size: 32,
+                      ),
+                    ),
+                    confirmDismiss: (direction) async {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: Text(t.deleteBook),
+                          content: Text(t.deleteBookConfirm),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: Text(t.cancel),
+                            ),
+                            ElevatedButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Theme.of(ctx).colorScheme.error,
+                                foregroundColor: Theme.of(ctx).colorScheme.onError,
+                              ),
+                              child: Text(t.deleteBook),
+                            ),
+                          ],
+                        ),
+                      );
+                      return confirmed == true;
+                    },
+                    onDismissed: (_) => _deleteBook(context, ref, book),
+                    child: _MyBookCard(
+                      book: book,
+                      t: t,
+                      onToggleAvailability: () =>
+                          _toggleAvailability(context, ref, book),
+                      onDelete: () => _deleteBook(context, ref, book),
+                    ),
+                  ),
                 );
               },
             );
@@ -318,37 +365,50 @@ class _MyBookCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         // Availability badge
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: book.isAvailable
-                                  ? [Colors.green.shade400, Colors.green.shade600]
-                                  : [Colors.grey.shade400, Colors.grey.shade600],
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: (book.isAvailable
-                                        ? Colors.green
-                                        : Colors.grey)
-                                    .withValues(alpha: 0.3),
-                                blurRadius: 4,
-                                offset: const Offset(0, 2),
+                        Builder(
+                          builder: (context) {
+                            final colorScheme = Theme.of(context).colorScheme;
+                            final availableColor = colorScheme.tertiary;
+                            final unavailableColor = colorScheme.onSurfaceVariant;
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
                               ),
-                            ],
-                          ),
-                          child: Text(
-                            book.isAvailable ? t.available : t.swapped,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: book.isAvailable
+                                      ? [
+                                          availableColor,
+                                          availableColor.withValues(alpha: 0.8),
+                                        ]
+                                      : [
+                                          unavailableColor.withValues(alpha: 0.6),
+                                          unavailableColor,
+                                        ],
+                                ),
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: (book.isAvailable
+                                            ? availableColor
+                                            : unavailableColor)
+                                        .withValues(alpha: 0.3),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Text(
+                                book.isAvailable ? t.available : t.swapped,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                     const SizedBox(height: 4),
                     Text(

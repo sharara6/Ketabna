@@ -6,7 +6,6 @@ import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
-import 'package:ketabna/features/auth/data/repositories/auth_repository.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -212,10 +211,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
+  int get _filledCount {
+    int count = 0;
+    if (_nameController.text.trim().isNotEmpty) count++;
+    if (_cityToSave != null && _cityToSave!.isNotEmpty) count++;
+    if (_selectedGenres.isNotEmpty) count++;
+    if (_selectedLanguages.isNotEmpty) count++;
+    return count;
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
     final t = AppStrings.get(locale);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -229,37 +238,102 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: _filledCount / 4.0,
+                  minHeight: 4,
+                  backgroundColor: colorScheme.surfaceContainerHighest,
+                ),
+              ),
+              const SizedBox(height: 24),
               Text(
                 t.tellUsAboutYou,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 24),
-              TextFormField(
-                controller: _nameController,
-                decoration: InputDecoration(
-                  labelText: t.fullName,
-                  hintText: t.fullName,
-                  prefixIcon: const Icon(Icons.person_outline),
+              // Card 1: Name
+              Row(
+                children: [
+                  Icon(Icons.person_outline, size: 20, color: colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    t.fullName,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: colorScheme.primary,
+                        ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: colorScheme.outline.withValues(alpha: 0.2),
+                  ),
                 ),
-                textCapitalization: TextCapitalization.words,
-              ),
-              const SizedBox(height: 20),
-              Text(
-                t.cityNeighborhoodNote,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.grey[600],
-                      fontStyle: FontStyle.italic,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: TextFormField(
+                    controller: _nameController,
+                    decoration: InputDecoration(
+                      labelText: t.fullName,
+                      hintText: t.fullName,
+                      prefixIcon: const Icon(Icons.person_outline),
+                      border: InputBorder.none,
                     ),
+                    textCapitalization: TextCapitalization.words,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
               ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
+              const SizedBox(height: 24),
+              // Card 2: City + Neighborhood
+              Row(
+                children: [
+                  Icon(Icons.location_city_outlined,
+                      size: 20, color: colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${t.city} & ${t.neighborhood}',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: colorScheme.primary,
+                        ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: colorScheme.outline.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        t.cityNeighborhoodNote,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontStyle: FontStyle.italic,
+                            ),
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
                 value: _selectedCity,
                 decoration: InputDecoration(
                   labelText: t.cityOptional,
                   prefixIcon: const Icon(Icons.location_city_outlined),
                   suffixIcon: _selectedCity == 'Other' && _customCityName != null
                       ? Icon(Icons.check_circle,
-                          color: Theme.of(context).colorScheme.primary)
+                          color: colorScheme.primary)
                       : null,
                 ),
                 items: AppConstants.egyptianCities
@@ -285,7 +359,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 Text(
                   '${t.city}: $_customCityName',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.grey[600],
+                        color: colorScheme.onSurfaceVariant,
                       ),
                 ),
               ],
@@ -301,7 +375,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   suffixIcon: _selectedNeighborhood == 'Other' &&
                           _customNeighborhoodName != null
                       ? Icon(Icons.check_circle,
-                          color: Theme.of(context).colorScheme.primary)
+                          color: colorScheme.primary)
                       : null,
                 ),
                 items: _neighborhoods
@@ -328,61 +402,108 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 Text(
                   '${t.neighborhoodLabel}: $_customNeighborhoodName',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.grey[600],
+                        color: colorScheme.onSurfaceVariant,
                       ),
                 ),
               ],
-              const SizedBox(height: 24),
-              Text(
-                t.favoriteGenresRequired,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: AppConstants.bookGenres.map((genre) {
-                  final selected = _selectedGenres.contains(genre);
-                  return FilterChip(
-                    label: Text(t.genreOptionLabel(genre)),
-                    selected: selected,
-                    onSelected: (v) {
-                      setState(() {
-                        if (v) {
-                          _selectedGenres.add(genre);
-                        } else {
-                          _selectedGenres.remove(genre);
-                        }
-                      });
-                    },
-                  );
-                }).toList(),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 24),
-              Text(
-                t.languagesRequired,
-                style: Theme.of(context).textTheme.titleMedium,
+              // Card 3: Genres
+              Row(
+                children: [
+                  Icon(Icons.menu_book_outlined,
+                      size: 20, color: colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    t.favoriteGenresRequired,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: colorScheme.primary,
+                        ),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: AppConstants.languages.map((lang) {
-                  final selected = _selectedLanguages.contains(lang);
-                  return FilterChip(
-                    label: Text(t.languageOptionLabel(lang)),
-                    selected: selected,
-                    onSelected: (v) {
-                      setState(() {
-                        if (v) {
-                          _selectedLanguages.add(lang);
-                        } else {
-                          _selectedLanguages.remove(lang);
-                        }
-                      });
-                    },
-                  );
-                }).toList(),
+              Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: colorScheme.outline.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: AppConstants.bookGenres.map((genre) {
+                      final selected = _selectedGenres.contains(genre);
+                      return FilterChip(
+                        label: Text(t.genreOptionLabel(genre)),
+                        selected: selected,
+                        onSelected: (v) {
+                          setState(() {
+                            if (v) {
+                              _selectedGenres.add(genre);
+                            } else {
+                              _selectedGenres.remove(genre);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Card 4: Languages
+              Row(
+                children: [
+                  Icon(Icons.language, size: 20, color: colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    t.languagesRequired,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: colorScheme.primary,
+                        ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: colorScheme.outline.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: AppConstants.languages.map((lang) {
+                      final selected = _selectedLanguages.contains(lang);
+                      return FilterChip(
+                        label: Text(t.languageOptionLabel(lang)),
+                        selected: selected,
+                        onSelected: (v) {
+                          setState(() {
+                            if (v) {
+                              _selectedLanguages.add(lang);
+                            } else {
+                              _selectedLanguages.remove(lang);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ),
               ),
               const SizedBox(height: 32),
               ElevatedButton(

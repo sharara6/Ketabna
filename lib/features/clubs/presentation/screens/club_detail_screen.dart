@@ -124,7 +124,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     repository.createDiscussion(
       clubId: club.id,
       authorId: user.uid,
-      authorName: userData.displayName ?? 'Anonymous',
+      authorName: userData.displayName ?? user.phoneNumber ?? 'User',
       authorPhotoURL: userData.photoUrl,
       content: content,
     ).then((_) {

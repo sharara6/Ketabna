@@ -20,30 +20,33 @@ class AppTheme {
         primaryContainer: primaryLight.withValues(alpha: 0.2),
         secondary: secondaryColor,
         secondaryContainer: secondaryLight.withValues(alpha: 0.3),
+        tertiary: successColor,
+        tertiaryContainer: successColor.withValues(alpha: 0.15),
         error: errorColor,
         surface: surfaceColor,
         surfaceContainerHighest: backgroundColor,
         onPrimary: Colors.white,
         onSecondary: Colors.white,
-        onSurface: Color(0xFF1A1A1A),
+        onTertiary: Colors.white,
+        onSurface: const Color(0xFF1A1A1A),
         onSurfaceVariant: onSurfaceVariant,
         outline: const Color(0xFFD4D4D4),
         brightness: Brightness.light,
       ),
       scaffoldBackgroundColor: backgroundColor,
-      appBarTheme: AppBarTheme(
+      appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         scrolledUnderElevation: 0,
         elevation: 0,
         centerTitle: true,
         foregroundColor: primaryColor,
-        titleTextStyle: const TextStyle(
+        titleTextStyle: TextStyle(
           color: Color(0xFF1A1A1A),
           fontSize: 18,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.3,
         ),
-        iconTheme: const IconThemeData(color: primaryColor, size: 24),
+        iconTheme: IconThemeData(color: primaryColor, size: 24),
       ),
       textTheme: _buildTextTheme(),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -56,6 +59,20 @@ class AppTheme {
             borderRadius: BorderRadius.circular(14),
           ),
           elevation: 0,
+          textStyle: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.2,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+          minimumSize: const Size(double.infinity, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           textStyle: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -105,21 +122,43 @@ class AppTheme {
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
         labelStyle: const TextStyle(color: onSurfaceVariant),
-        hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 15),
+        hintStyle: const TextStyle(color: Color(0xFF9E9E9E), fontSize: 15),
         floatingLabelBehavior: FloatingLabelBehavior.auto,
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: 0.5,
+        shadowColor: primaryColor.withValues(alpha: 0.08),
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
         color: surfaceColor,
         clipBehavior: Clip.antiAlias,
       ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surfaceColor,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        showDragHandle: true,
+        dragHandleColor: onSurfaceVariant.withValues(alpha: 0.3),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         contentTextStyle: const TextStyle(fontSize: 14),
+      ),
+      dividerTheme: DividerThemeData(
+        color: const Color(0xFFD4D4D4).withValues(alpha: 0.5),
+        thickness: 1,
+        space: 0,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        },
       ),
     );
   }

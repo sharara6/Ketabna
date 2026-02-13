@@ -59,6 +59,35 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
 
   bool get _hasCover => _coverFile != null || (_coverUrlFromGoogle != null && _coverUrlFromGoogle!.isNotEmpty);
 
+  Widget _buildSectionHeader(
+    BuildContext context,
+    String label,
+    IconData icon,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            Icon(icon, size: 20, color: colorScheme.primary),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: textTheme.titleMedium?.copyWith(
+                color: colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
   void _loadUserLocation() {
     final userData = ref.read(currentUserDataProvider).valueOrNull;
     if (userData != null && _selectedCity == null) {
@@ -216,6 +245,10 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   Future<void> _pickCoverImage() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -451,7 +484,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
       final book = BookModel(
         id: bookId,
         ownerId: user.uid,
-        ownerName: userData.displayName ?? userData.email,
+        ownerName: userData.displayName ?? user.phoneNumber ?? 'User',
         ownerPhotoURL: userData.photoUrl,
         title: _titleController.text.trim(),
         author: _authorController.text.trim(),
@@ -526,7 +559,12 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Cover (required)
+                // Book Cover section
+                _buildSectionHeader(
+                  context,
+                  'Book Cover',
+                  Icons.image_outlined,
+                ),
                 Text(
                   t.bookPhotoRequired,
                   style: Theme.of(context).textTheme.titleMedium,
@@ -582,6 +620,12 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                 ),
                 const SizedBox(height: 16),
 
+                // Book Details section
+                _buildSectionHeader(
+                  context,
+                  'Book Details',
+                  Icons.menu_book_outlined,
+                ),
                 // Optional: Search Google Books
                 TextField(
                   controller: _googleSearchController,
@@ -631,6 +675,12 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                 ),
                 const SizedBox(height: 16),
 
+                // Classification section
+                _buildSectionHeader(
+                  context,
+                  'Classification',
+                  Icons.category_outlined,
+                ),
                 // Genre
                 DropdownButtonFormField<String>(
                   value: _selectedGenre,
@@ -747,6 +797,12 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                 ),
                 const SizedBox(height: 16),
 
+                // Description section
+                _buildSectionHeader(
+                  context,
+                  'Description',
+                  Icons.description_outlined,
+                ),
                 // Description (optional)
                 TextFormField(
                   controller: _descriptionController,
@@ -759,6 +815,12 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                 ),
                 const SizedBox(height: 16),
 
+                // Location section
+                _buildSectionHeader(
+                  context,
+                  'Location',
+                  Icons.location_on_outlined,
+                ),
                 // City
                 DropdownButtonFormField<String>(
                   value: _selectedCity,

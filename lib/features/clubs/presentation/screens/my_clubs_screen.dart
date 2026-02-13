@@ -2,11 +2,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ketabna/core/constants/app_constants.dart';
-import 'package:ketabna/core/l10n/app_strings.dart';
-import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/widgets/animated_list_item.dart';
+import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/core/router/app_routes.dart';
-import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/clubs/domain/models/book_club_model.dart';
 import 'package:ketabna/features/clubs/presentation/providers/clubs_provider.dart';
 import 'package:timeago/timeago.dart' as timeago;
@@ -16,9 +14,6 @@ class MyClubsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final locale = ref.watch(localeProvider);
-    final t = AppStrings.get(locale);
-    final user = ref.watch(currentUserProvider);
     final myClubsAsync = ref.watch(myClubsProvider);
 
     return Scaffold(
@@ -97,7 +92,10 @@ class MyClubsScreen extends ConsumerWidget {
               separatorBuilder: (context, index) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final club = clubs[index];
-                return _MyClubCard(club: club);
+                return AnimatedListItem(
+                  index: index,
+                  child: _MyClubCard(club: club),
+                );
               },
             ),
           );
@@ -105,7 +103,9 @@ class MyClubsScreen extends ConsumerWidget {
         loading: () => ListView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: 5,
-          itemBuilder: (context, index) => const _MyClubCardSkeleton(),
+          itemBuilder: (context, index) => SkeletonLoader(
+            child: const _MyClubCardSkeleton(),
+          ),
         ),
         error: (error, stack) => Center(
           child: Padding(

@@ -6,11 +6,13 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
+import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -275,15 +277,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: Text(t.appTitle),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            onPressed: () => _showFiltersSheet(context, ref),
-            tooltip: t.filter,
+          Consumer(
+            builder: (context, ref, _) {
+              final filters = ref.watch(swapFeedFiltersProvider);
+              final hasActiveFilter = filters.city != null ||
+                  filters.genre != null ||
+                  filters.language != null ||
+                  filters.condition != null;
+              return IconButton(
+                icon: Badge(
+                  isLabelVisible: hasActiveFilter,
+                  smallSize: 8,
+                  child: const Icon(Icons.filter_list),
+                ),
+                onPressed: () => _showFiltersSheet(context, ref),
+                tooltip: t.filter,
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.groups_outlined),
             onPressed: () => context.push(AppRoutes.clubs),
             tooltip: 'Book Clubs',
+          ),
+          // Messages icon with unread badge
+          Consumer(
+            builder: (context, ref, _) {
+              final unreadCount = ref.watch(totalUnreadCountProvider);
+              return IconButton(
+                icon: Badge(
+                  label: unreadCount > 0 ? Text('$unreadCount') : null,
+                  isLabelVisible: unreadCount > 0,
+                  child: const Icon(Icons.chat_bubble_outline),
+                ),
+                onPressed: () => context.push(AppRoutes.conversations),
+                tooltip: 'Messages',
+              );
+            },
           ),
           const Spacer(),
           // Language switcher with better contrast
@@ -437,7 +467,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     itemCount: books.length,
                     itemBuilder: (context, index) {
                       final book = books[index];
-                      return _BookCard(book: book, t: t);
+                      return AnimatedListItem(
+                        index: index,
+                        child: _BookCard(book: book, t: t),
+                      );
                     },
                   );
                 },
@@ -512,18 +545,21 @@ class _BookCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  book.coverImageURL.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: book.coverImageURL,
-                          fit: BoxFit.cover,
-                          placeholder: (_, __) => SkeletonLoader(
-                            child: Container(
-                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  Hero(
+                    tag: 'book-cover-${book.id}',
+                    child: book.coverImageURL.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: book.coverImageURL,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => SkeletonLoader(
+                              child: Container(
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                              ),
                             ),
-                          ),
-                          errorWidget: (_, __, ___) => _coverPlaceholder(context),
-                        )
-                      : _coverPlaceholder(context),
+                            errorWidget: (_, __, ___) => _coverPlaceholder(context),
+                          )
+                        : _coverPlaceholder(context),
+                  ),
                   // Subtle gradient overlay for better text readability
                   Positioned(
                     bottom: 0,

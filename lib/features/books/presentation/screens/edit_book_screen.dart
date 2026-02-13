@@ -59,6 +59,10 @@ class _EditBookScreenState extends ConsumerState<EditBookScreen> {
   Future<void> _pickNewCover() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -184,6 +188,8 @@ class _EditBookScreenState extends ConsumerState<EditBookScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24.0),
           children: [
+            // Book Cover section
+            _buildSectionHeader(context, 'Book Cover', Icons.image_outlined),
             // Cover photo
             Center(
               child: Stack(
@@ -226,6 +232,8 @@ class _EditBookScreenState extends ConsumerState<EditBookScreen> {
             ),
             const SizedBox(height: 32),
 
+            // Book Details section
+            _buildSectionHeader(context, 'Book Details', Icons.menu_book_outlined),
             // Title
             TextFormField(
               controller: _titleController,
@@ -254,6 +262,8 @@ class _EditBookScreenState extends ConsumerState<EditBookScreen> {
             ),
             const SizedBox(height: 16),
 
+            // Classification section
+            _buildSectionHeader(context, 'Classification', Icons.category_outlined),
             // Genre
             DropdownButtonFormField<String>(
               value: _selectedGenre,
@@ -311,6 +321,8 @@ class _EditBookScreenState extends ConsumerState<EditBookScreen> {
             ),
             const SizedBox(height: 16),
 
+            // Description section
+            _buildSectionHeader(context, 'Description', Icons.description_outlined),
             // Description
             TextFormField(
               controller: _descriptionController,
@@ -338,6 +350,35 @@ class _EditBookScreenState extends ConsumerState<EditBookScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSectionHeader(
+    BuildContext context,
+    String label,
+    IconData icon,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            Icon(icon, size: 20, color: colorScheme.primary),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: textTheme.titleMedium?.copyWith(
+                color: colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
     );
   }
 
