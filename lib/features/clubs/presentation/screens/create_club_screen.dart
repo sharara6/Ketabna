@@ -44,33 +44,39 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
   Future<void> _pickCoverImage() async {
     try {
       final picker = ImagePicker();
-      final result = await showDialog<String>(
+      final source = await showModalBottomSheet<ImageSource>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Choose Image Source'),
-          content: Column(
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (context) => SafeArea(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.camera_alt),
-                title: const Text('Camera'),
-                onTap: () => Navigator.pop(context, 'camera'),
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Gallery'),
+                onTap: () => Navigator.pop(context, ImageSource.gallery),
               ),
               ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: const Text('Gallery'),
-                onTap: () => Navigator.pop(context, 'gallery'),
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Camera'),
+                onTap: () => Navigator.pop(context, ImageSource.camera),
               ),
             ],
           ),
         ),
       );
 
-      if (result == null) return;
+      if (source == null || !mounted) return;
 
-      final XFile? image = result == 'camera'
-          ? await picker.pickImage(source: ImageSource.camera)
-          : await picker.pickImage(source: ImageSource.gallery);
+      final XFile? image = await picker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
 
       if (image != null) {
         setState(() {
@@ -157,9 +163,9 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
         ref.invalidate(publicClubsProvider);
         
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Club created successfully!'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: const Text('Club created successfully!'),
+            backgroundColor: Theme.of(context).colorScheme.tertiary,
           ),
         );
         // Go back to clubs list

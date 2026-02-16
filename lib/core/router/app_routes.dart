@@ -36,4 +36,11 @@ abstract class AppRoutes {
   static const String discussionThreadPath = '/discussion';
   static String discussionThread(String clubId, String discussionId) =>
       '$discussionThreadPath/$clubId/$discussionId';
+
+  /// Messaging routes
+  static const String conversations = '/conversations';
+  
+  /// Chat screen path; use chat(id) for full path.
+  static const String chatPath = '/chat';
+  static String chat(String conversationId) => '$chatPath/$conversationId';
 }

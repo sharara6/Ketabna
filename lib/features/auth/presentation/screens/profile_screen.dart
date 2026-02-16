@@ -6,6 +6,7 @@ import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
+import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/domain/models/user_model.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -20,12 +21,7 @@ class ProfileScreen extends ConsumerWidget {
     final userDataAsync = ref.watch(currentUserDataProvider);
     final authUser = ref.watch(currentUserProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(t.viewProfile),
-        actions: const [LanguageSwitcher()],
-      ),
-      body: authUser == null
+    final body = authUser == null
           ? Center(
               child: Text(t.pleaseSignInAgain),
             )
@@ -99,12 +95,11 @@ class ProfileScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 16),
                       // Stats cards
-                      Transform.translate(
-                        offset: const Offset(0, -24),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Row(
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Row(
                             children: [
                               Expanded(
                                 child: _StatCard(
@@ -126,7 +121,6 @@ class ProfileScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                      ),
                       // User info card
                       Padding(
                         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -182,11 +176,11 @@ class ProfileScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 24),
                         child: Column(
                           children: [
-                            ElevatedButton.icon(
+                            FilledButton.tonalIcon(
                               onPressed: () => context.push(AppRoutes.myBooks),
                               icon: const Icon(Icons.library_books, size: 20),
                               label: Text(t.myBooks),
-                              style: ElevatedButton.styleFrom(
+                              style: FilledButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 24,
                                   vertical: 16,
@@ -194,15 +188,14 @@ class ProfileScreen extends ConsumerWidget {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                elevation: 2,
                               ),
                             ),
                             const SizedBox(height: 12),
-                            ElevatedButton.icon(
+                            FilledButton.tonalIcon(
                               onPressed: () => context.push(AppRoutes.myClubs),
                               icon: const Icon(Icons.groups, size: 20),
-                              label: const Text('My Clubs'),
-                              style: ElevatedButton.styleFrom(
+                              label: Text(t.myClubs),
+                              style: FilledButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 24,
                                   vertical: 16,
@@ -210,7 +203,21 @@ class ProfileScreen extends ConsumerWidget {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                elevation: 2,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton.tonalIcon(
+                              onPressed: () => context.push(AppRoutes.conversations),
+                              icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                              label: Text(t.messages),
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -276,7 +283,15 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-            ),
+    );
+
+    if (MainShellScope.isInShell(context)) return body;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t.viewProfile),
+        actions: const [LanguageSwitcher()],
+      ),
+      body: body,
     );
   }
 }

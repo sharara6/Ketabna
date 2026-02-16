@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_router.dart';
-import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 
@@ -52,8 +50,7 @@ class PhoneVerificationScreen extends ConsumerStatefulWidget {
 }
 
 class _PhoneVerificationScreenState
-    extends ConsumerState<PhoneVerificationScreen>
-    with SingleTickerProviderStateMixin {
+    extends ConsumerState<PhoneVerificationScreen> {
   final _phoneFormKey = GlobalKey<FormState>();
   final _otpFormKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
@@ -63,12 +60,10 @@ class _PhoneVerificationScreenState
   bool _isLoading = false;
   String? _verificationId;
   bool _showOtpInput = false;
-  late TabController _tabController;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 1, vsync: this);
     if (widget.initialPhoneNumber != null) {
       _phoneController.text = widget.initialPhoneNumber!;
     } else {
@@ -86,7 +81,6 @@ class _PhoneVerificationScreenState
     _phoneController.dispose();
     _otpController.dispose();
     _phoneFocusNode.dispose();
-    _tabController.dispose();
     super.dispose();
   }
 
@@ -132,7 +126,7 @@ class _PhoneVerificationScreenState
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(t.otpCodeSent),
-                backgroundColor: Colors.green,
+                backgroundColor: Theme.of(context).colorScheme.tertiary,
               ),
             );
           }
@@ -276,291 +270,268 @@ class _PhoneVerificationScreenState
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildOtpView() {
     final locale = ref.watch(localeProvider);
     final t = AppStrings.get(locale);
-
-    if (_showOtpInput) {
-      final colorScheme = Theme.of(context).colorScheme;
-      return Scaffold(
-        appBar: AppBar(
-          title: Text(t.enterOtp),
-          actions: const [LanguageSwitcher()],
-        ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: _otpFormKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 24),
-                  Text(
-                    t.otpCodeSent,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.4,
-                        ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 28),
-                  TextFormField(
-                    controller: _otpController,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          letterSpacing: 8,
-                          fontWeight: FontWeight.w600,
-                        ),
-                    decoration: InputDecoration(
-                      labelText: t.enterOtp,
-                      prefixIcon: Icon(
-                        Icons.sms_outlined,
-                        color: colorScheme.primary.withValues(alpha: 0.8),
-                      ),
-                      counterText: '',
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'OTP is required';
-                      }
-                      if (value.length != 6) {
-                        return 'OTP must be 6 digits';
-                      }
-                      return null;
-                    },
-                    textInputAction: TextInputAction.done,
-                    onFieldSubmitted: (_) => _handleOtpSubmit(),
-                  ),
-                  const SizedBox(height: 32),
-                  ElevatedButton(
-                    onPressed: _isLoading ? null : _handleOtpSubmit,
-                    child: SizedBox(
-                      height: 22,
-                      child: _isLoading
-                          ? CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                  colorScheme.onPrimary),
-                            )
-                          : Text(t.continueButton),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  TextButton(
-                    onPressed: _isLoading
-                        ? null
-                        : () {
-                            setState(() => _showOtpInput = false);
-                            _otpController.clear();
-                          },
-                    child: Text(t.phoneNumber),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     final colorScheme = Theme.of(context).colorScheme;
-    final primary = colorScheme.primary;
 
-    return DefaultTabController(
-      length: 1,
-      initialIndex: 0,
-      child: Scaffold(
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                primary.withValues(alpha: 0.08),
-                colorScheme.surface,
-                colorScheme.surfaceContainerHighest,
-              ],
-              stops: const [0.0, 0.35, 1.0],
-            ),
-          ),
-          child: SafeArea(
-            child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: const [LanguageSwitcher(forAppBar: false)],
+    return Scaffold(
+      key: const ValueKey(true),
+      appBar: AppBar(
+        title: Text(t.enterOtp),
+        actions: const [LanguageSwitcher()],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Form(
+            key: _otpFormKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 24),
+                Text(
+                  t.otpCodeSent,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 28),
+                TextFormField(
+                  controller: _otpController,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        letterSpacing: 8,
+                        fontWeight: FontWeight.w600,
+                      ),
+                  decoration: InputDecoration(
+                    labelText: t.enterOtp,
+                    prefixIcon: Icon(
+                      Icons.sms_outlined,
+                      color: colorScheme.primary.withValues(alpha: 0.8),
                     ),
+                    counterText: '',
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'OTP is required';
+                    }
+                    if (value.length != 6) {
+                      return 'OTP must be 6 digits';
+                    }
+                    return null;
+                  },
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _handleOtpSubmit(),
+                ),
+                const SizedBox(height: 32),
+                ElevatedButton(
+                  onPressed: _isLoading ? null : _handleOtpSubmit,
+                  child: SizedBox(
+                    height: 22,
+                    child: _isLoading
+                        ? CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                                colorScheme.onPrimary),
+                          )
+                        : Text(t.continueButton),
                   ),
                 ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 32),
-                        Icon(
-                          Icons.menu_book_rounded,
-                          size: 64,
-                          color: primary.withValues(alpha: 0.9),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          t.appTitle,
-                          style: Theme.of(context)
-                              .textTheme
-                              .displaySmall
-                              ?.copyWith(
-                                color: primary,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.5,
-                              ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          t.appSubtitle,
-                          style:
-                              Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          t.landingTagline,
-                          style:
-                              Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                    color: colorScheme.onSurfaceVariant
-                                        .withValues(alpha: 0.9),
-                                    height: 1.4,
-                                  ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 40),
-                        Card(
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                            side: BorderSide(
-                              color: colorScheme.outline.withValues(alpha: 0.2),
-                              width: 1,
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                TabBar(
-                                  controller: _tabController,
-                                  tabs: [
-                                    Tab(text: t.phoneNumber),
-                                  ],
-                                ),
-                                const SizedBox(height: 24),
-                                SizedBox(
-                                  height: 240,
-                                  child: TabBarView(
-                                    controller: _tabController,
-                                    children: [
-                                      // Phone Sign In Tab
-                                      Form(
-                                        key: _phoneFormKey,
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              t.enterPhoneNumber,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .titleMedium
-                                                  ?.copyWith(
-                                                    color:
-                                                        colorScheme.onSurface,
-                                                  ),
-                                            ),
-                                            const SizedBox(height: 16),
-                                            TextFormField(
-                                              controller: _phoneController,
-                                              focusNode: _phoneFocusNode,
-                                              keyboardType: TextInputType.phone,
-                                              enabled: !_isLoading,
-                                              autofocus: true,
-                                              decoration: InputDecoration(
-                                                labelText: t.phoneNumber,
-                                                prefixIcon: Icon(
-                                                  Icons.phone_android_rounded,
-                                                  color: primary.withValues(
-                                                      alpha: 0.8),
-                                                ),
-                                                hintText: '+201XXXXXXXXX',
-                                              ),
-                                              validator: (value) {
-                                                if (value == null ||
-                                                    value.isEmpty) {
-                                                  return '${t.phoneNumber} is required';
-                                                }
-                                                final digits = value.replaceAll(
-                                                    RegExp(r'\D'), '');
-                                                if (digits.length < 10) {
-                                                  return 'Please enter a valid phone number';
-                                                }
-                                                return null;
-                                              },
-                                              textInputAction:
-                                                  TextInputAction.done,
-                                              onFieldSubmitted: (_) =>
-                                                  _handlePhoneSubmit(),
-                                            ),
-                                            const SizedBox(height: 24),
-                                            ElevatedButton(
-                                              onPressed: _isLoading
-                                                  ? null
-                                                  : _handlePhoneSubmit,
-                                              child: SizedBox(
-                                                height: 22,
-                                                child: _isLoading
-                                                    ? CircularProgressIndicator(
-                                                        strokeWidth: 2,
-                                                        valueColor:
-                                                            AlwaysStoppedAnimation<
-                                                                    Color>(
-                                                                colorScheme
-                                                                    .onPrimary),
-                                                      )
-                                                    : Text(t.continueButton),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                const SizedBox(height: 20),
+                TextButton(
+                  onPressed: _isLoading
+                      ? null
+                      : () {
+                          setState(() => _showOtpInput = false);
+                          _otpController.clear();
+                        },
+                  child: Text(t.phoneNumber),
                 ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildPhoneView() {
+    final locale = ref.watch(localeProvider);
+    final t = AppStrings.get(locale);
+    final colorScheme = Theme.of(context).colorScheme;
+    final primary = colorScheme.primary;
+
+    return Scaffold(
+      key: const ValueKey(false),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              primary.withValues(alpha: 0.08),
+              colorScheme.surface,
+              colorScheme.surfaceContainerHighest,
+            ],
+            stops: const [0.0, 0.35, 1.0],
+          ),
+        ),
+        child: SafeArea(
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: const [LanguageSwitcher(forAppBar: false)],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 32),
+                      Icon(
+                        Icons.menu_book_rounded,
+                        size: 64,
+                        color: primary.withValues(alpha: 0.9),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        t.appTitle,
+                        style: Theme.of(context)
+                            .textTheme
+                            .displaySmall
+                            ?.copyWith(
+                              color: primary,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.5,
+                            ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        t.appSubtitle,
+                        style:
+                            Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        t.landingTagline,
+                        style:
+                            Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: colorScheme.onSurfaceVariant
+                                      .withValues(alpha: 0.9),
+                                  height: 1.4,
+                                ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 40),
+                      Card(
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          side: BorderSide(
+                            color: colorScheme.outline.withValues(alpha: 0.2),
+                            width: 1,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Form(
+                            key: _phoneFormKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  t.enterPhoneNumber,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(
+                                        color: colorScheme.onSurface,
+                                      ),
+                                ),
+                                const SizedBox(height: 16),
+                                TextFormField(
+                                  controller: _phoneController,
+                                  focusNode: _phoneFocusNode,
+                                  keyboardType: TextInputType.phone,
+                                  enabled: !_isLoading,
+                                  autofocus: true,
+                                  decoration: InputDecoration(
+                                    labelText: t.phoneNumber,
+                                    prefixIcon: Icon(
+                                      Icons.phone_android_rounded,
+                                      color: primary.withValues(alpha: 0.8),
+                                    ),
+                                    hintText: '+201XXXXXXXXX',
+                                  ),
+                                  validator: (value) {
+                                    if (value == null || value.isEmpty) {
+                                      return '${t.phoneNumber} is required';
+                                    }
+                                    final digits =
+                                        value.replaceAll(RegExp(r'\D'), '');
+                                    if (digits.length < 10) {
+                                      return 'Please enter a valid phone number';
+                                    }
+                                    return null;
+                                  },
+                                  textInputAction: TextInputAction.done,
+                                  onFieldSubmitted: (_) => _handlePhoneSubmit(),
+                                ),
+                                const SizedBox(height: 24),
+                                ElevatedButton(
+                                  onPressed: _isLoading
+                                      ? null
+                                      : _handlePhoneSubmit,
+                                  child: SizedBox(
+                                    height: 22,
+                                    child: _isLoading
+                                        ? CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            valueColor:
+                                                AlwaysStoppedAnimation<Color>(
+                                                    colorScheme.onPrimary),
+                                          )
+                                        : Text(t.continueButton),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: _showOtpInput ? _buildOtpView() : _buildPhoneView(),
     );
   }
 }

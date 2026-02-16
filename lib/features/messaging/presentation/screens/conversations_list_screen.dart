@@ -1,0 +1,330 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/widgets/animated_list_item.dart';
+import 'package:ketabna/core/widgets/main_shell_scope.dart';
+import 'package:ketabna/core/widgets/skeleton_loader.dart';
+import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
+import 'package:ketabna/features/messaging/domain/models/conversation_model.dart';
+import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
+import 'package:timeago/timeago.dart' as timeago;
+
+class ConversationsListScreen extends ConsumerWidget {
+  const ConversationsListScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final conversationsAsync = ref.watch(userConversationsProvider);
+    final user = ref.watch(currentUserProvider);
+
+    final body = conversationsAsync.when(
+        data: (conversations) {
+          if (conversations.isEmpty) {
+            return RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(userConversationsProvider);
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: SizedBox(
+                  height: MediaQuery.of(context).size.height - 200,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.chat_bubble_outline,
+                          size: 80,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant
+                              .withValues(alpha: 0.5),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          'No Messages Yet',
+                          style:
+                              Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                        ),
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 48.0),
+                          child: Text(
+                            'Start a conversation by requesting a book swap or messaging other users',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                        FilledButton.icon(
+                          onPressed: () => context.go(AppRoutes.home),
+                          icon: const Icon(Icons.search),
+                          label: const Text('Browse Books'),
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 16,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(userConversationsProvider);
+            },
+            child: ListView.separated(
+              itemCount: conversations.length,
+              separatorBuilder: (context, index) => Divider(
+                height: 1,
+                indent: 88,
+                color: Theme.of(context)
+                    .colorScheme
+                    .outlineVariant
+                    .withValues(alpha: 0.5),
+              ),
+              itemBuilder: (context, index) {
+                final conversation = conversations[index];
+                return AnimatedListItem(
+                  index: index,
+                  child: _ConversationTile(
+                    conversation: conversation,
+                    currentUserId: user?.uid ?? '',
+                  ),
+                );
+              },
+            ),
+          );
+        },
+        loading: () => ListView.builder(
+          itemCount: 8,
+          itemBuilder: (context, index) => const _ConversationTileSkeleton(),
+        ),
+        error: (error, stack) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 64,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Error loading conversations',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  error.toString(),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => ref.invalidate(userConversationsProvider),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+    if (MainShellScope.isInShell(context)) return body;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Messages'),
+        centerTitle: true,
+      ),
+      body: body,
+    );
+  }
+}
+
+class _ConversationTile extends StatelessWidget {
+  final Conversation conversation;
+  final String currentUserId;
+
+  const _ConversationTile({
+    required this.conversation,
+    required this.currentUserId,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final otherUserName = conversation.getOtherUserName(currentUserId);
+    final otherUserPhoto = conversation.getOtherUserPhoto(currentUserId);
+    final unreadCount = conversation.getUnreadCount(currentUserId);
+    final hasUnread = unreadCount > 0;
+
+    return ListTile(
+      onTap: () {
+        context.push(AppRoutes.chat(conversation.id));
+      },
+      leading: Stack(
+        children: [
+          CircleAvatar(
+            radius: 28,
+            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            backgroundImage: otherUserPhoto != null && otherUserPhoto.isNotEmpty
+                ? CachedNetworkImageProvider(otherUserPhoto)
+                : null,
+            child: otherUserPhoto == null || otherUserPhoto.isEmpty
+                ? Icon(
+                    Icons.person,
+                    size: 28,
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  )
+                : null,
+          ),
+          // Online indicator (optional - can be added later with presence)
+          if (hasUnread)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.surface,
+                    width: 2,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              otherUserName,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
+                  ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            timeago.format(conversation.lastMessageAt),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: hasUnread
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
+                ),
+          ),
+        ],
+      ),
+      subtitle: Row(
+        children: [
+          Expanded(
+            child: Text(
+              conversation.lastMessage,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: hasUnread
+                        ? Theme.of(context).colorScheme.onSurface
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
+                  ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (hasUnread) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '$unreadCount',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    );
+  }
+}
+
+class _ConversationTileSkeleton extends StatelessWidget {
+  const _ConversationTileSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonLoader(
+      child: ListTile(
+        leading: CircleAvatar(
+          radius: 28,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        ),
+        title: Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 16,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            const SizedBox(width: 48),
+            Container(
+              height: 12,
+              width: 50,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ],
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 8.0),
+          child: Container(
+            height: 14,
+            width: 200,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      ),
+    );
+  }
+}
