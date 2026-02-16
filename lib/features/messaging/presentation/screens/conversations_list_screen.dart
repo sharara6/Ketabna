@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
+import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/messaging/domain/models/conversation_model.dart';
@@ -18,12 +19,7 @@ class ConversationsListScreen extends ConsumerWidget {
     final conversationsAsync = ref.watch(userConversationsProvider);
     final user = ref.watch(currentUserProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Messages'),
-        centerTitle: true,
-      ),
-      body: conversationsAsync.when(
+    final body = conversationsAsync.when(
         data: (conversations) {
           if (conversations.isEmpty) {
             return RefreshIndicator(
@@ -69,7 +65,7 @@ class ConversationsListScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 32),
                         FilledButton.icon(
-                          onPressed: () => context.push(AppRoutes.home),
+                          onPressed: () => context.go(AppRoutes.home),
                           icon: const Icon(Icons.search),
                           label: const Text('Browse Books'),
                           style: FilledButton.styleFrom(
@@ -150,7 +146,15 @@ class ConversationsListScreen extends ConsumerWidget {
             ),
           ),
         ),
+      );
+
+    if (MainShellScope.isInShell(context)) return body;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Messages'),
+        centerTitle: true,
       ),
+      body: body,
     );
   }
 }

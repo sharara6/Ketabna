@@ -8,6 +8,7 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
+import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/clubs/domain/models/book_club_model.dart';
@@ -223,62 +224,12 @@ class _ClubsListScreenState extends ConsumerState<ClubsListScreen> {
     context.push(AppRoutes.createClub);
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildBody(BuildContext context) {
     final locale = ref.watch(localeProvider);
     final t = AppStrings.get(locale);
     final clubsAsync = ref.watch(publicClubsProvider);
-    final userData = ref.watch(currentUserDataProvider).valueOrNull;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Book Clubs'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            onPressed: () => _showFiltersSheet(context, ref),
-            tooltip: t.filter,
-          ),
-          const Spacer(),
-          // Language switcher
-          Container(
-            margin: const EdgeInsets.only(right: 8),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                width: 1,
-              ),
-            ),
-            child: const LanguageSwitcher(),
-          ),
-          // Profile avatar
-          Padding(
-            padding: const EdgeInsets.only(left: 4, right: 8),
-            child: IconButton(
-              onPressed: () => context.push(AppRoutes.profile),
-              tooltip: t.viewProfile,
-              icon: CircleAvatar(
-                radius: 16,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                backgroundImage: userData?.photoUrl != null &&
-                        userData!.photoUrl!.isNotEmpty
-                    ? CachedNetworkImageProvider(userData.photoUrl!)
-                    : null,
-                child: userData?.photoUrl == null || userData!.photoUrl!.isEmpty
-                    ? Icon(
-                        Icons.person,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      )
-                    : null,
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Column(
+    return Column(
         children: [
           // Search bar
           Padding(
@@ -422,13 +373,31 @@ class _ClubsListScreenState extends ConsumerState<ClubsListScreen> {
             ),
           ),
         ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MainShellScope.isInShell(context)) return _buildBody(context);
+    final t = AppStrings.get(ref.watch(localeProvider));
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t.navTabClubs),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.filter_list),
+            onPressed: () => _showFiltersSheet(context, ref),
+            tooltip: t.filter,
+          ),
+        ],
       ),
+      body: _buildBody(context),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _onCreateClub(context, ref),
         icon: const Icon(Icons.add, size: 24),
-        label: const Text(
+        label: Text(
           'Create Club',
-          style: TextStyle(fontWeight: FontWeight.w600),
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         elevation: 4,
         shape: RoundedRectangleBorder(

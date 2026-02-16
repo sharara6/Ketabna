@@ -8,6 +8,7 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
+import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
@@ -16,6 +17,13 @@ import 'package:ketabna/features/messaging/presentation/providers/messaging_prov
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
+
+  /// Call from shell app bar (Filter icon) when on Home tab.
+  /// Returns true if user tapped "Clear all", false otherwise.
+  static Future<bool?> showSwapFeedFilterSheet(
+      BuildContext context, WidgetRef ref) {
+    return _HomeScreenState.showSwapFeedFilterSheetImpl(context, ref);
+  }
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -32,49 +40,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  void _onAddBook(BuildContext context, WidgetRef ref) {
-    final userData = ref.read(currentUserDataProvider).valueOrNull;
-    if (userData == null) return;
-    final isPremium = userData.isPremium;
-    final booksCount = userData.booksCount;
-    final atLimit =
-        !isPremium && booksCount >= AppConstants.freeUserBookLimit;
-    final t = AppStrings.get(ref.read(localeProvider));
-
-    if (atLimit) {
-      showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(t.upgradeToPremium),
-          content: Text(t.upgradeToPremiumForUnlimitedBooks),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(t.cancel),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(t.ok),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-    context.push(AppRoutes.addBook);
-  }
-
-  Future<void> _showFiltersSheet(BuildContext context, WidgetRef ref) async {
+  /// Implementation of filter sheet (static so shell can call via HomeScreen.showSwapFeedFilterSheet).
+  static Future<bool?> showSwapFeedFilterSheetImpl(
+      BuildContext context, WidgetRef ref) async {
     final locale = ref.read(localeProvider);
     final t = AppStrings.get(locale);
     final filters = ref.read(swapFeedFiltersProvider);
-    // Use local copies that can be modified independently
     String? selectedCity = filters.city;
     String? selectedGenre = filters.genre;
     String? selectedLanguage = filters.language;
     String? selectedCondition = filters.condition;
 
-    final cleared = await showModalBottomSheet<bool>(
+    return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       builder: (context) => StatefulBuilder(
@@ -91,7 +68,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Handle bar
                     Center(
                       child: Container(
                         width: 40,
@@ -233,7 +209,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           flex: 2,
                           child: ElevatedButton(
                             onPressed: () {
-                              // Apply all filter changes at once
                               ref.read(swapFeedFiltersProvider.notifier)
                                 ..setCity(selectedCity)
                                 ..setGenre(selectedGenre)
@@ -261,100 +236,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         },
       ),
     );
-    if (cleared == true) {
-      _searchController.clear();
-    }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  void _onAddBook(BuildContext context, WidgetRef ref) {
+    final userData = ref.read(currentUserDataProvider).valueOrNull;
+    if (userData == null) return;
+    final isPremium = userData.isPremium;
+    final booksCount = userData.booksCount;
+    final atLimit =
+        !isPremium && booksCount >= AppConstants.freeUserBookLimit;
+    final t = AppStrings.get(ref.read(localeProvider));
+
+    if (atLimit) {
+      showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(t.upgradeToPremium),
+          content: Text(t.upgradeToPremiumForUnlimitedBooks),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(t.cancel),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(t.ok),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    context.push(AppRoutes.addBook);
+  }
+
+  Future<void> _showFiltersSheet(BuildContext context, WidgetRef ref) async {
+    final cleared = await HomeScreen.showSwapFeedFilterSheet(context, ref);
+    if (cleared == true && mounted) _searchController.clear();
+  }
+
+  Widget _buildBody(BuildContext context) {
     final locale = ref.watch(localeProvider);
     final t = AppStrings.get(locale);
     final booksAsync = ref.watch(swapFeedBooksProvider);
-    final userData = ref.watch(currentUserDataProvider).valueOrNull;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(t.appTitle),
-        actions: [
-          Consumer(
-            builder: (context, ref, _) {
-              final filters = ref.watch(swapFeedFiltersProvider);
-              final hasActiveFilter = filters.city != null ||
-                  filters.genre != null ||
-                  filters.language != null ||
-                  filters.condition != null;
-              return IconButton(
-                icon: Badge(
-                  isLabelVisible: hasActiveFilter,
-                  smallSize: 8,
-                  child: const Icon(Icons.filter_list),
-                ),
-                onPressed: () => _showFiltersSheet(context, ref),
-                tooltip: t.filter,
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.groups_outlined),
-            onPressed: () => context.push(AppRoutes.clubs),
-            tooltip: 'Book Clubs',
-          ),
-          // Messages icon with unread badge
-          Consumer(
-            builder: (context, ref, _) {
-              final unreadCount = ref.watch(totalUnreadCountProvider);
-              return IconButton(
-                icon: Badge(
-                  label: unreadCount > 0 ? Text('$unreadCount') : null,
-                  isLabelVisible: unreadCount > 0,
-                  child: const Icon(Icons.chat_bubble_outline),
-                ),
-                onPressed: () => context.push(AppRoutes.conversations),
-                tooltip: 'Messages',
-              );
-            },
-          ),
-          const Spacer(),
-          // Language switcher with better contrast
-          Container(
-            margin: const EdgeInsets.only(right: 8),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                width: 1,
-              ),
-            ),
-            child: const LanguageSwitcher(),
-          ),
-          // Profile avatar button
-          Padding(
-            padding: const EdgeInsets.only(left: 4, right: 8),
-            child: IconButton(
-              onPressed: () => context.push(AppRoutes.profile),
-              tooltip: t.viewProfile,
-              icon: CircleAvatar(
-                radius: 16,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                backgroundImage: userData?.photoUrl != null &&
-                        userData!.photoUrl!.isNotEmpty
-                    ? CachedNetworkImageProvider(userData.photoUrl!)
-                    : null,
-                child: userData?.photoUrl == null || userData!.photoUrl!.isEmpty
-                    ? Icon(
-                        Icons.person,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      )
-                    : null,
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Column(
+    return Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -499,7 +425,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ],
-      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MainShellScope.isInShell(context)) return _buildBody(context);
+    final t = AppStrings.get(ref.watch(localeProvider));
+    return Scaffold(
+      appBar: AppBar(title: Text(t.appTitle)),
+      body: _buildBody(context),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _onAddBook(context, ref),
         icon: const Icon(Icons.add, size: 24),

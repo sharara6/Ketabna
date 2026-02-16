@@ -1,0 +1,41 @@
+---
+description: Dart and Flutter code patterns for Ketabna
+globs: "**/*.dart"
+alwaysApply: false
+---
+
+# Dart & Flutter patterns
+
+## Linting (analysis_options.yaml)
+
+- Use `const` where possible (`prefer_const_constructors`, `prefer_const_literals_to_create_immutables`).
+- Do not use `print`; use `debugPrint` for temporary logs.
+- Use double quotes for strings (`prefer_single_quotes: false`).
+
+## Imports
+
+- App code: `package:ketabna/...` (e.g. `package:ketabna/core/router/app_routes.dart`).
+- Order: Dart SDK, Flutter, packages, then ketabna (core before features).
+
+## Riverpod
+
+- Screens use `ConsumerWidget` or `ConsumerStatefulWidget` and `WidgetRef ref`.
+- Repository: `Provider<XRepository>((ref) => XRepository())`.
+- Auth: `currentUserProvider`, `currentUserDataProvider`, `authStateProvider` from auth_provider.
+- Prefer `ref.watch` in build; use `ref.read` in callbacks or one-off actions. Use `ref.listen` for side effects (e.g. in root app).
+
+## UI and localization
+
+- Get strings: `final t = AppStrings.get(ref.read(localeProvider));` then `t.someKey`.
+- After async work, check `if (!context.mounted) return;` before using `context` (e.g. `Navigator.pop`, `ScaffoldMessenger`, `context.push`).
+- Use theme: `Theme.of(context).textTheme.titleLarge`, `Theme.of(context).colorScheme.primary`, `colorScheme.error` for errors.
+
+## Navigation
+
+- Use go_router: `context.push(AppRoutes.addBook)`, `context.go(AppRoutes.home)`, `context.pop()`.
+- Pass params via path: `AppRoutes.bookDetail(id)`. Pass objects via `context.push(path, extra: book)` and read `state.extra as BookModel` in the route.
+
+## Models and Firestore
+
+- Domain models: `toMap()` / `fromMap()` for Firestore; handle `Timestamp` with `timestamp.toDate()` in `fromMap`.
+- Repositories: catch errors, `debugPrint` or rethrow; do not swallow exceptions.

@@ -117,6 +117,14 @@ abstract class AppStrings {
   String get swapped;
   String get edit;
 
+  // Bottom nav & app bar
+  String get navTabHome;
+  String get navTabClubs;
+  String get navTabProfile;
+  String get notifications;
+  String get globalSearchHint;
+  String get notificationsComingSoon;
+
   /// Display label for city option (key is from AppConstants.egyptianCities).
   String cityOptionLabel(String key);
 
@@ -370,6 +378,19 @@ class _AppStringsEn extends AppStrings {
   String get edit => 'Edit';
 
   @override
+  String get navTabHome => 'Home';
+  @override
+  String get navTabClubs => 'Clubs';
+  @override
+  String get navTabProfile => 'Profile';
+  @override
+  String get notifications => 'Notifications';
+  @override
+  String get globalSearchHint => 'Search books by title or author';
+  @override
+  String get notificationsComingSoon => 'Notifications coming soon';
+
+  @override
   String cityOptionLabel(String key) => key;
 
   @override
@@ -614,6 +635,19 @@ class _AppStringsAr extends AppStrings {
   String get swapped => 'تم التبديل';
   @override
   String get edit => 'تعديل';
+
+  @override
+  String get navTabHome => 'الرئيسية';
+  @override
+  String get navTabClubs => 'النوادي';
+  @override
+  String get navTabProfile => 'الملف';
+  @override
+  String get notifications => 'الإشعارات';
+  @override
+  String get globalSearchHint => 'البحث بالعنوان أو المؤلف';
+  @override
+  String get notificationsComingSoon => 'الإشعارات قريباً';
 
   static const Map<String, String> _cityAr = {
     'Cairo': 'القاهرة',

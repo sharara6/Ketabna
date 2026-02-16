@@ -6,6 +6,7 @@ import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
+import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/domain/models/user_model.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -20,12 +21,7 @@ class ProfileScreen extends ConsumerWidget {
     final userDataAsync = ref.watch(currentUserDataProvider);
     final authUser = ref.watch(currentUserProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(t.viewProfile),
-        actions: const [LanguageSwitcher()],
-      ),
-      body: authUser == null
+    final body = authUser == null
           ? Center(
               child: Text(t.pleaseSignInAgain),
             )
@@ -287,7 +283,15 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-            ),
+    );
+
+    if (MainShellScope.isInShell(context)) return body;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t.viewProfile),
+        actions: const [LanguageSwitcher()],
+      ),
+      body: body,
     );
   }
 }
