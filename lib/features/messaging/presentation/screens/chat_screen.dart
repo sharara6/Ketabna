@@ -1,6 +1,8 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ketabna/core/l10n/app_strings.dart';
+import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
@@ -27,6 +29,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   int _messagesRetryCount = 0;
   int _conversationRetryCount = 0;
   int _lastMessageCount = 0;
+  bool _isAccepting = false;
   static const int _maxAutoRetries = 3;
 
   @override
@@ -141,35 +144,62 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  Future<void> _acceptSwapRequest() async {
+    if (_isAccepting) return;
+    setState(() => _isAccepting = true);
+    try {
+      await ref.read(messagingRepositoryProvider).acceptConversation(widget.conversationId);
+      if (mounted) {
+        ref.invalidate(conversationDetailProvider(widget.conversationId));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Swap request accepted')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to accept: ${e.toString().replaceAll('Exception: ', '')}'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isAccepting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final conversationAsync = ref.watch(conversationDetailProvider(widget.conversationId));
     final messagesAsync = ref.watch(conversationMessagesProvider(widget.conversationId));
     final user = ref.watch(currentUserProvider);
+    final locale = ref.watch(localeProvider);
+    final t = AppStrings.get(locale);
 
     return Scaffold(
       appBar: AppBar(
         title: conversationAsync.when(
           data: (conversation) {
-            if (conversation == null) return const Text('Chat');
-            final otherUserName = conversation.getOtherUserName(user?.uid ?? '');
-            final otherUserPhoto = conversation.getOtherUserPhoto(user?.uid ?? '');
+            if (conversation == null || user == null) return const Text('Chat');
+            final otherUserId = conversation.getOtherUserId(user.uid);
+            final otherUserName = conversation.getOtherUserName(user.uid);
+            final storedPhoto = conversation.getOtherUserPhoto(user.uid);
+            final otherUserIsPremium = conversation.getOtherUserIsPremium(user.uid);
+            final otherUserAsync = ref.watch(userDataByIdProvider(otherUserId));
+            final fetchedPhoto = otherUserAsync.valueOrNull?.photoUrl;
+            final photoUrl = (storedPhoto != null && storedPhoto.isNotEmpty)
+                ? storedPhoto
+                : (fetchedPhoto != null && fetchedPhoto.isNotEmpty ? fetchedPhoto : null);
+            final isPremium = otherUserIsPremium || (otherUserAsync.valueOrNull?.isPremium ?? false);
 
             return Row(
               children: [
-                CircleAvatar(
+                PremiumAvatar(
                   radius: 18,
+                  photoUrl: photoUrl,
+                  isPremium: isPremium,
                   backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                  backgroundImage: otherUserPhoto != null && otherUserPhoto.isNotEmpty
-                      ? CachedNetworkImageProvider(otherUserPhoto)
-                      : null,
-                  child: otherUserPhoto == null || otherUserPhoto.isEmpty
-                      ? Icon(
-                          Icons.person,
-                          size: 18,
-                          color: Theme.of(context).colorScheme.onPrimaryContainer,
-                        )
-                      : null,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -335,6 +365,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   },
                 ),
               ),
+
+              // Accept swap request bar (recipient only, when not yet accepted)
+              if (conversation.requesterId != null &&
+                  user?.uid != conversation.requesterId &&
+                  !conversation.accepted)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  color: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.5),
+                  child: FilledButton.icon(
+                    onPressed: _isAccepting ? null : _acceptSwapRequest,
+                    icon: _isAccepting
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Theme.of(context).colorScheme.onTertiaryContainer,
+                            ),
+                          )
+                        : const Icon(Icons.check_circle_outline, size: 20),
+                    label: Text(_isAccepting ? '...' : t.acceptSwapRequest),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.tertiary,
+                      foregroundColor: Theme.of(context).colorScheme.onTertiary,
+                    ),
+                  ),
+                ),
 
               // Message Input
               Container(

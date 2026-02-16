@@ -9,6 +9,7 @@ import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
+import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/clubs/domain/models/book_club_model.dart';
@@ -194,33 +195,11 @@ class _ClubsListScreenState extends ConsumerState<ClubsListScreen> {
   void _onCreateClub(BuildContext context, WidgetRef ref) {
     final userData = ref.read(currentUserDataProvider).valueOrNull;
     if (userData == null) return;
-    
-    final t = AppStrings.get(ref.read(localeProvider));
-    final isPremium = userData.isPremium;
 
-    if (!isPremium) {
-      // Show upgrade modal
-      showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(t.upgradeToPremium),
-          content: const Text('Only Premium members can create clubs. Upgrade to unlock this feature!'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(t.cancel),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(t.ok),
-            ),
-          ],
-        ),
-      );
+    if (!userData.isPremium) {
+      showPremiumUpgradeModal(context, ref);
       return;
     }
-    
-    // Navigate to create club screen
     context.push(AppRoutes.createClub);
   }
 

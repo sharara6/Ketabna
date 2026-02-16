@@ -1,10 +1,10 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
+import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/messaging/domain/models/conversation_model.dart';
@@ -159,7 +159,7 @@ class ConversationsListScreen extends ConsumerWidget {
   }
 }
 
-class _ConversationTile extends StatelessWidget {
+class _ConversationTile extends ConsumerWidget {
   final Conversation conversation;
   final String currentUserId;
 
@@ -169,33 +169,33 @@ class _ConversationTile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final otherUserId = conversation.getOtherUserId(currentUserId);
     final otherUserName = conversation.getOtherUserName(currentUserId);
-    final otherUserPhoto = conversation.getOtherUserPhoto(currentUserId);
+    final storedPhoto = conversation.getOtherUserPhoto(currentUserId);
+    final otherUserIsPremium = conversation.getOtherUserIsPremium(currentUserId);
     final unreadCount = conversation.getUnreadCount(currentUserId);
     final hasUnread = unreadCount > 0;
+    final otherUserAsync = ref.watch(userDataByIdProvider(otherUserId));
+    final fetchedPhoto = otherUserAsync.valueOrNull?.photoUrl;
+    final photoUrl = (storedPhoto != null && storedPhoto.isNotEmpty)
+        ? storedPhoto
+        : (fetchedPhoto != null && fetchedPhoto.isNotEmpty ? fetchedPhoto : null);
+    final isPremium = otherUserIsPremium || (otherUserAsync.valueOrNull?.isPremium ?? false);
 
     return ListTile(
       onTap: () {
         context.push(AppRoutes.chat(conversation.id));
       },
       leading: Stack(
+        clipBehavior: Clip.none,
         children: [
-          CircleAvatar(
+          PremiumAvatar(
             radius: 28,
+            photoUrl: photoUrl,
+            isPremium: isPremium,
             backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            backgroundImage: otherUserPhoto != null && otherUserPhoto.isNotEmpty
-                ? CachedNetworkImageProvider(otherUserPhoto)
-                : null,
-            child: otherUserPhoto == null || otherUserPhoto.isEmpty
-                ? Icon(
-                    Icons.person,
-                    size: 28,
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
-                  )
-                : null,
           ),
-          // Online indicator (optional - can be added later with presence)
           if (hasUnread)
             Positioned(
               right: 0,

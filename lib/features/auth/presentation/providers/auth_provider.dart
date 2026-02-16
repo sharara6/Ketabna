@@ -24,3 +24,10 @@ final currentUserDataProvider = StreamProvider<UserModel?>((ref) {
   final authRepository = ref.watch(authRepositoryProvider);
   return authRepository.streamUserData(user.uid);
 });
+
+/// Fetches any user's profile by ID (e.g. to show photo/name in messages when not stored on conversation).
+final userDataByIdProvider =
+    FutureProvider.family<UserModel?, String>((ref, uid) async {
+  final authRepository = ref.watch(authRepositoryProvider);
+  return authRepository.getUserData(uid);
+});

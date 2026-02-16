@@ -7,6 +7,8 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
+import 'package:ketabna/core/widgets/premium_avatar.dart';
+import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/domain/models/user_model.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -60,23 +62,11 @@ class ProfileScreen extends ConsumerWidget {
                                   ),
                                 ],
                               ),
-                              child: CircleAvatar(
+                              child: PremiumAvatar(
                                 radius: 64,
+                                photoUrl: userData.photoUrl,
+                                isPremium: userData.isPremium,
                                 backgroundColor: Theme.of(context).colorScheme.surface,
-                                backgroundImage: userData.photoUrl != null &&
-                                        userData.photoUrl!.isNotEmpty
-                                    ? CachedNetworkImageProvider(userData.photoUrl!)
-                                    : null,
-                                child: userData.photoUrl == null ||
-                                        userData.photoUrl!.isEmpty
-                                    ? Icon(
-                                        Icons.person,
-                                        size: 64,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      )
-                                    : null,
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -92,8 +82,138 @@ class ProfileScreen extends ConsumerWidget {
                                   ),
                               textAlign: TextAlign.center,
                             ),
+                            if (userData.isPremium) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.workspace_premium,
+                                    size: 20,
+                                    color: Theme.of(context).colorScheme.tertiary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    t.premiumBadge,
+                                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: Theme.of(context).colorScheme.tertiary,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Premium section: Upgrade card or Manage subscription
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: userData.isPremium
+                            ? Card(
+                                elevation: 1,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(Icons.workspace_premium,
+                                              color: Theme.of(context).colorScheme.tertiary, size: 24),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            t.premiumBadge,
+                                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                      if (userData.premiumExpiryDate != null) ...[
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          '${t.premiumExpiresOn} ${userData.premiumExpiryDate!.day}/${userData.premiumExpiryDate!.month}/${userData.premiumExpiryDate!.year}',
+                                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 12),
+                                      FilledButton.tonalIcon(
+                                        onPressed: () {
+                                          // Placeholder: Manage Subscription
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(content: Text(t.manageSubscription)),
+                                          );
+                                        },
+                                        icon: const Icon(Icons.settings, size: 20),
+                                        label: Text(t.manageSubscription),
+                                        style: FilledButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : Card(
+                                elevation: 1,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: InkWell(
+                                  onTap: () => showPremiumUpgradeModal(context, ref),
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(Icons.workspace_premium_outlined,
+                                                color: Theme.of(context).colorScheme.primary, size: 24),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                t.upgradeToPremiumCardTitle,
+                                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                                      fontWeight: FontWeight.w700,
+                                                    ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          '${t.premiumBenefitsUnlimitedBooks} • ${t.premiumBenefitsUnlimitedClubs} • ${t.premiumBenefitsUnlimitedChats}',
+                                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                              ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          '${t.premiumPriceMonthly} / ${t.premiumPriceYearly}',
+                                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                                color: Theme.of(context).colorScheme.primary,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
                       ),
                       const SizedBox(height: 16),
                       // Stats cards
@@ -137,7 +257,7 @@ class ProfileScreen extends ConsumerWidget {
                                 if (userData.city != null && userData.city!.isNotEmpty)
                                   _ProfileRow(
                                     label: t.city,
-                                    value: t.cityOptionLabel(userData.city!),
+                                    value: userData.city!,
                                   ),
                                 if (userData.neighborhood != null &&
                                     userData.neighborhood!.isNotEmpty)

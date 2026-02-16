@@ -1,7 +1,7 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/clubs/data/repositories/clubs_repository.dart';
 import 'package:ketabna/features/clubs/domain/models/discussion_model.dart';
@@ -57,6 +57,7 @@ class _DiscussionThreadScreenState
       authorId: user.uid,
       authorName: userData.displayName ?? user.phoneNumber ?? 'User',
       authorPhotoURL: userData.photoUrl,
+      authorIsPremium: userData.isPremium,
       content: content,
     ).timeout(
       const Duration(seconds: 10),
@@ -384,17 +385,10 @@ class _DiscussionThreadScreenState
                       padding: const EdgeInsets.all(12.0),
                       child: Row(
                         children: [
-                          // User avatar
-                          CircleAvatar(
+                          PremiumAvatar(
                             radius: 18,
-                            backgroundImage: userData?.photoUrl != null &&
-                                    userData!.photoUrl!.isNotEmpty
-                                ? CachedNetworkImageProvider(userData.photoUrl!)
-                                : null,
-                            child: userData?.photoUrl == null ||
-                                    userData!.photoUrl!.isEmpty
-                                ? const Icon(Icons.person, size: 18)
-                                : null,
+                            photoUrl: userData?.photoUrl,
+                            isPremium: userData?.isPremium ?? false,
                           ),
                           const SizedBox(width: 12),
                           // Input field
@@ -508,7 +502,7 @@ class _DiscussionThreadScreenState
 }
 
 // Discussion Card Widget
-class _DiscussionCard extends StatelessWidget {
+class _DiscussionCard extends ConsumerWidget {
   final Discussion discussion;
   final bool isAuthor;
   final VoidCallback onDelete;
@@ -520,7 +514,13 @@ class _DiscussionCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authorData = ref.watch(userDataByIdProvider(discussion.authorId)).valueOrNull;
+    final photoUrl = (discussion.authorPhotoURL != null && discussion.authorPhotoURL!.isNotEmpty)
+        ? discussion.authorPhotoURL
+        : (authorData?.photoUrl != null && authorData!.photoUrl!.isNotEmpty ? authorData.photoUrl : null);
+    final isPremium = discussion.authorIsPremium || (authorData?.isPremium ?? false);
+
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
@@ -538,16 +538,10 @@ class _DiscussionCard extends StatelessWidget {
           // Author info and timestamp
           Row(
             children: [
-              CircleAvatar(
+              PremiumAvatar(
                 radius: 20,
-                backgroundImage: discussion.authorPhotoURL != null &&
-                        discussion.authorPhotoURL!.isNotEmpty
-                    ? CachedNetworkImageProvider(discussion.authorPhotoURL!)
-                    : null,
-                child: discussion.authorPhotoURL == null ||
-                        discussion.authorPhotoURL!.isEmpty
-                    ? const Icon(Icons.person, size: 20)
-                    : null,
+                photoUrl: photoUrl,
+                isPremium: isPremium,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -591,7 +585,7 @@ class _DiscussionCard extends StatelessWidget {
 }
 
 // Reply Card Widget
-class _ReplyCard extends StatelessWidget {
+class _ReplyCard extends ConsumerWidget {
   final Reply reply;
   final bool isAuthor;
   final VoidCallback onDelete;
@@ -603,7 +597,13 @@ class _ReplyCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authorData = ref.watch(userDataByIdProvider(reply.authorId)).valueOrNull;
+    final photoUrl = (reply.authorPhotoURL != null && reply.authorPhotoURL!.isNotEmpty)
+        ? reply.authorPhotoURL
+        : (authorData?.photoUrl != null && authorData!.photoUrl!.isNotEmpty ? authorData.photoUrl : null);
+    final isPremium = reply.authorIsPremium || (authorData?.isPremium ?? false);
+
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
@@ -632,16 +632,10 @@ class _ReplyCard extends StatelessWidget {
                 // Author info
                 Row(
                   children: [
-                    CircleAvatar(
+                    PremiumAvatar(
                       radius: 16,
-                      backgroundImage: reply.authorPhotoURL != null &&
-                              reply.authorPhotoURL!.isNotEmpty
-                          ? CachedNetworkImageProvider(reply.authorPhotoURL!)
-                          : null,
-                      child: reply.authorPhotoURL == null ||
-                              reply.authorPhotoURL!.isEmpty
-                          ? const Icon(Icons.person, size: 16)
-                          : null,
+                      photoUrl: photoUrl,
+                      isPremium: isPremium,
                     ),
                     const SizedBox(width: 8),
                     Expanded(

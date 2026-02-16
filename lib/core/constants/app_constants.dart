@@ -139,6 +139,12 @@ class AppConstants {
   /// Free users can list up to this many books.
   static const int freeUserBookLimit = 5;
 
+  /// Free users can join up to this many clubs.
+  static const int freeUserClubLimit = 3;
+
+  /// Free users can start this many new conversations per month.
+  static const int freeUserChatLimitPerMonth = 10;
+
   /// Neighborhoods for a given city (Cairo, Giza, Alexandria get lists; others get [Other]).
   static List<String> neighborhoodsForCity(String? city) {
     if (city == null || city.isEmpty) return ['Other'];

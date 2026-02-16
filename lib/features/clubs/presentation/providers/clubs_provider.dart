@@ -57,23 +57,22 @@ final clubFiltersProvider =
   return ClubFiltersNotifier();
 });
 
-/// Provider for public clubs stream with filters applied
+/// Provider for public clubs stream with filters applied.
+/// Waits for auth so Firestore rules (isSignedIn) pass on first load.
 final publicClubsProvider = StreamProvider<List<BookClub>>((ref) {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return Stream.value([]);
+
   final repository = ref.watch(clubsRepositoryProvider);
   final filters = ref.watch(clubFiltersProvider);
 
-  // Get clubs from Firestore with server-side filters
   final clubsStream = repository.streamPublicClubs(
     genre: filters.genre,
     language: filters.language,
   );
 
-  // Apply client-side search filter
   return clubsStream.map((clubs) {
-    if (filters.searchQuery.isEmpty) {
-      return clubs;
-    }
-    
+    if (filters.searchQuery.isEmpty) return clubs;
     final query = filters.searchQuery.toLowerCase();
     return clubs.where((club) {
       return club.name.toLowerCase().contains(query) ||
@@ -83,9 +82,12 @@ final publicClubsProvider = StreamProvider<List<BookClub>>((ref) {
   });
 });
 
-/// Provider for a single club
+/// Provider for a single club. Waits for auth so Firestore rules pass on first load.
 final clubDetailProvider =
     FutureProvider.family<BookClub?, String>((ref, clubId) async {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return null;
+
   final repository = ref.watch(clubsRepositoryProvider);
   return repository.getClub(clubId);
 });
@@ -111,23 +113,32 @@ final isClubMemberProvider =
   return repository.isUserMember(clubId, user.uid);
 });
 
-/// Provider for club discussions stream
+/// Provider for club discussions stream. Waits for auth so Firestore rules pass on first load.
 final clubDiscussionsProvider =
     StreamProvider.family<List<Discussion>, String>((ref, clubId) {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return Stream.value([]);
+
   final repository = ref.watch(clubsRepositoryProvider);
   return repository.streamClubDiscussions(clubId);
 });
 
-/// Provider for a single discussion (real-time stream)
+/// Provider for a single discussion (real-time stream). Waits for auth so Firestore rules pass on first load.
 final discussionDetailProvider =
     StreamProvider.family<Discussion?, String>((ref, discussionId) {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return Stream.value(null);
+
   final repository = ref.watch(clubsRepositoryProvider);
   return repository.streamDiscussion(discussionId);
 });
 
-/// Provider for discussion replies stream
+/// Provider for discussion replies stream. Waits for auth so Firestore rules pass on first load.
 final discussionRepliesProvider =
     StreamProvider.family<List<Reply>, String>((ref, discussionId) {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return Stream.value([]);
+
   final repository = ref.watch(clubsRepositoryProvider);
   return repository.streamDiscussionReplies(discussionId);
 });

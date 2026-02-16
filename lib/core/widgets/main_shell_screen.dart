@@ -7,6 +7,7 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
+import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
 import 'package:ketabna/features/auth/presentation/screens/home_screen.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
@@ -58,25 +59,8 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
       if (userData == null) return;
       final atLimit = !userData.isPremium &&
           userData.booksCount >= AppConstants.freeUserBookLimit;
-      final t = AppStrings.get(ref.read(localeProvider));
       if (atLimit) {
-        showDialog<void>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(t.upgradeToPremium),
-            content: Text(t.upgradeToPremiumForUnlimitedBooks),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(t.cancel),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(t.ok),
-              ),
-            ],
-          ),
-        );
+        showPremiumUpgradeModal(context, ref);
         return;
       }
       context.push(AppRoutes.addBook);

@@ -93,10 +93,17 @@ class MessagingRepository {
     required String user1Id,
     required String user1Name,
     String? user1Photo,
+    bool user1IsPremium = false,
     required String user2Id,
     required String user2Name,
     String? user2Photo,
+    bool user2IsPremium = false,
     required String initialMessage,
+    bool accepted = true,
+    String? requesterId,
+    String? requestedBookId,
+    String? requestedBookTitle,
+    List<String>? offeredBookTitles,
   }) async {
     try {
       final docRef = _firestore.collection('conversations').doc();
@@ -107,12 +114,18 @@ class MessagingRepository {
         participantIds: [user1Id, user2Id],
         participantNames: [user1Name, user2Name],
         participantPhotos: [user1Photo, user2Photo],
+        participantIsPremium: [user1IsPremium, user2IsPremium],
         lastMessage: initialMessage,
         lastMessageAt: now,
         unreadCount: {
           user1Id: 0,
           user2Id: 1, // Other user has 1 unread
         },
+        accepted: accepted,
+        requesterId: requesterId,
+        requestedBookId: requestedBookId,
+        requestedBookTitle: requestedBookTitle,
+        offeredBookTitles: offeredBookTitles ?? [],
       );
 
       await docRef.set(conversation.toMap());
@@ -120,6 +133,18 @@ class MessagingRepository {
     } catch (e) {
       debugPrint('MessagingRepository.createConversation: $e');
       throw Exception('Failed to create conversation: $e');
+    }
+  }
+
+  /// Mark a swap request conversation as accepted.
+  Future<void> acceptConversation(String conversationId) async {
+    try {
+      await _firestore.collection('conversations').doc(conversationId).update({
+        'accepted': true,
+      });
+    } catch (e) {
+      debugPrint('MessagingRepository.acceptConversation: $e');
+      rethrow;
     }
   }
 
@@ -171,12 +196,34 @@ class MessagingRepository {
       // Send message
       await docRef.set(message.toMap());
 
-      // Update conversation
-      await _firestore.collection('conversations').doc(conversationId).update({
+      final convRef = _firestore.collection('conversations').doc(conversationId);
+      await convRef.update({
         'lastMessage': text,
         'lastMessageAt': Timestamp.fromDate(now),
         'unreadCount.$receiverId': FieldValue.increment(1),
       });
+
+      // Auto-accept swap: if the sender is the book owner (not the requester) and
+      // their message mentions one of the offered book titles, mark conversation accepted.
+      final convSnap = await convRef.get();
+      if (convSnap.exists && convSnap.data() != null) {
+        final data = convSnap.data()!;
+        final accepted = data['accepted'] as bool? ?? true;
+        final requesterId = data['requesterId'] as String?;
+        final offered = data['offeredBookTitles'] as List?;
+        if (!accepted &&
+            requesterId != null &&
+            offered != null &&
+            offered.isNotEmpty &&
+            senderId != requesterId) {
+          final textLower = text.toLowerCase();
+          final offeredTitles = offered.map((e) => (e as String).toLowerCase()).toList();
+          final matches = offeredTitles.any((t) => t.isNotEmpty && textLower.contains(t));
+          if (matches) {
+            await convRef.update({'accepted': true});
+          }
+        }
+      }
 
       return docRef.id;
     } catch (e) {
@@ -238,41 +285,88 @@ class MessagingRepository {
   }
 
   /// Find existing conversation or create a new one, then return conversation ID.
-  /// This is the main entry point for starting a conversation from book detail
-  /// or user profile.
+  /// For swap request from book detail: pass [initialMessages] (EN + AR), [requestedBookId],
+  /// [requestedBookTitle], [offeredBookTitles] to create a pending swap and send both messages.
   Future<String> startOrOpenConversation({
     required String currentUserId,
     required String currentUserName,
     String? currentUserPhoto,
+    bool currentUserIsPremium = false,
     required String otherUserId,
     required String otherUserName,
     String? otherUserPhoto,
+    bool otherUserIsPremium = false,
     String? initialMessage,
+    List<String>? initialMessages,
+    String? requestedBookId,
+    String? requestedBookTitle,
+    List<String>? offeredBookTitles,
   }) async {
     try {
-      // Check if conversation already exists between these two users
       final existing = await findConversationBetweenUsers(
         currentUserId,
         otherUserId,
       );
 
       if (existing != null) {
+        if (initialMessages != null && initialMessages.isNotEmpty) {
+          for (final text in initialMessages) {
+            if (text.trim().isNotEmpty) {
+              await sendMessage(
+                conversationId: existing.id,
+                senderId: currentUserId,
+                receiverId: otherUserId,
+                text: text,
+              );
+            }
+          }
+        } else if (initialMessage != null && initialMessage.isNotEmpty) {
+          await sendMessage(
+            conversationId: existing.id,
+            senderId: currentUserId,
+            receiverId: otherUserId,
+            text: initialMessage,
+          );
+        }
         return existing.id;
       }
 
-      // Create a new conversation
+      final isSwapRequest = initialMessages != null &&
+          (requestedBookId != null || requestedBookTitle != null) &&
+          (offeredBookTitles == null || offeredBookTitles.isNotEmpty);
+      final firstMessage = (initialMessages != null && initialMessages.isNotEmpty)
+          ? initialMessages.first
+          : (initialMessage ?? '');
+
       final conversationId = await createConversation(
         user1Id: currentUserId,
         user1Name: currentUserName,
         user1Photo: currentUserPhoto,
+        user1IsPremium: currentUserIsPremium,
         user2Id: otherUserId,
         user2Name: otherUserName,
         user2Photo: otherUserPhoto,
-        initialMessage: initialMessage ?? '',
+        user2IsPremium: otherUserIsPremium,
+        initialMessage: firstMessage,
+        accepted: !isSwapRequest,
+        requesterId: isSwapRequest ? currentUserId : null,
+        requestedBookId: requestedBookId,
+        requestedBookTitle: requestedBookTitle,
+        offeredBookTitles: offeredBookTitles,
       );
 
-      // If there's an initial message, send it as the first message
-      if (initialMessage != null && initialMessage.isNotEmpty) {
+      if (initialMessages != null && initialMessages.isNotEmpty) {
+        for (final text in initialMessages) {
+          if (text.trim().isNotEmpty) {
+            await sendMessage(
+              conversationId: conversationId,
+              senderId: currentUserId,
+              receiverId: otherUserId,
+              text: text,
+            );
+          }
+        }
+      } else if (initialMessage != null && initialMessage.isNotEmpty) {
         await sendMessage(
           conversationId: conversationId,
           senderId: currentUserId,

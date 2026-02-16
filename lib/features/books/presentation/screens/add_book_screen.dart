@@ -498,6 +498,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
         location: BookLocation(city: city, neighborhood: neighborhood),
         isAvailable: true,
         createdAt: DateTime.now(),
+        ownerIsPremium: userData.isPremium,
       );
 
       final repo = ref.read(booksRepositoryProvider);
