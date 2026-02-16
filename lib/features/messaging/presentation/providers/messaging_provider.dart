@@ -16,16 +16,23 @@ final userConversationsProvider = StreamProvider<List<Conversation>>((ref) {
   return repository.streamUserConversations(user.uid);
 });
 
-/// Provider for a single conversation (stream for real-time updates & auto-retry)
+/// Provider for a single conversation (stream for real-time updates & auto-retry).
+/// Waits for auth so Firestore rules (participantIds) pass on first load.
 final conversationDetailProvider =
     StreamProvider.family<Conversation?, String>((ref, conversationId) {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return Stream.value(null);
+
   final repository = ref.watch(messagingRepositoryProvider);
   return repository.streamConversation(conversationId);
 });
 
-/// Provider for conversation messages stream
+/// Provider for conversation messages stream. Waits for auth so Firestore rules pass on first load.
 final conversationMessagesProvider =
     StreamProvider.family<List<Message>, String>((ref, conversationId) {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return Stream.value([]);
+
   final repository = ref.watch(messagingRepositoryProvider);
   return repository.streamConversationMessages(conversationId);
 });

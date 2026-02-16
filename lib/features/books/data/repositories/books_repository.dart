@@ -201,6 +201,28 @@ class BooksRepository {
             .toList());
   }
 
+  /// One-shot: list books owned by [ownerId] that are available for swap.
+  Future<List<BookModel>> getMyBooksForSwap(String ownerId) async {
+    try {
+      final snapshot = await _firestore
+          .collection(_collection)
+          .where('ownerId', isEqualTo: ownerId)
+          .where('isAvailable', isEqualTo: true)
+          .get();
+      final list = snapshot.docs
+          .map((doc) => BookModel.fromMap({
+                ...doc.data(),
+                'id': doc.id,
+              }))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    } catch (e) {
+      debugPrint('BooksRepository.getMyBooksForSwap: $e');
+      return [];
+    }
+  }
+
   /// Updates book availability status (true = available for swap, false = swapped/unavailable).
   Future<void> updateBookAvailability(String bookId, bool isAvailable) async {
     try {
