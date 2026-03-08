@@ -2,12 +2,16 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/widgets/premium_avatar.dart';
+import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
+import 'package:ketabna/features/books/data/repositories/books_repository.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
 import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
@@ -408,30 +412,8 @@ class _RequestSwapButtonState extends ConsumerState<_RequestSwapButton> {
           .read(messagingRepositoryProvider)
           .getUserMonthlyConversationCount(user.uid);
 
-      if (monthlyCount >= 10 && mounted) {
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Monthly Limit Reached'),
-            content: const Text(
-              'Free users can start up to 10 new conversations per month. '
-              'Upgrade to Premium for unlimited messaging!',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('OK'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  // TODO: Navigate to premium upgrade screen
-                },
-                child: const Text('Upgrade'),
-              ),
-            ],
-          ),
-        );
+      if (monthlyCount >= AppConstants.freeUserChatLimitPerMonth && mounted) {
+        showPremiumUpgradeModal(context, ref);
         return;
       }
     }
@@ -439,23 +421,61 @@ class _RequestSwapButtonState extends ConsumerState<_RequestSwapButton> {
     setState(() => _isLoading = true);
 
     try {
-      final repository = ref.read(messagingRepositoryProvider);
-      final initialMessage =
-          'Hi! I\'m interested in swapping "${widget.book.title}" by ${widget.book.author}.';
+      final booksRepo = ref.read(booksRepositoryProvider);
+      final messagingRepo = ref.read(messagingRepositoryProvider);
+      final myBooks = await booksRepo.getMyBooksForSwap(user.uid);
 
-      final conversationId = await repository.startOrOpenConversation(
+      final name = userData.displayName?.trim().isNotEmpty == true
+          ? userData.displayName!
+          : (user.phoneNumber ?? 'User');
+      final cityPart = userData.city != null && userData.city!.isNotEmpty
+          ? ' I\'m from ${userData.city}.'
+          : '';
+      final cityPartAr = userData.city != null && userData.city!.isNotEmpty
+          ? ' أنا من ${userData.city}.'
+          : '';
+      final wantedBook = '"${widget.book.title}" by ${widget.book.author}';
+      final wantedBookAr = '«${widget.book.title}» لـ ${widget.book.author}';
+
+      String booksListEn;
+      String booksListAr;
+      List<String> offeredTitles;
+      if (myBooks.isEmpty) {
+        booksListEn =
+            'I don\'t have other books listed for swap yet. I\'d still like to get your $wantedBook — we can arrange something.';
+        booksListAr =
+            'ليس لدي كتب أخرى معروضة للتبديل بعد. أود الحصول على كتابك $wantedBookAr — يمكننا الترتيب.';
+        offeredTitles = [];
+      } else {
+        offeredTitles = myBooks.map((b) => b.title).toList();
+        final bulletListEn = myBooks.map((b) => '• ${b.title} by ${b.author}').join('\n');
+        final bulletListAr = myBooks.map((b) => '• ${b.title} لـ ${b.author}').join('\n');
+        booksListEn = 'Here are books I can offer to swap:\n$bulletListEn';
+        booksListAr = 'هذه كتب يمكنني عرضها للتبديل:\n$bulletListAr';
+      }
+
+      final messageEn =
+          'Hi, I\'m $name.$cityPart I\'m interested in swapping your book $wantedBook. $booksListEn';
+      final messageAr =
+          'مرحباً، أنا $name.$cityPartAr أود تبديل كتابك $wantedBookAr. $booksListAr';
+
+      final conversationId = await messagingRepo.startOrOpenConversation(
         currentUserId: user.uid,
-        currentUserName: userData.displayName ?? user.phoneNumber ?? 'User',
+        currentUserName: name,
         currentUserPhoto: userData.photoUrl,
+        currentUserIsPremium: userData.isPremium,
         otherUserId: widget.book.ownerId,
         otherUserName: widget.book.ownerName,
         otherUserPhoto: widget.book.ownerPhotoURL,
-        initialMessage: initialMessage,
+        otherUserIsPremium: widget.book.ownerIsPremium,
+        initialMessages: [messageEn, messageAr],
+        requestedBookId: widget.book.id,
+        requestedBookTitle: widget.book.title,
+        offeredBookTitles: offeredTitles,
       );
 
       if (!mounted) return;
 
-      // Navigate to chat
       context.push(AppRoutes.chat(conversationId));
     } catch (e) {
       if (!mounted) return;
@@ -534,9 +554,11 @@ class _OwnerTileState extends ConsumerState<_OwnerTile> {
         currentUserId: user.uid,
         currentUserName: userData.displayName ?? user.phoneNumber ?? 'User',
         currentUserPhoto: userData.photoUrl,
+        currentUserIsPremium: userData.isPremium,
         otherUserId: widget.book.ownerId,
         otherUserName: widget.book.ownerName,
         otherUserPhoto: widget.book.ownerPhotoURL,
+        otherUserIsPremium: widget.book.ownerIsPremium,
       );
 
       if (!mounted) return;
@@ -559,10 +581,14 @@ class _OwnerTileState extends ConsumerState<_OwnerTile> {
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider);
+    final ownerData = ref.watch(userDataByIdProvider(widget.book.ownerId)).valueOrNull;
+    final ownerPhotoUrl = (ownerData?.photoUrl != null && ownerData!.photoUrl!.isNotEmpty)
+        ? ownerData.photoUrl
+        : widget.book.ownerPhotoURL;
+    final ownerIsPremium = ownerData?.isPremium ?? widget.book.ownerIsPremium;
     final isOwnBook = currentUser?.uid == widget.book.ownerId;
     final locationText = [
-      if (widget.book.location.city.isNotEmpty)
-        widget.t.cityOptionLabel(widget.book.location.city),
+      if (widget.book.location.city.isNotEmpty) widget.book.location.city,
       if (widget.book.location.neighborhood.isNotEmpty)
         widget.book.location.neighborhood,
     ].join(', ');
@@ -577,32 +603,37 @@ class _OwnerTileState extends ConsumerState<_OwnerTile> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              CircleAvatar(
+              PremiumAvatar(
                 radius: 30,
+                photoUrl: ownerPhotoUrl,
+                isPremium: ownerIsPremium,
                 backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                backgroundImage: widget.book.ownerPhotoURL != null &&
-                        widget.book.ownerPhotoURL!.isNotEmpty
-                    ? CachedNetworkImageProvider(widget.book.ownerPhotoURL!)
-                    : null,
-                child: widget.book.ownerPhotoURL == null ||
-                        widget.book.ownerPhotoURL!.isEmpty
-                    ? Icon(
-                        Icons.person,
-                        size: 28,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      )
-                    : null,
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      widget.book.ownerName,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            widget.book.ownerName,
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                            overflow: TextOverflow.ellipsis,
                           ),
+                        ),
+                        if (ownerIsPremium) ...[
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.workspace_premium,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.tertiary,
+                          ),
+                        ],
+                      ],
                     ),
                     if (locationText.isNotEmpty) ...[
                       const SizedBox(height: 4),

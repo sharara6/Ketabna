@@ -3,7 +3,9 @@
 *.log
 *.pyc
 *.swp
+*~
 .DS_Store
+Thumbs.db
 .atom/
 .buildlog/
 .history
@@ -38,10 +40,23 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
-# Android Studio will place build artifacts here
+# Android
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/local.properties
+*.jks
+*.keystore
+key.properties
+
+# iOS
+/ios/Pods/
+/ios/.symlinks/
+/ios/Flutter/Flutter.framework
+/ios/Flutter/Flutter.podspec
+*.xcuserstate
+*.xcworkspace
+!default.xcworkspace
 
 # Firebase
 **/google-services.json
@@ -52,12 +67,19 @@ lib/firebase_options.dart
 # Firebase (web - optional, if generated in your setup)
 web/firebase-config.js
 
-# Environment variables (not used in this project; keep ignored if added later)
+# Environment and secrets
 .env
+.env.*
 .env.local
+.env.development
+.env.production
+*.pem
 
 # Coverage
 coverage/
+
+# FVM (Flutter Version Management)
+.fvm/
 
 # Exceptions to above rules.
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages

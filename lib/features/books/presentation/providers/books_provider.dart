@@ -57,12 +57,14 @@ class SwapFeedFiltersNotifier extends StateNotifier<SwapFeedFilters> {
 }
 
 /// Stream of books for the swap feed with filters applied. Search (title/author) is applied client-side.
-/// Excludes books owned by the current user (they can see their own books in the profile/my books screen).
+/// Excludes books owned by the current user. Waits for auth so Firestore rules pass on first load.
 final swapFeedBooksProvider = StreamProvider<List<BookModel>>((ref) {
+  final currentUser = ref.watch(currentUserProvider);
+  if (currentUser == null) return Stream.value([]);
+
   final repo = ref.watch(booksRepositoryProvider);
   final filters = ref.watch(swapFeedFiltersProvider);
-  final currentUser = ref.watch(currentUserProvider);
-  final currentUserId = currentUser?.uid;
+  final currentUserId = currentUser.uid;
 
   return repo.streamAvailableBooks(
     city: filters.city,
@@ -70,11 +72,7 @@ final swapFeedBooksProvider = StreamProvider<List<BookModel>>((ref) {
     language: filters.language,
     condition: filters.condition,
   ).map((books) {
-    // Filter out current user's books
-    var filtered = books;
-    if (currentUserId != null) {
-      filtered = books.where((b) => b.ownerId != currentUserId).toList();
-    }
+    var filtered = books.where((b) => b.ownerId != currentUserId).toList();
 
     // Apply search query
     final q = filters.searchQuery.trim().toLowerCase();
@@ -86,9 +84,12 @@ final swapFeedBooksProvider = StreamProvider<List<BookModel>>((ref) {
   });
 });
 
-/// Fetches a single book by id for the detail screen.
+/// Fetches a single book by id for the detail screen. Waits for auth so Firestore rules pass on first load.
 final bookDetailProvider =
     FutureProvider.family<BookModel?, String>((ref, bookId) async {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return null;
+
   final repo = ref.watch(booksRepositoryProvider);
   return repo.getBook(bookId);
 });

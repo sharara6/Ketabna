@@ -102,6 +102,8 @@ abstract class AppStrings {
   String get requestSwap;
   String get descriptionLabel;
   String get yourListing;
+  String get acceptSwapRequest;
+  String get noBooksToOfferForSwap;
 
   // My Books Screen
   String get myBooks;
@@ -116,6 +118,35 @@ abstract class AppStrings {
   String get available;
   String get swapped;
   String get edit;
+
+  // Bottom nav & app bar
+  String get navTabHome;
+  String get navTabClubs;
+  String get navTabProfile;
+  String get notifications;
+  String get globalSearchHint;
+  String get notificationsComingSoon;
+
+  // Premium
+  String get premiumUpgradeTitle;
+  String get premiumBenefitsUnlimitedBooks;
+  String get premiumBenefitsUnlimitedClubs;
+  String get premiumBenefitsUnlimitedChats;
+  String get premiumBenefitsCreateClubs;
+  String get premiumBenefitsVerifiedBadge;
+  String get premiumPriceMonthly;
+  String get premiumPriceYearly;
+  String get upgradeNow;
+  String get maybeLater;
+  String get premiumBadge;
+  String get manageSubscription;
+  String get premiumExpiresOn;
+  String get upgradeToPremiumCardTitle;
+  String get freeUserBookLimitMessage;
+  String get freeUserClubLimitMessage;
+  String get freeUserChatLimitMessage;
+  String get premiumBenefitsSection;
+  String get premiumPricingSection;
 
   /// Display label for city option (key is from AppConstants.egyptianCities).
   String cityOptionLabel(String key);
@@ -342,6 +373,11 @@ class _AppStringsEn extends AppStrings {
   String get descriptionLabel => 'Description';
   @override
   String get yourListing => 'Your listing';
+  @override
+  String get acceptSwapRequest => 'Accept swap request';
+  @override
+  String get noBooksToOfferForSwap =>
+      'You have no books listed to offer. Add books in My Books first.';
 
   // My Books Screen
   @override
@@ -368,6 +404,61 @@ class _AppStringsEn extends AppStrings {
   String get swapped => 'Swapped';
   @override
   String get edit => 'Edit';
+
+  @override
+  String get navTabHome => 'Home';
+  @override
+  String get navTabClubs => 'Clubs';
+  @override
+  String get navTabProfile => 'Profile';
+  @override
+  String get notifications => 'Notifications';
+  @override
+  String get globalSearchHint => 'Search books by title or author';
+  @override
+  String get notificationsComingSoon => 'Notifications coming soon';
+
+  @override
+  String get premiumUpgradeTitle => 'Upgrade to Premium';
+  @override
+  String get premiumBenefitsUnlimitedBooks => 'Unlimited books';
+  @override
+  String get premiumBenefitsUnlimitedClubs => 'Unlimited clubs';
+  @override
+  String get premiumBenefitsUnlimitedChats => 'Unlimited chats';
+  @override
+  String get premiumBenefitsCreateClubs => 'Create your own clubs';
+  @override
+  String get premiumBenefitsVerifiedBadge => 'Verified badge';
+  @override
+  String get premiumPriceMonthly => 'LE 45/month';
+  @override
+  String get premiumPriceYearly => 'LE 450/year';
+  @override
+  String get upgradeNow => 'Upgrade Now';
+  @override
+  String get maybeLater => 'Maybe Later';
+  @override
+  String get premiumBadge => 'Premium';
+  @override
+  String get manageSubscription => 'Manage Subscription';
+  @override
+  String get premiumExpiresOn => 'Expires on';
+  @override
+  String get upgradeToPremiumCardTitle => 'Upgrade to Premium';
+  @override
+  String get freeUserBookLimitMessage =>
+      'Free users can list up to 5 books. Upgrade to Premium for unlimited books!';
+  @override
+  String get freeUserClubLimitMessage =>
+      'Free users can join up to 3 clubs. Upgrade to Premium to join unlimited clubs!';
+  @override
+  String get freeUserChatLimitMessage =>
+      'Free users can start up to 10 new conversations per month. Upgrade to Premium for unlimited messaging!';
+  @override
+  String get premiumBenefitsSection => 'Benefits:';
+  @override
+  String get premiumPricingSection => 'Pricing:';
 
   @override
   String cityOptionLabel(String key) => key;
@@ -588,6 +679,11 @@ class _AppStringsAr extends AppStrings {
   String get descriptionLabel => 'الوصف';
   @override
   String get yourListing => 'إعلانك';
+  @override
+  String get acceptSwapRequest => 'قبول طلب التبديل';
+  @override
+  String get noBooksToOfferForSwap =>
+      'ليس لديك كتب معروضة للتبديل. أضف كتباً من كتبي أولاً.';
 
   // My Books Screen
   @override
@@ -614,6 +710,61 @@ class _AppStringsAr extends AppStrings {
   String get swapped => 'تم التبديل';
   @override
   String get edit => 'تعديل';
+
+  @override
+  String get navTabHome => 'الرئيسية';
+  @override
+  String get navTabClubs => 'النوادي';
+  @override
+  String get navTabProfile => 'الملف';
+  @override
+  String get notifications => 'الإشعارات';
+  @override
+  String get globalSearchHint => 'البحث بالعنوان أو المؤلف';
+  @override
+  String get notificationsComingSoon => 'الإشعارات قريباً';
+
+  @override
+  String get premiumUpgradeTitle => 'ترقية إلى Premium';
+  @override
+  String get premiumBenefitsUnlimitedBooks => 'كتب غير محدودة';
+  @override
+  String get premiumBenefitsUnlimitedClubs => 'نوادي غير محدودة';
+  @override
+  String get premiumBenefitsUnlimitedChats => 'محادثات غير محدودة';
+  @override
+  String get premiumBenefitsCreateClubs => 'إنشاء نواديك الخاصة';
+  @override
+  String get premiumBenefitsVerifiedBadge => 'شارة التحقق';
+  @override
+  String get premiumPriceMonthly => '٤٥ ج.م/شهر';
+  @override
+  String get premiumPriceYearly => '٤٥٠ ج.م/سنة';
+  @override
+  String get upgradeNow => 'ترقية الآن';
+  @override
+  String get maybeLater => 'لاحقاً';
+  @override
+  String get premiumBadge => 'Premium';
+  @override
+  String get manageSubscription => 'إدارة الاشتراك';
+  @override
+  String get premiumExpiresOn => 'ينتهي في';
+  @override
+  String get upgradeToPremiumCardTitle => 'ترقية إلى Premium';
+  @override
+  String get freeUserBookLimitMessage =>
+      'المستخدمون المجانيون يمكنهم إضافة حتى 5 كتب. ترقّ إلى Premium لكتب غير محدودة!';
+  @override
+  String get freeUserClubLimitMessage =>
+      'المستخدمون المجانيون يمكنهم الانضمام حتى 3 نوادي. ترقّ إلى Premium للانضمام دون حد!';
+  @override
+  String get freeUserChatLimitMessage =>
+      'المستخدمون المجانيون يمكنهم بدء حتى 10 محادثات جديدة شهرياً. ترقّ إلى Premium لمراسلة غير محدودة!';
+  @override
+  String get premiumBenefitsSection => 'المميزات:';
+  @override
+  String get premiumPricingSection => 'الأسعار:';
 
   static const Map<String, String> _cityAr = {
     'Cairo': 'القاهرة',

@@ -1,0 +1,31 @@
+---
+description: Ketabna app overview, architecture, and global conventions
+alwaysApply: true
+---
+
+# Ketabna (BookSwap Egypt)
+
+Flutter app for Egyptian book lovers: swap books, join book clubs, and chat. Supports **English** and **Arabic** (RTL).
+
+## Tech stack
+
+- **Flutter** 3.2+, **Riverpod** (state), **go_router** (navigation)
+- **Firebase**: Auth (Google + Phone), Firestore, Storage, Messaging, Analytics, App Check
+- **L10n**: Custom `AppStrings.get(locale)` (no flutter_gen); locale from `localeProvider`
+
+## Architecture (feature-based)
+
+- **`lib/features/<feature>/`**
+  - `domain/models/` — pure Dart models: `*_model.dart`, `toMap()` / `fromMap()`, optional `copyWith()`
+  - `data/repositories/` — Firestore/Storage; `*_repository.dart`
+  - `data/services/` — external APIs (e.g. Google Books)
+  - `presentation/providers/` — Riverpod: `*_provider.dart` (Provider, StreamProvider, FutureProvider, StateNotifierProvider)
+  - `presentation/screens/` — full screens: `*_screen.dart` (ConsumerWidget or ConsumerStatefulWidget)
+- **`lib/core/`**: `router/` (app_router, app_routes, auth_refresh_notifier), `theme/` (app_theme, app_spacing), `l10n/app_strings.dart`, `constants/app_constants.dart`, `widgets/`, `utils/`, `providers/`
+
+## Conventions
+
+- **Routes**: Use `AppRoutes` for paths and helpers, e.g. `AppRoutes.bookDetail(id)`, `context.push(AppRoutes.addBook)`.
+- **Strings**: Never hardcode user-facing text. Use `final t = AppStrings.get(ref.read(localeProvider));` then `t.addBook`, `t.cancel`, etc. Add new keys to `AppStrings` and both `_AppStringsEn` and `_AppStringsAr`.
+- **Theme**: Use `Theme.of(context)` and `AppSpacing` (e.g. `AppSpacing.screenPadding`, `AppSpacing.durationMedium`) for consistency.
+- **Constants**: Cities, genres, conditions, etc. live in `AppConstants`; use `AppConstants.freeUserBookLimit` and similar.

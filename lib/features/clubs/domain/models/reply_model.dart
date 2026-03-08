@@ -6,6 +6,7 @@ class Reply {
   final String authorId;
   final String authorName;
   final String? authorPhotoURL;
+  final bool authorIsPremium;
   final String content;
   final DateTime createdAt;
 
@@ -15,6 +16,7 @@ class Reply {
     required this.authorId,
     required this.authorName,
     this.authorPhotoURL,
+    this.authorIsPremium = false,
     required this.content,
     required this.createdAt,
   });
@@ -26,6 +28,7 @@ class Reply {
       'authorId': authorId,
       'authorName': authorName,
       'authorPhotoURL': authorPhotoURL,
+      'authorIsPremium': authorIsPremium,
       'content': content,
       'createdAt': Timestamp.fromDate(createdAt),
     };
@@ -38,6 +41,7 @@ class Reply {
       authorId: map['authorId'] as String,
       authorName: map['authorName'] as String,
       authorPhotoURL: map['authorPhotoURL'] as String?,
+      authorIsPremium: map['authorIsPremium'] as bool? ?? false,
       content: map['content'] as String,
       createdAt: (map['createdAt'] as Timestamp).toDate(),
     );
@@ -49,6 +53,7 @@ class Reply {
     String? authorId,
     String? authorName,
     String? authorPhotoURL,
+    bool? authorIsPremium,
     String? content,
     DateTime? createdAt,
   }) {
@@ -58,6 +63,7 @@ class Reply {
       authorId: authorId ?? this.authorId,
       authorName: authorName ?? this.authorName,
       authorPhotoURL: authorPhotoURL ?? this.authorPhotoURL,
+      authorIsPremium: authorIsPremium ?? this.authorIsPremium,
       content: content ?? this.content,
       createdAt: createdAt ?? this.createdAt,
     );

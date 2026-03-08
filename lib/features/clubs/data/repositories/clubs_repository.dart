@@ -240,6 +240,7 @@ class ClubsRepository {
     required String authorId,
     required String authorName,
     String? authorPhotoURL,
+    bool authorIsPremium = false,
     required String content,
   }) async {
     try {
@@ -252,6 +253,7 @@ class ClubsRepository {
         authorId: authorId,
         authorName: authorName,
         authorPhotoURL: authorPhotoURL,
+        authorIsPremium: authorIsPremium,
         content: content,
         createdAt: now,
         likesCount: 0,
@@ -338,6 +340,7 @@ class ClubsRepository {
     required String authorId,
     required String authorName,
     String? authorPhotoURL,
+    bool authorIsPremium = false,
     required String content,
   }) async {
     try {
@@ -350,6 +353,7 @@ class ClubsRepository {
         authorId: authorId,
         authorName: authorName,
         authorPhotoURL: authorPhotoURL,
+        authorIsPremium: authorIsPremium,
         content: content,
         createdAt: now,
       );
