@@ -4,12 +4,20 @@ abstract class AppRoutes {
   static const String root = '/';
   static const String login = '/login';
   static const String phoneVerification = '/phone-verification';
-  static const String home = '/home';
+  /// Main app shell (bottom nav) paths: Home, My Books, Add Book, Clubs, Profile
+  static const String app = '/app';
+  static const String home = '$app/home';
+  static const String myBooks = '$app/my-books';
+  static const String addBook = '$app/add-book';
+  static const String clubs = '$app/clubs';
+  static const String profile = '$app/profile';
+
   static const String onboarding = '/onboarding';
   static const String profileSetup = '/profile-setup';
-  static const String profile = '/profile';
-  static const String addBook = '/add-book';
-  static const String myBooks = '/my-books';
+
+  /// Standalone (opened from top bar only, not in bottom nav)
+  static const String requests = '/requests';
+  static const String conversations = '/conversations';
 
   /// Book detail path; use bookDetail(id) for full path.
   static const String bookDetailPath = '/book';
@@ -18,9 +26,6 @@ abstract class AppRoutes {
   /// Edit book path; use editBook(id) for full path.
   static const String editBookPath = '/edit-book';
   static String editBook(String bookId) => '$editBookPath/$bookId';
-
-  /// Book clubs routes
-  static const String clubs = '/clubs';
   
   /// Club detail path; use clubDetail(id) for full path.
   static const String clubDetailPath = '/club';
@@ -37,9 +42,6 @@ abstract class AppRoutes {
   static String discussionThread(String clubId, String discussionId) =>
       '$discussionThreadPath/$clubId/$discussionId';
 
-  /// Messaging routes
-  static const String conversations = '/conversations';
-  
   /// Chat screen path; use chat(id) for full path.
   static const String chatPath = '/chat';
   static String chat(String conversationId) => '$chatPath/$conversationId';

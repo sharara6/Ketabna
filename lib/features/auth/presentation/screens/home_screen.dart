@@ -61,7 +61,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
       return;
     }
-    context.push(AppRoutes.addBook);
+    context.go(AppRoutes.addBook);
   }
 
   Future<void> _showFiltersSheet(BuildContext context, WidgetRef ref) async {
@@ -297,10 +297,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.groups_outlined),
-            onPressed: () => context.push(AppRoutes.clubs),
-            tooltip: 'Book Clubs',
+            onPressed: () => context.go(AppRoutes.clubs),
+            tooltip: t.bookClubs,
           ),
-          // Messages icon with unread badge
+          IconButton(
+            icon: const Icon(Icons.handshake_outlined),
+            onPressed: () => context.push(AppRoutes.requests),
+            tooltip: t.requests,
+          ),
+          // Messages icon with unread badge (top bar only; opens full screen)
           Consumer(
             builder: (context, ref, _) {
               final unreadCount = ref.watch(totalUnreadCountProvider);
@@ -311,7 +316,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: const Icon(Icons.chat_bubble_outline),
                 ),
                 onPressed: () => context.push(AppRoutes.conversations),
-                tooltip: 'Messages',
+                tooltip: t.messages,
               );
             },
           ),
@@ -333,7 +338,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Padding(
             padding: const EdgeInsets.only(left: 4, right: 8),
             child: IconButton(
-              onPressed: () => context.push(AppRoutes.profile),
+              onPressed: () => context.go(AppRoutes.profile),
               tooltip: t.viewProfile,
               icon: CircleAvatar(
                 radius: 16,

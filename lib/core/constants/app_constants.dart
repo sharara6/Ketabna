@@ -139,6 +139,12 @@ class AppConstants {
   /// Free users can list up to this many books.
   static const int freeUserBookLimit = 5;
 
+  /// Free users: max active (pending) swap requests at once.
+  static const int freeUserActiveSwapRequestsLimit = 5;
+
+  /// Free users: max new swap requests created per month.
+  static const int freeUserNewSwapRequestsPerMonth = 10;
+
   /// Neighborhoods for a given city (Cairo, Giza, Alexandria get lists; others get [Other]).
   static List<String> neighborhoodsForCity(String? city) {
     if (city == null || city.isEmpty) return ['Other'];

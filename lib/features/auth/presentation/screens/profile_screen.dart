@@ -181,7 +181,7 @@ class ProfileScreen extends ConsumerWidget {
                         child: Column(
                           children: [
                             FilledButton.tonalIcon(
-                              onPressed: () => context.push(AppRoutes.myBooks),
+                              onPressed: () => context.go(AppRoutes.myBooks),
                               icon: const Icon(Icons.library_books, size: 20),
                               label: Text(t.myBooks),
                               style: FilledButton.styleFrom(
