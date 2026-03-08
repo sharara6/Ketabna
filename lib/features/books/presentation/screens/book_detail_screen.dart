@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
@@ -11,8 +10,8 @@ import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
-import 'package:ketabna/features/swap_requests/data/repositories/swap_requests_repository.dart';
-import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
+import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
+import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
 
 class BookDetailScreen extends ConsumerWidget {
   const BookDetailScreen({super.key, required this.bookId});
@@ -382,206 +381,124 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-class _RequestSwapButton extends ConsumerWidget {
+class _RequestSwapButton extends ConsumerStatefulWidget {
   const _RequestSwapButton({required this.book, required this.t});
 
   final BookModel book;
   final AppStrings t;
 
-  static void _showRequestSwapSheet(BuildContext context, WidgetRef ref, BookModel book, AppStrings t) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => _RequestSwapSheet(book: book, t: t),
-    );
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return ElevatedButton.icon(
-      onPressed: () => _showRequestSwapSheet(context, ref, book, t),
-      icon: const Icon(Icons.swap_horiz, size: 22),
-      label: Text(t.requestSwap),
-      style: ElevatedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        elevation: 2,
-      ),
-    );
-  }
+  ConsumerState<_RequestSwapButton> createState() => _RequestSwapButtonState();
 }
 
-class _RequestSwapSheet extends ConsumerStatefulWidget {
-  const _RequestSwapSheet({required this.book, required this.t});
+class _RequestSwapButtonState extends ConsumerState<_RequestSwapButton> {
+  bool _isLoading = false;
 
-  final BookModel book;
-  final AppStrings t;
+  Future<void> _handleRequestSwap() async {
+    if (_isLoading) return;
 
-  @override
-  ConsumerState<_RequestSwapSheet> createState() => _RequestSwapSheetState();
-}
-
-class _RequestSwapSheetState extends ConsumerState<_RequestSwapSheet> {
-  BookModel? _selectedBook;
-  final _messageController = TextEditingController();
-  bool _isSending = false;
-
-  @override
-  void dispose() {
-    _messageController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _sendRequest() async {
-    if (_isSending) return;
     final user = ref.read(currentUserProvider);
     final userData = ref.read(currentUserDataProvider).valueOrNull;
-    if (user == null || userData == null || _selectedBook == null) return;
 
+    if (user == null || userData == null) return;
+
+    // Premium gate: check monthly conversation limit for free users
     if (!userData.isPremium) {
-      final repo = ref.read(swapRequestsRepositoryProvider);
-      final active = await repo.countActiveSwapRequests(user.uid);
-      if (active >= AppConstants.freeUserActiveSwapRequestsLimit && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Free users can have up to 5 active swap requests. Upgrade to Premium for unlimited.',
+      final monthlyCount = await ref
+          .read(messagingRepositoryProvider)
+          .getUserMonthlyConversationCount(user.uid);
+
+      if (monthlyCount >= 10 && mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Monthly Limit Reached'),
+            content: const Text(
+              'Free users can start up to 10 new conversations per month. '
+              'Upgrade to Premium for unlimited messaging!',
             ),
-          ),
-        );
-        return;
-      }
-      final monthly = await repo.countNewSwapRequestsThisMonth(user.uid);
-      if (monthly >= AppConstants.freeUserNewSwapRequestsPerMonth && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Free users can send up to 10 new swap requests per month. Upgrade to Premium for unlimited.',
-            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('OK'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  // TODO: Navigate to premium upgrade screen
+                },
+                child: const Text('Upgrade'),
+              ),
+            ],
           ),
         );
         return;
       }
     }
 
-    setState(() => _isSending = true);
+    setState(() => _isLoading = true);
+
     try {
-      await ref.read(swapRequestsRepositoryProvider).createSwapRequest(
-            requesterId: user.uid,
-            requesterName: userData.displayName ?? user.phoneNumber ?? 'User',
-            requesterPhoto: userData.photoUrl,
-            ownerId: widget.book.ownerId,
-            ownerName: widget.book.ownerName,
-            ownerPhoto: widget.book.ownerPhotoURL,
-            requestedBookId: widget.book.id,
-            requestedBookTitle: widget.book.title,
-            requestedBookCover: widget.book.coverImageURL.isNotEmpty ? widget.book.coverImageURL : null,
-            offeredBookId: _selectedBook!.id,
-            offeredBookTitle: _selectedBook!.title,
-            offeredBookCover: _selectedBook!.coverImageURL.isNotEmpty ? _selectedBook!.coverImageURL : null,
-            message: _messageController.text.trim().isEmpty ? null : _messageController.text.trim(),
-          );
-      if (!mounted) return;
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.t.requestSent)),
+      final repository = ref.read(messagingRepositoryProvider);
+      final initialMessage =
+          'Hi! I\'m interested in swapping "${widget.book.title}" by ${widget.book.author}.';
+
+      final conversationId = await repository.startOrOpenConversation(
+        currentUserId: user.uid,
+        currentUserName: userData.displayName ?? user.phoneNumber ?? 'User',
+        currentUserPhoto: userData.photoUrl,
+        otherUserId: widget.book.ownerId,
+        otherUserName: widget.book.ownerName,
+        otherUserPhoto: widget.book.ownerPhotoURL,
+        initialMessage: initialMessage,
       );
+
+      if (!mounted) return;
+
+      // Navigate to chat
+      context.push(AppRoutes.chat(conversationId));
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to send request: ${e.toString().replaceAll('Exception: ', '')}'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      }
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to start conversation: ${e.toString().replaceAll('Exception: ', '')}'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
     } finally {
-      if (mounted) setState(() => _isSending = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final myBooksAsync = ref.watch(myBooksProvider);
-    final availableBooks = myBooksAsync.valueOrNull
-            ?.where((b) => b.isAvailable && b.id != widget.book.id)
-            .toList() ??
-        [];
-
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 24,
-        right: 24,
-        top: 24,
-        bottom: MediaQuery.of(context).viewPadding.bottom + 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            widget.t.requestSwap,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          const SizedBox(height: 20),
-          Text(widget.t.selectBookToOffer,
-              style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 8),
-          if (availableBooks.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                widget.t.noBooksToOfferForSwap,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+    return ElevatedButton.icon(
+      onPressed: _isLoading ? null : _handleRequestSwap,
+      icon: _isLoading
+          ? SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  Theme.of(context).colorScheme.primary,
                 ),
               ),
             )
-          else
-            DropdownButtonFormField<BookModel>(
-              value: _selectedBook,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-              hint: Text(widget.t.selectBookToOffer),
-              items: availableBooks
-                  .map((b) => DropdownMenuItem(
-                        value: b,
-                        child: Text(
-                          '${b.title} by ${b.author}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ))
-                  .toList(),
-              onChanged: (b) => setState(() => _selectedBook = b),
-            ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _messageController,
-            decoration: InputDecoration(
-              hintText: widget.t.requestSwapMessageHint,
-              border: const OutlineInputBorder(),
-              alignLabelWithHint: true,
-            ),
-            maxLines: 3,
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _isSending || availableBooks.isEmpty || _selectedBook == null
-                ? null
-                : _sendRequest,
-            child: _isSending
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(widget.t.sendRequest),
-          ),
-        ],
+          : const Icon(Icons.swap_horiz, size: 22),
+      label: Text(_isLoading ? 'Connecting...' : widget.t.requestSwap),
+      style: ElevatedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 32,
+          vertical: 16,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        elevation: 2,
       ),
     );
   }
@@ -598,9 +515,45 @@ class _OwnerTile extends ConsumerStatefulWidget {
 }
 
 class _OwnerTileState extends ConsumerState<_OwnerTile> {
-  void _openRequestSwapSheet() {
-    final t = AppStrings.get(ref.read(localeProvider));
-    _RequestSwapButton._showRequestSwapSheet(context, ref, widget.book, t);
+  bool _isOpening = false;
+
+  Future<void> _openChat() async {
+    final user = ref.read(currentUserProvider);
+    final userData = ref.read(currentUserDataProvider).valueOrNull;
+
+    if (user == null || userData == null) return;
+
+    // Don't open chat with yourself
+    if (user.uid == widget.book.ownerId) return;
+
+    setState(() => _isOpening = true);
+
+    try {
+      final repository = ref.read(messagingRepositoryProvider);
+      final conversationId = await repository.startOrOpenConversation(
+        currentUserId: user.uid,
+        currentUserName: userData.displayName ?? user.phoneNumber ?? 'User',
+        currentUserPhoto: userData.photoUrl,
+        otherUserId: widget.book.ownerId,
+        otherUserName: widget.book.ownerName,
+        otherUserPhoto: widget.book.ownerPhotoURL,
+      );
+
+      if (!mounted) return;
+      context.push(AppRoutes.chat(conversationId));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed to open chat: ${e.toString().replaceAll('Exception: ', '')}',
+          ),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isOpening = false);
+    }
   }
 
   @override
@@ -618,7 +571,7 @@ class _OwnerTileState extends ConsumerState<_OwnerTile> {
       elevation: 1,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
-        onTap: isOwnBook ? null : _openRequestSwapSheet,
+        onTap: isOwnBook || _isOpening ? null : _openChat,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -702,10 +655,22 @@ class _OwnerTileState extends ConsumerState<_OwnerTile> {
                   ],
                 ),
               ),
-              Icon(
-                isOwnBook ? Icons.person : Icons.chat_bubble_outline,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              if (_isOpening)
+                SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                )
+              else
+                Icon(
+                  isOwnBook ? Icons.person : Icons.chat_bubble_outline,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
             ],
           ),
         ),

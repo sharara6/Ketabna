@@ -141,7 +141,7 @@ class MyBooksScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 24),
                         ElevatedButton.icon(
-                          onPressed: () => context.go(AppRoutes.addBook),
+                          onPressed: () => context.push(AppRoutes.addBook),
                           icon: const Icon(Icons.add),
                           label: Text(t.addBook),
                         ),

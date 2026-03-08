@@ -11,12 +11,8 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     
-    function userExists() {
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
-    }
-    
     function isPremium() {
-      return isSignedIn() && userExists() && getUserData().get('isPremium', false) == true;
+      return isSignedIn() && getUserData().isPremium == true;
     }
     
     // Users collection: users can read/write their own document
@@ -40,10 +36,13 @@ service cloud.firestore {
     
     // Book Clubs collection
     match /bookClubs/{clubId} {
-      // Authenticated: read if public OR user is in memberIds (handles missing fields safely)
-      allow read: if isSignedIn()
-                  && (resource.data.get('isPrivate', true) == false
-                      || request.auth.uid in resource.data.get('memberIds', []));
+      // Anyone authenticated can read public clubs
+      allow read: if isSignedIn() && resource.data.isPrivate == false;
+      
+      // Members can read private clubs they belong to
+      allow read: if isSignedIn() 
+                  && resource.data.isPrivate == true 
+                  && request.auth.uid in resource.data.memberIds;
       
       // Only premium users can create clubs
       allow create: if isPremium()
@@ -128,21 +127,6 @@ service cloud.firestore {
       allow delete: if false;
     }
     
-    // Swap requests: requester creates; owner and requester can read/update (accept/decline/complete)
-    match /swapRequests/{requestId} {
-      allow read: if isSignedIn()
-                  && (request.auth.uid == resource.data.get('requesterId', '')
-                      || request.auth.uid == resource.data.get('ownerId', ''));
-      allow create: if isSignedIn()
-                    && request.resource.data.requesterId == request.auth.uid
-                    && request.resource.data.ownerId != request.auth.uid
-                    && request.resource.data.status == 'pending';
-      allow update: if isSignedIn()
-                    && (request.auth.uid == resource.data.ownerId
-                        || request.auth.uid == resource.data.requesterId);
-      allow delete: if false;
-    }
-
     // Messages collection
     match /messages/{messageId} {
       // Participants of the conversation can read its messages.
