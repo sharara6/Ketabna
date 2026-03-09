@@ -39,7 +39,10 @@ abstract class AppRoutes {
 
   /// Messaging routes
   static const String conversations = '/conversations';
-  
+
+  /// Swap requests screen (Received / Sent / History tabs).
+  static const String requests = '/requests';
+
   /// Chat screen path; use chat(id) for full path.
   static const String chatPath = '/chat';
   static String chat(String conversationId) => '$chatPath/$conversationId';

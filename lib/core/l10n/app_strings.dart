@@ -104,6 +104,30 @@ abstract class AppStrings {
   String get yourListing;
   String get acceptSwapRequest;
   String get noBooksToOfferForSwap;
+  String get selectBookToOffer;
+  String get swapMessageHint;
+  String get sendRequest;
+  String get requestSent;
+  String get requests;
+  String get received;
+  String get sent;
+  String get history;
+  String get statusPending;
+  String get statusAccepted;
+  String get statusDeclined;
+  String get statusCompleted;
+  String get accept;
+  String get decline;
+  String get declineReason;
+  String get declineReasonLocation;
+  String get declineReasonBookPreference;
+  String get declineReasonAlreadySwapped;
+  String get swapAcceptedOpenChat;
+  String get noReceivedRequests;
+  String get noSentRequests;
+  String get noRequestHistory;
+  String get coordinateMeetupMessage;
+  String get trustScore;
 
   // My Books Screen
   String get myBooks;
@@ -123,6 +147,10 @@ abstract class AppStrings {
   String get navTabHome;
   String get navTabClubs;
   String get navTabProfile;
+  /// Alias for nav tab (e.g. tests/semantics). Same as [navTabHome].
+  String get home;
+  /// Alias for nav tab (e.g. tests/semantics). Same as [navTabClubs].
+  String get bookClubs;
   String get notifications;
   String get globalSearchHint;
   String get notificationsComingSoon;
@@ -378,6 +406,55 @@ class _AppStringsEn extends AppStrings {
   @override
   String get noBooksToOfferForSwap =>
       'You have no books listed to offer. Add books in My Books first.';
+  @override
+  String get selectBookToOffer => 'Select your book to offer';
+  @override
+  String get swapMessageHint =>
+      'Introduce yourself, suggest a meetup location (optional)';
+  @override
+  String get sendRequest => 'Send request';
+  @override
+  String get requestSent => 'Request sent!';
+  @override
+  String get requests => 'Requests';
+  @override
+  String get received => 'Received';
+  @override
+  String get sent => 'Sent';
+  @override
+  String get history => 'History';
+  @override
+  String get statusPending => 'Pending';
+  @override
+  String get statusAccepted => 'Accepted';
+  @override
+  String get statusDeclined => 'Declined';
+  @override
+  String get statusCompleted => 'Completed';
+  @override
+  String get accept => 'Accept';
+  @override
+  String get decline => 'Decline';
+  @override
+  String get declineReason => 'Reason (optional)';
+  @override
+  String get declineReasonLocation => 'Location is too far';
+  @override
+  String get declineReasonBookPreference => 'Book preference';
+  @override
+  String get declineReasonAlreadySwapped => 'Already swapped';
+  @override
+  String get swapAcceptedOpenChat => 'Swap accepted! Chat opened to coordinate.';
+  @override
+  String get noReceivedRequests => 'No requests received';
+  @override
+  String get noSentRequests => 'No requests sent';
+  @override
+  String get noRequestHistory => 'No request history';
+  @override
+  String get coordinateMeetupMessage => 'Great! Let\'s coordinate when and where to meet.';
+  @override
+  String get trustScore => 'Trust score';
 
   // My Books Screen
   @override
@@ -411,6 +488,10 @@ class _AppStringsEn extends AppStrings {
   String get navTabClubs => 'Clubs';
   @override
   String get navTabProfile => 'Profile';
+  @override
+  String get home => 'Home';
+  @override
+  String get bookClubs => 'Clubs';
   @override
   String get notifications => 'Notifications';
   @override
@@ -684,6 +765,55 @@ class _AppStringsAr extends AppStrings {
   @override
   String get noBooksToOfferForSwap =>
       'ليس لديك كتب معروضة للتبديل. أضف كتباً من كتبي أولاً.';
+  @override
+  String get selectBookToOffer => 'اختر كتابك للعرض';
+  @override
+  String get swapMessageHint =>
+      'عرّف بنفسك، اقترح مكاناً للقاء (اختياري)';
+  @override
+  String get sendRequest => 'إرسال الطلب';
+  @override
+  String get requestSent => 'تم إرسال الطلب!';
+  @override
+  String get requests => 'الطلبات';
+  @override
+  String get received => 'الواردة';
+  @override
+  String get sent => 'المرسلة';
+  @override
+  String get history => 'السجل';
+  @override
+  String get statusPending => 'قيد الانتظار';
+  @override
+  String get statusAccepted => 'مقبول';
+  @override
+  String get statusDeclined => 'مرفوض';
+  @override
+  String get statusCompleted => 'مكتمل';
+  @override
+  String get accept => 'قبول';
+  @override
+  String get decline => 'رفض';
+  @override
+  String get declineReason => 'السبب (اختياري)';
+  @override
+  String get declineReasonLocation => 'الموقع بعيد جداً';
+  @override
+  String get declineReasonBookPreference => 'تفضيل الكتاب';
+  @override
+  String get declineReasonAlreadySwapped => 'تم التبديل مسبقاً';
+  @override
+  String get swapAcceptedOpenChat => 'تم قبول التبديل! تم فتح المحادثة للتنسيق.';
+  @override
+  String get noReceivedRequests => 'لا توجد طلبات واردة';
+  @override
+  String get noSentRequests => 'لا توجد طلبات مرسلة';
+  @override
+  String get noRequestHistory => 'لا يوجد سجل طلبات';
+  @override
+  String get coordinateMeetupMessage => 'رائع! دعنا ننسق وقت ومكان اللقاء.';
+  @override
+  String get trustScore => 'درجة الثقة';
 
   // My Books Screen
   @override
@@ -717,6 +847,10 @@ class _AppStringsAr extends AppStrings {
   String get navTabClubs => 'النوادي';
   @override
   String get navTabProfile => 'الملف';
+  @override
+  String get home => 'الرئيسية';
+  @override
+  String get bookClubs => 'النوادي';
   @override
   String get notifications => 'الإشعارات';
   @override

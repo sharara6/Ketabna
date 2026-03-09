@@ -22,6 +22,7 @@ import 'package:ketabna/features/clubs/presentation/screens/discussion_thread_sc
 import 'package:ketabna/features/clubs/presentation/screens/my_clubs_screen.dart';
 import 'package:ketabna/features/messaging/presentation/screens/conversations_list_screen.dart';
 import 'package:ketabna/features/messaging/presentation/screens/chat_screen.dart';
+import 'package:ketabna/features/swap_requests/presentation/screens/requests_screen.dart';
 
 final authRefreshNotifierProvider =
     ChangeNotifierProvider<AuthRefreshNotifier>((ref) => AuthRefreshNotifier());
@@ -85,6 +86,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             location.startsWith(AppRoutes.clubDetailPath) ||
             location == AppRoutes.conversations ||
             location.startsWith(AppRoutes.chatPath) ||
+            location == AppRoutes.requests ||
             location == AppRoutes.profile) {
           return AppRoutes.onboarding;
         }
@@ -200,7 +202,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // Branch 3: Profile
+          // Branch 3: Requests (Received / Sent / History)
+          StatefulShellBranch(
+            initialLocation: AppRoutes.requests,
+            routes: [
+              GoRoute(
+                path: AppRoutes.requests,
+                pageBuilder: (context, state) =>
+                    _buildPage(const RequestsScreen(), state),
+              ),
+            ],
+          ),
+          // Branch 4: Profile
           StatefulShellBranch(
             initialLocation: AppRoutes.profile,
             routes: [
