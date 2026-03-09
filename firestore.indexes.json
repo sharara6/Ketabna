@@ -90,7 +90,7 @@
       "collectionGroup": "bookClubs",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "memberIds", "order": "ASCENDING" },
+        { "fieldPath": "memberIds", "arrayConfig": "CONTAINS" },
         { "fieldPath": "lastActivityAt", "order": "DESCENDING" }
       ]
     },
@@ -148,7 +148,7 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "requesterId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "ASCENDING" }
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
     },
     {
@@ -171,7 +171,9 @@
       "collectionGroup": "swapRequests",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "conversationId", "order": "ASCENDING" }
+        { "fieldPath": "requesterId", "order": "ASCENDING" },
+        { "fieldPath": "ownerId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
       ]
     }
   ],

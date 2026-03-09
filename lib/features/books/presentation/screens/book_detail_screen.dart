@@ -13,8 +13,6 @@ import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart'
 import 'package:ketabna/features/books/data/repositories/books_repository.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
-import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
-import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
 import 'package:ketabna/features/swap_requests/data/repositories/swap_requests_repository.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
@@ -705,49 +703,6 @@ class _OwnerTile extends ConsumerStatefulWidget {
 }
 
 class _OwnerTileState extends ConsumerState<_OwnerTile> {
-  bool _isOpening = false;
-
-  Future<void> _openChat() async {
-    final user = ref.read(currentUserProvider);
-    final userData = ref.read(currentUserDataProvider).valueOrNull;
-
-    if (user == null || userData == null) return;
-
-    // Don't open chat with yourself
-    if (user.uid == widget.book.ownerId) return;
-
-    setState(() => _isOpening = true);
-
-    try {
-      final repository = ref.read(messagingRepositoryProvider);
-      final conversationId = await repository.startOrOpenConversation(
-        currentUserId: user.uid,
-        currentUserName: userData.displayName ?? user.phoneNumber ?? 'User',
-        currentUserPhoto: userData.photoUrl,
-        currentUserIsPremium: userData.isPremium,
-        otherUserId: widget.book.ownerId,
-        otherUserName: widget.book.ownerName,
-        otherUserPhoto: widget.book.ownerPhotoURL,
-        otherUserIsPremium: widget.book.ownerIsPremium,
-      );
-
-      if (!mounted) return;
-      context.push(AppRoutes.chat(conversationId));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to open chat: ${e.toString().replaceAll('Exception: ', '')}',
-          ),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isOpening = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider);
@@ -766,114 +721,78 @@ class _OwnerTileState extends ConsumerState<_OwnerTile> {
     return Card(
       elevation: 1,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: InkWell(
-        onTap: isOwnBook || _isOpening ? null : _openChat,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              PremiumAvatar(
-                radius: 30,
-                photoUrl: ownerPhotoUrl,
-                isPremium: ownerIsPremium,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            PremiumAvatar(
+              radius: 30,
+              photoUrl: ownerPhotoUrl,
+              isPremium: ownerIsPremium,
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          widget.book.ownerName,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (ownerIsPremium) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.workspace_premium,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.tertiary,
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (locationText.isNotEmpty) ...[
+                    const SizedBox(height: 4),
                     Row(
                       children: [
-                        Flexible(
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
                           child: Text(
-                            widget.book.ownerName,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                            locationText,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (ownerIsPremium) ...[
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.workspace_premium,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.tertiary,
-                          ),
-                        ],
                       ],
                     ),
-                    if (locationText.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.location_on_outlined,
-                            size: 14,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              locationText,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    if (!isOwnBook) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.chat_bubble_outline,
-                            size: 13,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Tap to message',
-                            style:
-                                Theme.of(context).textTheme.labelSmall?.copyWith(
-                                      color: Theme.of(context).colorScheme.primary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                          ),
-                        ],
-                      ),
-                    ],
                   ],
-                ),
+                ],
               ),
-              if (_isOpening)
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                )
-              else
-                Icon(
-                  isOwnBook ? Icons.person : Icons.chat_bubble_outline,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-            ],
-          ),
+            ),
+            if (isOwnBook)
+              Icon(
+                Icons.person,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+          ],
         ),
       ),
     );

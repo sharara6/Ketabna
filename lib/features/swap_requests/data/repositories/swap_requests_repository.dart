@@ -137,6 +137,40 @@ class SwapRequestsRepository {
     }
   }
 
+  /// Returns the conversationId of an accepted swap request between [uid1] and [uid2], if any.
+  Future<String?> findAcceptedConversationIdBetween(String uid1, String uid2) async {
+    try {
+      // Requester uid1, owner uid2
+      final q1 = await _firestore
+          .collection(_collection)
+          .where('requesterId', isEqualTo: uid1)
+          .where('ownerId', isEqualTo: uid2)
+          .where('status', isEqualTo: 'accepted')
+          .limit(1)
+          .get();
+      for (final doc in q1.docs) {
+        final cid = doc.data()['conversationId'] as String?;
+        if (cid != null && cid.isNotEmpty) return cid;
+      }
+      // Requester uid2, owner uid1
+      final q2 = await _firestore
+          .collection(_collection)
+          .where('requesterId', isEqualTo: uid2)
+          .where('ownerId', isEqualTo: uid1)
+          .where('status', isEqualTo: 'accepted')
+          .limit(1)
+          .get();
+      for (final doc in q2.docs) {
+        final cid = doc.data()['conversationId'] as String?;
+        if (cid != null && cid.isNotEmpty) return cid;
+      }
+      return null;
+    } catch (e) {
+      debugPrint('SwapRequestsRepository.findAcceptedConversationIdBetween: $e');
+      return null;
+    }
+  }
+
   /// Stream the swap request linked to this conversation (if any). At most one.
   Stream<SwapRequestModel?> streamSwapRequestByConversationId(String conversationId) {
     return _firestore

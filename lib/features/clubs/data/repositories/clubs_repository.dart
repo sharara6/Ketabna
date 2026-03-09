@@ -185,6 +185,25 @@ class ClubsRepository {
     }
   }
 
+  /// Returns true if [uid1] and [uid2] are both members of at least one common club.
+  Future<bool> areInSameClub(String uid1, String uid2) async {
+    if (uid1 == uid2) return true;
+    try {
+      final snapshot = await _firestore
+          .collection(_collection)
+          .where('memberIds', arrayContains: uid1)
+          .get();
+      for (final doc in snapshot.docs) {
+        final memberIds = List<String>.from(doc.data()['memberIds'] ?? []);
+        if (memberIds.contains(uid2)) return true;
+      }
+      return false;
+    } catch (e) {
+      debugPrint('ClubsRepository.areInSameClub: $e');
+      return false;
+    }
+  }
+
   /// Get count of clubs user has joined (for free user limit check)
   Future<int> getUserClubsCount(String userId) async {
     try {

@@ -141,10 +141,12 @@ abstract class AppStrings {
   String waitingForToConfirm(String name);
   String get swapCompletedMessage;
   String get openChat;
+  String get requestSwapToMessage;
 
   // My Books Screen
   String get myBooks;
   String get myClubs;
+  String get members;
   String get messages;
   String get noMyBooks;
   String get markAsSwapped;
@@ -477,6 +479,8 @@ class _AppStringsEn extends AppStrings {
   @override
   String get openChat => 'Open chat';
   @override
+  String get requestSwapToMessage => 'Request a swap to message this user.';
+  @override
   String get noReceivedRequests => 'No requests received';
   @override
   String get noSentRequests => 'No requests sent';
@@ -498,6 +502,8 @@ class _AppStringsEn extends AppStrings {
   String get myBooks => 'My Books';
   @override
   String get myClubs => 'My Clubs';
+  @override
+  String get members => 'Members';
   @override
   String get messages => 'Messages';
   @override
@@ -860,6 +866,8 @@ class _AppStringsAr extends AppStrings {
   @override
   String get openChat => 'فتح المحادثة';
   @override
+  String get requestSwapToMessage => 'اطلب تبديلاً لمراسلة هذا المستخدم.';
+  @override
   String get noReceivedRequests => 'لا توجد طلبات واردة';
   @override
   String get noSentRequests => 'لا توجد طلبات مرسلة';
@@ -881,6 +889,8 @@ class _AppStringsAr extends AppStrings {
   String get myBooks => 'كتبي';
   @override
   String get myClubs => 'نواديي';
+  @override
+  String get members => 'الأعضاء';
   @override
   String get messages => 'الرسائل';
   @override
