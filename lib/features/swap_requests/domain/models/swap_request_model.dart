@@ -32,6 +32,8 @@ class SwapRequestModel {
   final DateTime? respondedAt;
   final DateTime? completedAt;
   final String? conversationId;
+  final bool completedByRequester;
+  final bool completedByOwner;
 
   const SwapRequestModel({
     required this.id,
@@ -55,6 +57,8 @@ class SwapRequestModel {
     this.respondedAt,
     this.completedAt,
     this.conversationId,
+    this.completedByRequester = false,
+    this.completedByOwner = false,
   });
 
   Map<String, dynamic> toMap() {
@@ -80,6 +84,8 @@ class SwapRequestModel {
       'respondedAt': respondedAt != null ? Timestamp.fromDate(respondedAt!) : null,
       'completedAt': completedAt != null ? Timestamp.fromDate(completedAt!) : null,
       'conversationId': conversationId,
+      'completedByRequester': completedByRequester,
+      'completedByOwner': completedByOwner,
     };
   }
 
@@ -133,6 +139,8 @@ class SwapRequestModel {
       respondedAt: respondedAt != null ? _dateFrom(respondedAt) : null,
       completedAt: completedAt != null ? _dateFrom(completedAt) : null,
       conversationId: map['conversationId'],
+      completedByRequester: map['completedByRequester'] == true,
+      completedByOwner: map['completedByOwner'] == true,
     );
   }
 }

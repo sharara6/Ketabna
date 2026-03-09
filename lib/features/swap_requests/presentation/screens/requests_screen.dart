@@ -43,13 +43,28 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen>
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           SliverToBoxAdapter(
-            child: TabBar(
-              controller: _tabController,
-              tabs: [
-                Tab(text: t.received),
-                Tab(text: t.sent),
-                Tab(text: t.history),
-              ],
+            child: Consumer(
+              builder: (context, ref, _) {
+                final receivedAsync = ref.watch(receivedRequestsProvider);
+                final sentAsync = ref.watch(sentRequestsProvider);
+                final receivedCount = receivedAsync.valueOrNull?.length ?? 0;
+                final sentCount = sentAsync.valueOrNull?.length ?? 0;
+                final historyCount = () {
+                  final rec = receivedAsync.valueOrNull ?? [];
+                  final sent = sentAsync.valueOrNull ?? [];
+                  final fromRec = rec.where((r) => r.status != SwapRequestStatus.pending).length;
+                  final fromSent = sent.where((r) => r.status != SwapRequestStatus.pending).length;
+                  return fromRec + fromSent;
+                }();
+                return TabBar(
+                  controller: _tabController,
+                  tabs: [
+                    Tab(text: '${t.received} ($receivedCount)'),
+                    Tab(text: '${t.sent} ($sentCount)'),
+                    Tab(text: historyCount > 0 ? '${t.history} ($historyCount)' : t.history),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -98,13 +113,30 @@ class _ReceivedTab extends ConsumerWidget {
             ),
           );
         }
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          itemCount: list.length,
-          itemBuilder: (context, index) => _ReceivedRequestCard(
-            request: list[index],
-            t: t,
-          ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Text(
+                t.requestsYouReceived,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                itemCount: list.length,
+                itemBuilder: (context, index) => _ReceivedRequestCard(
+                  request: list[index],
+                  t: t,
+                ),
+              ),
+            ),
+          ],
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -145,13 +177,30 @@ class _SentTab extends ConsumerWidget {
             ),
           );
         }
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          itemCount: list.length,
-          itemBuilder: (context, index) => _SentRequestCard(
-            request: list[index],
-            t: t,
-          ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Text(
+                t.requestsYouSent,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                itemCount: list.length,
+                itemBuilder: (context, index) => _SentRequestCard(
+                  request: list[index],
+                  t: t,
+                ),
+              ),
+            ),
+          ],
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -200,13 +249,30 @@ class _HistoryTab extends ConsumerWidget {
                 ),
               );
             }
-            return ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              itemCount: history.length,
-              itemBuilder: (context, index) => _HistoryRequestCard(
-                request: history[index],
-                t: t,
-              ),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Text(
+                    t.requestsHistory,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    itemCount: history.length,
+                    itemBuilder: (context, index) => _HistoryRequestCard(
+                      request: history[index],
+                      t: t,
+                    ),
+                  ),
+                ),
+              ],
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -246,6 +312,10 @@ class _ReceivedRequestCardState extends ConsumerState<_ReceivedRequestCard> {
       final ownerName = userData.displayName?.trim().isNotEmpty == true
           ? userData.displayName!
           : (user.phoneNumber ?? 'User');
+      final tEn = AppStrings.get(const Locale('en'));
+      final tAr = AppStrings.get(const Locale('ar'));
+      final requestedTitle = widget.request.requestedBookTitle;
+      final offeredTitle = widget.request.offeredBookTitle;
       final conversationId = await messagingRepo.startOrOpenConversation(
         currentUserId: user.uid,
         currentUserName: ownerName,
@@ -255,7 +325,10 @@ class _ReceivedRequestCardState extends ConsumerState<_ReceivedRequestCard> {
         otherUserName: widget.request.requesterName,
         otherUserPhoto: widget.request.requesterPhoto,
         otherUserIsPremium: false,
-        initialMessages: [widget.t.coordinateMeetupMessage],
+        initialMessages: [
+          tEn.coordinateMeetupWithBooksEn(requestedTitle, offeredTitle),
+          tAr.coordinateMeetupWithBooksAr(requestedTitle, offeredTitle),
+        ],
       );
       await swapRepo.acceptRequest(
         requestId: widget.request.id,
@@ -263,7 +336,7 @@ class _ReceivedRequestCardState extends ConsumerState<_ReceivedRequestCard> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.t.swapAcceptedOpenChat)),
+        SnackBar(content: Text(widget.t.swapAcceptedWithCheck)),
       );
       context.push(AppRoutes.chat(conversationId));
     } catch (e) {
@@ -448,6 +521,19 @@ class _ReceivedRequestCardState extends ConsumerState<_ReceivedRequestCard> {
                 ),
               ],
             ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _ReceivedStatusChip(theme: theme, status: request.status, t: widget.t),
+                const Spacer(),
+                Text(
+                  _timeAgo(request.createdAt),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
             if (request.message.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
@@ -492,9 +578,60 @@ class _ReceivedRequestCardState extends ConsumerState<_ReceivedRequestCard> {
                   ),
                 ],
               ),
+            ] else if (request.status == SwapRequestStatus.accepted &&
+                request.conversationId != null &&
+                request.conversationId!.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => context.push(AppRoutes.chat(request.conversationId!)),
+                icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                label: Text(widget.t.openChat),
+              ),
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  String _timeAgo(DateTime dateTime) {
+    final now = DateTime.now();
+    final diff = now.difference(dateTime);
+    if (diff.inDays > 0) return '${diff.inDays}d ago';
+    if (diff.inHours > 0) return '${diff.inHours}h ago';
+    if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
+    return 'Just now';
+  }
+}
+
+class _ReceivedStatusChip extends StatelessWidget {
+  const _ReceivedStatusChip({
+    required this.theme,
+    required this.status,
+    required this.t,
+  });
+
+  final ThemeData theme;
+  final SwapRequestStatus status;
+  final AppStrings t;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, color) = switch (status) {
+      SwapRequestStatus.pending => (t.statusPending, theme.colorScheme.tertiaryContainer),
+      SwapRequestStatus.accepted => (t.statusAccepted, theme.colorScheme.primaryContainer),
+      SwapRequestStatus.declined => (t.statusDeclined, theme.colorScheme.errorContainer),
+      SwapRequestStatus.completed => (t.statusCompleted, theme.colorScheme.secondaryContainer),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -518,6 +655,26 @@ class _SentRequestCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Row(
+              children: [
+                PremiumAvatar(
+                  radius: 20,
+                  photoUrl: request.ownerPhoto,
+                  backgroundColor: theme.colorScheme.primaryContainer,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    request.ownerName,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 _BookThumb(
@@ -549,6 +706,16 @@ class _SentRequestCard extends ConsumerWidget {
                 ),
               ],
             ),
+            if (request.status == SwapRequestStatus.accepted &&
+                request.conversationId != null &&
+                request.conversationId!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => context.push(AppRoutes.chat(request.conversationId!)),
+                icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                label: Text(t.openChat),
+              ),
+            ],
           ],
         ),
       ),
@@ -647,13 +814,29 @@ class _HistoryRequestCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              _timeAgo(request.createdAt),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _statusChip(theme, request.status),
+                const Spacer(),
+                Text(
+                  _timeAgo(request.createdAt),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
+            if (request.status == SwapRequestStatus.accepted &&
+                request.conversationId != null &&
+                request.conversationId!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => context.push(AppRoutes.chat(request.conversationId!)),
+                icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                label: Text(t.openChat),
+              ),
+            ],
           ],
         ),
       ),

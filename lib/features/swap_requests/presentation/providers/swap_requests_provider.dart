@@ -27,3 +27,11 @@ final pendingReceivedCountProvider = StreamProvider<int>((ref) {
   if (user == null) return Stream.value(0);
   return ref.read(swapRequestsRepositoryProvider).streamPendingReceivedCount(user.uid);
 });
+
+/// Swap request linked to this conversation (for chat "Mark as complete").
+final swapRequestByConversationIdProvider =
+    StreamProvider.family<SwapRequestModel?, String>((ref, conversationId) {
+  return ref
+      .read(swapRequestsRepositoryProvider)
+      .streamSwapRequestByConversationId(conversationId);
+});

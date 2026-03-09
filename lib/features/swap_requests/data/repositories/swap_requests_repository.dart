@@ -136,4 +136,93 @@ class SwapRequestsRepository {
       rethrow;
     }
   }
+
+  /// Stream the swap request linked to this conversation (if any). At most one.
+  Stream<SwapRequestModel?> streamSwapRequestByConversationId(String conversationId) {
+    return _firestore
+        .collection(_collection)
+        .where('conversationId', isEqualTo: conversationId)
+        .limit(1)
+        .snapshots()
+        .map((snap) {
+      if (snap.docs.isEmpty) return null;
+      final doc = snap.docs.first;
+      return SwapRequestModel.fromMap({...doc.data(), 'id': doc.id});
+    });
+  }
+
+  /// Current user confirms they completed the swap in person. When BOTH requester and owner
+  /// have confirmed, marks request completed, marks both books as swapped, increments swapsCount for both users.
+  /// Returns true if the swap was fully completed (both confirmed) as a result of this call.
+  Future<bool> confirmCompletionByUser({
+    required String requestId,
+    required String userId,
+  }) async {
+    try {
+      var didComplete = false;
+      await _firestore.runTransaction((tx) async {
+        final docRef = _firestore.collection(_collection).doc(requestId);
+        final docSnap = await tx.get(docRef);
+        if (!docSnap.exists || docSnap.data() == null) {
+          throw Exception('Swap request not found');
+        }
+        final data = docSnap.data()!;
+        final status = data['status'] as String?;
+        if (status != 'accepted') {
+          throw Exception('Request is not accepted');
+        }
+        final requesterId = data['requesterId'] as String? ?? '';
+        final ownerId = data['ownerId'] as String? ?? '';
+        bool completedByRequester = data['completedByRequester'] == true;
+        bool completedByOwner = data['completedByOwner'] == true;
+
+        if (userId == requesterId) {
+          completedByRequester = true;
+        } else if (userId == ownerId) {
+          completedByOwner = true;
+        } else {
+          throw Exception('Not a participant in this swap');
+        }
+
+        tx.update(docRef, {
+          'completedByRequester': completedByRequester,
+          'completedByOwner': completedByOwner,
+        });
+
+        if (completedByRequester && completedByOwner) {
+          didComplete = true;
+          final requestedBookId = data['requestedBookId'] as String? ?? '';
+          final offeredBookId = data['offeredBookId'] as String? ?? '';
+          final now = FieldValue.serverTimestamp();
+
+          tx.update(docRef, {
+            'status': 'completed',
+            'completedAt': now,
+          });
+
+          final booksRef = _firestore.collection('books');
+          if (requestedBookId.isNotEmpty) {
+            tx.update(booksRef.doc(requestedBookId), {
+              'isAvailable': false,
+              'swappedAt': now,
+            });
+          }
+          if (offeredBookId.isNotEmpty) {
+            tx.update(booksRef.doc(offeredBookId), {
+              'isAvailable': false,
+              'swappedAt': now,
+            });
+          }
+
+          final usersRef = _firestore.collection('users');
+          tx.update(usersRef.doc(requesterId), {'swapsCount': FieldValue.increment(1)});
+          tx.update(usersRef.doc(ownerId), {'swapsCount': FieldValue.increment(1)});
+        }
+      });
+      return didComplete;
+    } catch (e) {
+      debugPrint('SwapRequestsRepository.confirmCompletionByUser: $e');
+      rethrow;
+    }
+  }
 }

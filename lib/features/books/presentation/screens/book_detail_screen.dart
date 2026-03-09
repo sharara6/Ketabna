@@ -555,13 +555,14 @@ class _RequestSwapSheetState extends ConsumerState<_RequestSwapSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-              child: Row(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                child: Row(
                 children: [
                   Text(
                     widget.t.requestSwap,
@@ -685,7 +686,8 @@ class _RequestSwapSheetState extends ConsumerState<_RequestSwapSheet> {
                   ],
                 ),
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );

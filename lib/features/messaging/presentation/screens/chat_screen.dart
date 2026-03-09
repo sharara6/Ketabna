@@ -8,6 +8,8 @@ import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart'
 import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
 import 'package:ketabna/features/messaging/domain/models/message_model.dart';
 import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
+import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
+import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 import 'package:intl/intl.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -30,6 +32,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   int _conversationRetryCount = 0;
   int _lastMessageCount = 0;
   bool _isAccepting = false;
+  bool _isCompleting = false;
   static const int _maxAutoRetries = 3;
 
   @override
@@ -166,6 +169,35 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
     } finally {
       if (mounted) setState(() => _isAccepting = false);
+    }
+  }
+
+  Future<void> _markSwapComplete(SwapRequestModel request) async {
+    if (_isCompleting) return;
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+    setState(() => _isCompleting = true);
+    try {
+      final didComplete = await ref.read(swapRequestsRepositoryProvider).confirmCompletionByUser(
+            requestId: request.id,
+            userId: user.uid,
+          );
+      if (mounted && didComplete) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppStrings.get(ref.read(localeProvider)).swapCompletedMessage)),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isCompleting = false);
     }
   }
 
@@ -393,6 +425,122 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                   ),
                 ),
+
+              // Mark as complete bar (when this chat is for an accepted swap request)
+              Consumer(
+                builder: (context, ref, _) {
+                  final swapRequestAsync = ref.watch(
+                      swapRequestByConversationIdProvider(widget.conversationId));
+                  return swapRequestAsync.when(
+                    data: (SwapRequestModel? swapRequest) {
+                      if (swapRequest == null) return const SizedBox.shrink();
+                      if (swapRequest.status == SwapRequestStatus.completed) {
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 10),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .secondaryContainer
+                              .withValues(alpha: 0.5),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle,
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  t.swapCompletedMessage,
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      if (swapRequest.status != SwapRequestStatus.accepted) {
+                        return const SizedBox.shrink();
+                      }
+                      final isRequester = user?.uid == swapRequest.requesterId;
+                      final iConfirmed = isRequester
+                          ? swapRequest.completedByRequester
+                          : swapRequest.completedByOwner;
+                      final otherName = isRequester
+                          ? swapRequest.ownerName
+                          : swapRequest.requesterName;
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 10),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primaryContainer
+                            .withValues(alpha: 0.4),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (iConfirmed)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Text(
+                                  t.youHaveConfirmed,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                ),
+                              )
+                            else
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Text(
+                                  t.waitingForToConfirm(otherName),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              ),
+                            if (!iConfirmed)
+                              FilledButton.icon(
+                                onPressed: _isCompleting
+                                    ? null
+                                    : () => _markSwapComplete(swapRequest),
+                                icon: _isCompleting
+                                    ? SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onPrimary,
+                                        ),
+                                      )
+                                    : const Icon(Icons.handshake, size: 20),
+                                label: Text(t.markAsComplete),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                  );
+                },
+              ),
 
               // Message Input
               Container(
