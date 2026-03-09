@@ -11,9 +11,10 @@ import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
 import 'package:ketabna/features/auth/presentation/screens/home_screen.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
+import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 
-/// Bottom nav has 5 slots: [Home] [Clubs] [FAB] [Messages] [Profile].
-/// Branch indices: 0=Home, 1=Clubs, 2=Messages, 3=Profile. FAB at nav index 2.
+/// Bottom nav has 6 slots: [Home] [Clubs] [FAB] [Messages] [Requests] [Profile].
+/// Branch indices: 0=Home, 1=Clubs, 2=Messages, 3=Requests, 4=Profile. FAB at nav index 2.
 class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({
     super.key,
@@ -37,8 +38,8 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     if (path.startsWith(AppRoutes.clubs) || path == AppRoutes.clubs) return 1;
     if (path.startsWith(AppRoutes.conversations) ||
         path == AppRoutes.conversations) return 2;
-    if (path.startsWith(AppRoutes.profile) || path == AppRoutes.profile) return 3;
-    // Detail routes: /book/x -> home branch, /club/x -> clubs, /chat/x -> conversations
+    if (path.startsWith(AppRoutes.requests) || path == AppRoutes.requests) return 3;
+    if (path.startsWith(AppRoutes.profile) || path == AppRoutes.profile) return 4;
     if (path.startsWith(AppRoutes.bookDetailPath)) return 0;
     if (path.startsWith(AppRoutes.clubDetailPath) ||
         path.startsWith(AppRoutes.createClub) ||
@@ -125,7 +126,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     final t = AppStrings.get(locale);
     final theme = Theme.of(context);
 
-    final titles = [t.appTitle, t.navTabClubs, t.messages, t.navTabProfile];
+    final titles = [t.appTitle, t.navTabClubs, t.messages, t.requests, t.navTabProfile];
     final title = _currentBranchIndex < titles.length
         ? titles[_currentBranchIndex]
         : t.appTitle;
@@ -215,12 +216,25 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
                     selected: _selectedNavIndex == 3,
                     onTap: () => _onTap(3),
                   ),
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final pendingCount = ref.watch(pendingReceivedCountProvider).valueOrNull ?? 0;
+                      return _NavItem(
+                        icon: Icons.swap_horiz,
+                        selectedIcon: Icons.swap_horiz,
+                        label: t.requests,
+                        selected: _selectedNavIndex == 4,
+                        onTap: () => _onTap(4),
+                        badgeCount: pendingCount,
+                      );
+                    },
+                  ),
                   _NavItem(
                     icon: Icons.person_outline,
                     selectedIcon: Icons.person_rounded,
                     label: t.navTabProfile,
-                    selected: _selectedNavIndex == 4,
-                    onTap: () => _onTap(4),
+                    selected: _selectedNavIndex == 5,
+                    onTap: () => _onTap(5),
                   ),
                 ],
               ),
@@ -239,6 +253,7 @@ class _NavItem extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   final IconData icon;
@@ -246,6 +261,7 @@ class _NavItem extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final int badgeCount;
 
   @override
   Widget build(BuildContext context) {
@@ -253,6 +269,15 @@ class _NavItem extends StatelessWidget {
     final color = selected
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurfaceVariant;
+
+    final iconWidget = Icon(selected ? selectedIcon : icon, size: 26, color: color);
+    final iconWithBadge = badgeCount > 0
+        ? Badge(
+            label: Text('$badgeCount'),
+            isLabelVisible: true,
+            child: iconWidget,
+          )
+        : iconWidget;
 
     return Expanded(
       child: Material(
@@ -262,7 +287,7 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(selected ? selectedIcon : icon, size: 26, color: color),
+              iconWithBadge,
               const SizedBox(height: 4),
               Text(
                 label,

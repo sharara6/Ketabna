@@ -145,6 +145,12 @@ class AppConstants {
   /// Free users can start this many new conversations per month.
   static const int freeUserChatLimitPerMonth = 10;
 
+  /// Free users can have this many active (pending) swap requests at once.
+  static const int freeUserActiveSwapRequestLimit = 5;
+
+  /// Free users can send this many new swap requests per month.
+  static const int freeUserNewRequestsPerMonth = 10;
+
   /// Neighborhoods for a given city (Cairo, Giza, Alexandria get lists; others get [Other]).
   static List<String> neighborhoodsForCity(String? city) {
     if (city == null || city.isEmpty) return ['Other'];

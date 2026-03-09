@@ -10,8 +10,11 @@ import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
+import 'package:ketabna/features/auth/domain/models/user_model.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/clubs/data/repositories/clubs_repository.dart';
+import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
+import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
 import 'package:ketabna/features/clubs/domain/models/book_club_model.dart';
 import 'package:ketabna/features/clubs/domain/models/discussion_model.dart';
 import 'package:ketabna/features/clubs/presentation/providers/clubs_provider.dart';
@@ -87,6 +90,44 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
           ),
         );
       }
+    }
+  }
+
+  Future<void> _openChatWithMember(
+    BuildContext context,
+    WidgetRef ref,
+    String currentUserId,
+    UserModel currentUserData,
+    String otherUserId,
+  ) async {
+    final otherData = await ref.read(userDataByIdProvider(otherUserId).future);
+    if (otherData == null || !context.mounted) return;
+
+    final user = ref.read(currentUserProvider);
+    if (user == null || !context.mounted) return;
+
+    try {
+      final messagingRepo = ref.read(messagingRepositoryProvider);
+      final conversationId = await messagingRepo.startOrOpenConversation(
+        currentUserId: currentUserId,
+        currentUserName: currentUserData.displayName ?? user.phoneNumber ?? 'User',
+        currentUserPhoto: currentUserData.photoUrl,
+        currentUserIsPremium: currentUserData.isPremium,
+        otherUserId: otherUserId,
+        otherUserName: otherData.displayName ?? 'User',
+        otherUserPhoto: otherData.photoUrl,
+        otherUserIsPremium: otherData.isPremium,
+      );
+      if (!context.mounted) return;
+      context.push(AppRoutes.chat(conversationId));
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to open chat: ${e.toString().replaceAll('Exception: ', '')}'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
     }
   }
 
@@ -234,6 +275,40 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                             ),
                           ),
                         ),
+
+                        // Members (only for members; Message opens chat - same club allowed)
+                        if (isMember && club.memberIds.isNotEmpty) ...[
+                          const Divider(height: 1),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                            child: Text(
+                              t.members,
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(
+                              children: [
+                                for (final memberId in club.memberIds)
+                                  if (memberId != currentUser?.uid)
+                                    _ClubMemberTile(
+                                      memberId: memberId,
+                                      onMessage: () => _openChatWithMember(
+                                        context,
+                                        ref,
+                                        currentUser!.uid,
+                                        userData!,
+                                        memberId,
+                                      ),
+                                    ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
 
                         const Divider(height: 1),
 
@@ -622,6 +697,42 @@ class _ClubHeader extends StatelessWidget {
         Icons.groups,
         size: 50,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
+class _ClubMemberTile extends ConsumerWidget {
+  const _ClubMemberTile({
+    required this.memberId,
+    required this.onMessage,
+  });
+
+  final String memberId;
+  final VoidCallback onMessage;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final memberData = ref.watch(userDataByIdProvider(memberId)).valueOrNull;
+    final name = memberData?.displayName ?? 'User';
+    final photoUrl = memberData?.photoUrl;
+    final isPremium = memberData?.isPremium ?? false;
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
+      leading: PremiumAvatar(
+        radius: 22,
+        photoUrl: photoUrl,
+        isPremium: isPremium,
+      ),
+      title: Text(
+        name,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      trailing: IconButton(
+        icon: const Icon(Icons.message_outlined),
+        tooltip: AppStrings.get(ref.watch(localeProvider)).openChat,
+        onPressed: onMessage,
       ),
     );
   }
