@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/l10n/app_strings.dart';
+import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
@@ -19,6 +21,8 @@ class ConversationsListScreen extends ConsumerWidget {
     final conversationsAsync = ref.watch(userConversationsProvider);
     final user = ref.watch(currentUserProvider);
 
+    final locale = ref.watch(localeProvider);
+    final t = AppStrings.get(locale);
     final body = conversationsAsync.when(
         data: (conversations) {
           if (conversations.isEmpty) {
@@ -44,7 +48,7 @@ class ConversationsListScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 24),
                         Text(
-                          'No Messages Yet',
+                          t.noMessagesYet,
                           style:
                               Theme.of(context).textTheme.headlineSmall?.copyWith(
                                     fontWeight: FontWeight.w600,
@@ -54,7 +58,7 @@ class ConversationsListScreen extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 48.0),
                           child: Text(
-                            'Start a conversation by requesting a book swap or messaging other users',
+                            t.startConversation,
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                                   color: Theme.of(context)
@@ -67,7 +71,7 @@ class ConversationsListScreen extends ConsumerWidget {
                         FilledButton.icon(
                           onPressed: () => context.go(AppRoutes.home),
                           icon: const Icon(Icons.search),
-                          label: const Text('Browse Books'),
+                          label: Text(t.browseBooks),
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 32,
@@ -114,38 +118,41 @@ class ConversationsListScreen extends ConsumerWidget {
           itemCount: 8,
           itemBuilder: (context, index) => const _ConversationTileSkeleton(),
         ),
-        error: (error, stack) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.error_outline,
-                  size: 64,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Error loading conversations',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  error.toString(),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => ref.invalidate(userConversationsProvider),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                ),
-              ],
+        error: (error, stack) {
+          final isNetwork = error.toString().contains('SocketException') ||
+              error.toString().contains('Connection') ||
+              error.toString().contains('network');
+          final message = isNetwork ? t.checkConnection : error.toString().replaceAll('Exception: ', '');
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isNetwork ? Icons.wifi_off_rounded : Icons.error_outline,
+                    size: 64,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    message,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => ref.invalidate(userConversationsProvider),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(t.retry),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       );
 
     if (MainShellScope.isInShell(context)) return body;

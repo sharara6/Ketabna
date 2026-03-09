@@ -139,6 +139,17 @@ class MyBooksScreen extends ConsumerWidget {
                               ),
                           textAlign: TextAlign.center,
                         ),
+                        const SizedBox(height: 8),
+                        Text(
+                          t.listYourFirstBook,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant
+                                    .withValues(alpha: 0.8),
+                              ),
+                          textAlign: TextAlign.center,
+                        ),
                         const SizedBox(height: 24),
                         ElevatedButton.icon(
                           onPressed: () => context.push(AppRoutes.addBook),
@@ -260,25 +271,41 @@ class MyBooksScreen extends ConsumerWidget {
               ),
             ),
           ),
-          error: (err, _) => Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  err.toString(),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
+          error: (err, _) {
+            final isNetwork = err.toString().contains('SocketException') ||
+                err.toString().contains('Connection') ||
+                err.toString().contains('network');
+            final message = isNetwork ? t.checkConnection : err.toString().replaceAll('Exception: ', '');
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      isNetwork ? Icons.wifi_off_rounded : Icons.error_outline,
+                      size: 56,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                    ),
+                    const SizedBox(height: 24),
+                    FilledButton.icon(
+                      onPressed: () => ref.invalidate(myBooksProvider),
+                      icon: const Icon(Icons.refresh, size: 20),
+                      label: Text(t.retry),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => ref.invalidate(myBooksProvider),
-                  child: Text(t.retry),
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );

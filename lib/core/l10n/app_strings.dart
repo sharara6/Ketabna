@@ -52,8 +52,11 @@ abstract class AppStrings {
   String get languages;
   String get noBio;
   String get retry;
+  String get checkConnection;
+  String get offline;
   String get logout;
   String get pleaseSignInAgain;
+  String get language;
   String get languageEn;
   String get languageAr;
   String get verifyEmailTitle;
@@ -98,6 +101,7 @@ abstract class AppStrings {
   String get filter;
   String get all;
   String get noBooksAvailable;
+  String get noBooksAvailableAddYours;
   String get locationLabel;
   String get requestSwap;
   String get descriptionLabel;
@@ -148,7 +152,15 @@ abstract class AppStrings {
   String get myClubs;
   String get members;
   String get messages;
+  String get noMessagesYet;
+  String get startConversation;
+  String get noClubsYet;
+  String get joinFirstBookClub;
+  String get browseBooks;
+  String get exploreClubs;
+  String get imageUploadFailedRetry;
   String get noMyBooks;
+  String get listYourFirstBook;
   String get markAsSwapped;
   String get markAsAvailable;
   String get deleteBook;
@@ -318,9 +330,15 @@ class _AppStringsEn extends AppStrings {
   @override
   String get retry => 'Retry';
   @override
+  String get checkConnection => 'Check your connection';
+  @override
+  String get offline => 'Offline';
+  @override
   String get logout => 'Logout';
   @override
   String get pleaseSignInAgain => 'Please sign in again';
+  @override
+  String get language => 'Language';
   @override
   String get languageEn => 'EN';
   @override
@@ -408,6 +426,8 @@ class _AppStringsEn extends AppStrings {
   String get all => 'All';
   @override
   String get noBooksAvailable => 'No books available for swap';
+  @override
+  String get noBooksAvailableAddYours => 'No books available. Add yours!';
   @override
   String get locationLabel => 'Location';
   @override
@@ -507,7 +527,23 @@ class _AppStringsEn extends AppStrings {
   @override
   String get messages => 'Messages';
   @override
+  String get noMessagesYet => 'No messages yet';
+  @override
+  String get startConversation => 'Start a conversation!';
+  @override
+  String get noClubsYet => 'No clubs yet';
+  @override
+  String get joinFirstBookClub => 'Join your first book club!';
+  @override
+  String get browseBooks => 'Browse Books';
+  @override
+  String get exploreClubs => 'Explore Clubs';
+  @override
+  String get imageUploadFailedRetry => 'Image upload failed. Tap to retry.';
+  @override
   String get noMyBooks => 'You haven\'t listed any books yet';
+  @override
+  String get listYourFirstBook => 'List your first book!';
   @override
   String get markAsSwapped => 'Mark as Swapped';
   @override
@@ -706,9 +742,15 @@ class _AppStringsAr extends AppStrings {
   @override
   String get retry => 'إعادة المحاولة';
   @override
+  String get checkConnection => 'تحقق من اتصالك';
+  @override
+  String get offline => 'غير متصل';
+  @override
   String get logout => 'تسجيل الخروج';
   @override
   String get pleaseSignInAgain => 'يرجى تسجيل الدخول مرة أخرى';
+  @override
+  String get language => 'اللغة';
   @override
   String get languageEn => 'EN';
   @override
@@ -795,6 +837,8 @@ class _AppStringsAr extends AppStrings {
   String get all => 'الكل';
   @override
   String get noBooksAvailable => 'لا توجد كتب متاحة للتبديل';
+  @override
+  String get noBooksAvailableAddYours => 'لا توجد كتب متاحة. أضف كتبك!';
   @override
   String get locationLabel => 'الموقع';
   @override
@@ -894,7 +938,23 @@ class _AppStringsAr extends AppStrings {
   @override
   String get messages => 'الرسائل';
   @override
+  String get noMessagesYet => 'لا توجد رسائل بعد';
+  @override
+  String get startConversation => 'ابدأ محادثة!';
+  @override
+  String get noClubsYet => 'لا توجد نوادٍ بعد';
+  @override
+  String get joinFirstBookClub => 'انضم إلى أول نادي كتاب!';
+  @override
+  String get browseBooks => 'تصفح الكتب';
+  @override
+  String get exploreClubs => 'استكشف النوادي';
+  @override
+  String get imageUploadFailedRetry => 'فشل رفع الصورة. انقر لإعادة المحاولة.';
+  @override
   String get noMyBooks => 'لم تقم بإضافة أي كتب بعد';
+  @override
+  String get listYourFirstBook => 'أضف أول كتاب لك!';
   @override
   String get markAsSwapped => 'تعيين كمُبدّل';
   @override
