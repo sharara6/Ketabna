@@ -418,7 +418,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Could not process image. Try another photo.'),
+                content: Text(t.imageUploadFailedRetry),
                 backgroundColor: Theme.of(context).colorScheme.error,
               ),
             );

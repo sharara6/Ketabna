@@ -2,6 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/l10n/app_strings.dart';
+import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/core/router/app_routes.dart';
@@ -14,11 +16,13 @@ class MyClubsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final locale = ref.watch(localeProvider);
+    final t = AppStrings.get(locale);
     final myClubsAsync = ref.watch(myClubsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Clubs'),
+        title: Text(t.myClubs),
         centerTitle: true,
       ),
       body: myClubsAsync.when(
@@ -46,7 +50,7 @@ class MyClubsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 24),
                         Text(
-                          'No Clubs Yet',
+                          t.noClubsYet,
                           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w600,
                               ),
@@ -55,7 +59,7 @@ class MyClubsScreen extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 48.0),
                           child: Text(
-                            'Join book clubs to discuss your favorite books with other readers',
+                            t.joinFirstBookClub,
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -66,7 +70,7 @@ class MyClubsScreen extends ConsumerWidget {
                         FilledButton.icon(
                           onPressed: () => context.push(AppRoutes.clubs),
                           icon: const Icon(Icons.explore_outlined),
-                          label: const Text('Explore Clubs'),
+                          label: Text(t.exploreClubs),
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 32,
@@ -107,38 +111,41 @@ class MyClubsScreen extends ConsumerWidget {
             child: const _MyClubCardSkeleton(),
           ),
         ),
-        error: (error, stack) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.error_outline,
-                  size: 64,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Error loading clubs',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  error.toString(),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => ref.invalidate(myClubsProvider),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                ),
-              ],
+        error: (error, stack) {
+          final isNetwork = error.toString().contains('SocketException') ||
+              error.toString().contains('Connection') ||
+              error.toString().contains('network');
+          final message = isNetwork ? t.checkConnection : error.toString().replaceAll('Exception: ', '');
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isNetwork ? Icons.wifi_off_rounded : Icons.error_outline,
+                    size: 64,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    message,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => ref.invalidate(myClubsProvider),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(t.retry),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

@@ -5,8 +5,8 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
-import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
+import 'package:ketabna/core/widgets/offline_banner.dart';
 import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
 import 'package:ketabna/features/auth/presentation/screens/home_screen.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -71,53 +71,8 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     widget.navigationShell.goBranch(branchIndex, initialLocation: true);
   }
 
-  void _onSearchTap() {
-    final t = AppStrings.get(ref.read(localeProvider));
-    final controller = TextEditingController();
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.searchBooksHint),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            hintText: t.globalSearchHint,
-            border: const OutlineInputBorder(),
-          ),
-          autofocus: true,
-          onSubmitted: (value) {
-            ref.read(swapFeedFiltersProvider.notifier).setSearchQuery(value);
-            Navigator.pop(ctx);
-            context.go(AppRoutes.home);
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(t.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              ref.read(swapFeedFiltersProvider.notifier).setSearchQuery(controller.text);
-              Navigator.pop(ctx);
-              context.go(AppRoutes.home);
-            },
-            child: Text(t.ok),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _onFilterTap() {
     HomeScreen.showSwapFeedFilterSheet(context, ref);
-  }
-
-  void _onNotificationsTap() {
-    final t = AppStrings.get(ref.read(localeProvider));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(t.notificationsComingSoon)),
-    );
   }
 
   @override
@@ -137,11 +92,6 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
         appBar: AppBar(
           title: Text(title),
           actions: [
-            IconButton(
-              icon: const Icon(Icons.search),
-              onPressed: _onSearchTap,
-              tooltip: t.searchBooksHint,
-            ),
             if (_currentBranchIndex == 0)
               Consumer(
                 builder: (context, ref, _) {
@@ -161,18 +111,19 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
                   );
                 },
               ),
-            IconButton(
-              icon: const Icon(Icons.notifications_outlined),
-              onPressed: _onNotificationsTap,
-              tooltip: t.notifications,
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: LanguageSwitcher(forAppBar: false),
+          ],
+        ),
+        body: Stack(
+          children: [
+            widget.navigationShell,
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: OfflineBanner(),
             ),
           ],
         ),
-        body: widget.navigationShell,
         bottomNavigationBar: Container(
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
