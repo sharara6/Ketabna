@@ -1,20 +1,23 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
+import 'package:ketabna/core/constants/club_detail_assets.dart';
+import 'package:ketabna/core/constants/discussion_assets.dart';
+import 'package:ketabna/core/widgets/discussion_overflow_menu_button.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
-import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/domain/models/user_model.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/clubs/data/repositories/clubs_repository.dart';
-import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
-import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
 import 'package:ketabna/features/clubs/domain/models/book_club_model.dart';
 import 'package:ketabna/features/clubs/domain/models/discussion_model.dart';
 import 'package:ketabna/features/clubs/presentation/providers/clubs_provider.dart';
@@ -37,6 +40,118 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
   void dispose() {
     _discussionController.dispose();
     super.dispose();
+  }
+
+  /// Matches main shell section bars: status bar + 38px, white bar, 48px row, 12px below.
+  static const double _detailBarBelowStatusInset = 38;
+  static const double _detailBarRowHeight = 48;
+  static const double _detailBarBottomPad = 12;
+
+  PreferredSizeWidget _buildClubDetailAppBar(
+    BuildContext context,
+    AppStrings t,
+    IconData chevronBack, {
+    required bool showLeaveInMenu,
+    VoidCallback? onLeaveClub,
+  }) {
+    final theme = Theme.of(context);
+    final topPad = MediaQuery.paddingOf(context).top;
+    final titleStyle = theme.textTheme.titleLarge?.copyWith(
+      fontSize: 18,
+      fontWeight: FontWeight.w600,
+      color: theme.colorScheme.onSurface,
+      height: 1.2,
+    );
+    final barHeight = topPad +
+        _detailBarBelowStatusInset +
+        _detailBarRowHeight +
+        _detailBarBottomPad;
+
+    return PreferredSize(
+      preferredSize: Size.fromHeight(barHeight),
+      child: Material(
+        color: AppTheme.surfaceColor,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: topPad + _detailBarBelowStatusInset,
+            left: AppSpacing.screenHorizontal,
+            right: AppSpacing.screenHorizontal,
+            bottom: _detailBarBottomPad,
+          ),
+          child: SizedBox(
+            height: _detailBarRowHeight,
+            child: Row(
+              children: [
+                IconButton(
+                  icon: Icon(chevronBack),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: () => context.pop(),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    t.clubDetails,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: titleStyle,
+                  ),
+                ),
+                SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: showLeaveInMenu && onLeaveClub != null
+                      ? PopupMenuButton<String>(
+                          color: AppTheme.surfaceColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          offset: const Offset(0, 8),
+                          padding: EdgeInsets.zero,
+                          icon: Icon(
+                            Icons.more_horiz,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                          itemBuilder: (context) => [
+                            PopupMenuItem<String>(
+                              value: 'leave',
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.logout_rounded,
+                                    size: 20,
+                                    color: Color(0xFFF34747),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    t.leaveClub,
+                                    style: const TextStyle(
+                                      color: Color(0xFFF34747),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          onSelected: (value) {
+                            if (value == 'leave') onLeaveClub();
+                          },
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _handleJoinLeave(BookClub club) async {
@@ -90,44 +205,6 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
           ),
         );
       }
-    }
-  }
-
-  Future<void> _openChatWithMember(
-    BuildContext context,
-    WidgetRef ref,
-    String currentUserId,
-    UserModel currentUserData,
-    String otherUserId,
-  ) async {
-    final otherData = await ref.read(userDataByIdProvider(otherUserId).future);
-    if (otherData == null || !context.mounted) return;
-
-    final user = ref.read(currentUserProvider);
-    if (user == null || !context.mounted) return;
-
-    try {
-      final messagingRepo = ref.read(messagingRepositoryProvider);
-      final conversationId = await messagingRepo.startOrOpenConversation(
-        currentUserId: currentUserId,
-        currentUserName: currentUserData.displayName ?? user.phoneNumber ?? 'User',
-        currentUserPhoto: currentUserData.photoUrl,
-        currentUserIsPremium: currentUserData.isPremium,
-        otherUserId: otherUserId,
-        otherUserName: otherData.displayName ?? 'User',
-        otherUserPhoto: otherData.photoUrl,
-        otherUserIsPremium: otherData.isPremium,
-      );
-      if (!context.mounted) return;
-      context.push(AppRoutes.chat(conversationId));
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to open chat: ${e.toString().replaceAll('Exception: ', '')}'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
     }
   }
 
@@ -204,10 +281,23 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     final discussionsAsync = ref.watch(clubDiscussionsProvider(widget.clubId));
     final currentUser = ref.watch(currentUserProvider);
 
+    final chevronBack = Directionality.of(context) == TextDirection.rtl
+        ? Icons.chevron_right
+        : Icons.chevron_left;
+    final clubForMenu = clubAsync.valueOrNull;
+    final showLeaveInMenu = currentUser != null &&
+        clubForMenu != null &&
+        clubForMenu.memberIds.contains(currentUser.uid);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Club Details'),
-        actions: const [LanguageSwitcher()],
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: _buildClubDetailAppBar(
+        context,
+        t,
+        chevronBack,
+        showLeaveInMenu: showLeaveInMenu,
+        onLeaveClub:
+            showLeaveInMenu ? () => _handleJoinLeave(clubForMenu) : null,
       ),
       body: clubAsync.when(
         data: (BookClub? club) {
@@ -244,77 +334,49 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Club Header
-                        _ClubHeader(club: club, t: t),
-                        
-                        // Join/Leave Button
-                        Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: ElevatedButton.icon(
-                            onPressed: () => _handleJoinLeave(club),
-                            icon: Icon(isMember ? Icons.exit_to_app : Icons.group_add),
-                            label: Text(
-                              isMember ? 'Leave Club' : 'Join Club',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              backgroundColor: isMember
-                                  ? Theme.of(context).colorScheme.errorContainer
-                                  : Theme.of(context).colorScheme.primaryContainer,
-                              foregroundColor: isMember
-                                  ? Theme.of(context).colorScheme.onErrorContainer
-                                  : Theme.of(context).colorScheme.onPrimaryContainer,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              elevation: 2,
-                            ),
+                        ColoredBox(
+                          color: AppTheme.surfaceColor,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _ClubHeader(club: club, t: t),
+                              if (!isMember)
+                                Padding(
+                                  padding: AppSpacing.screenPage,
+                                  child: ElevatedButton.icon(
+                                    onPressed: () => _handleJoinLeave(club),
+                                    icon: const Icon(Icons.group_add),
+                                    label: Text(
+                                      t.joinClub,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      padding:
+                                          const EdgeInsets.symmetric(vertical: 16),
+                                      backgroundColor: Theme.of(context)
+                                          .colorScheme
+                                          .primaryContainer,
+                                      foregroundColor: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimaryContainer,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      elevation: 2,
+                                    ),
+                                  ),
+                                ),
+                              const Divider(height: 1),
+                            ],
                           ),
                         ),
 
-                        // Members (only for members; Message opens chat - same club allowed)
-                        if (isMember && club.memberIds.isNotEmpty) ...[
-                          const Divider(height: 1),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                            child: Text(
-                              t.members,
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Column(
-                              children: [
-                                for (final memberId in club.memberIds)
-                                  if (memberId != currentUser?.uid)
-                                    _ClubMemberTile(
-                                      memberId: memberId,
-                                      onMessage: () => _openChatWithMember(
-                                        context,
-                                        ref,
-                                        currentUser!.uid,
-                                        userData!,
-                                        memberId,
-                                      ),
-                                    ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-
-                        const Divider(height: 1),
-
                         // Discussions Section Header
                         Padding(
-                          padding: const EdgeInsets.all(16.0),
+                          padding: AppSpacing.screenPage,
                           child: Text(
                             'Discussions',
                             style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -365,9 +427,12 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                           return ListView.separated(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.screenHorizontal,
+                            ),
                             itemCount: discussions.length,
-                            separatorBuilder: (context, index) => const SizedBox(height: 12),
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(height: 16),
                             itemBuilder: (context, index) {
                               final discussion = discussions[index];
                               return _DiscussionCard(
@@ -388,7 +453,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                                     ref.invalidate(clubDiscussionsProvider(widget.clubId));
                                     if (mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Discussion deleted')),
+                                        SnackBar(content: Text(t.discussionDeleted)),
                                       );
                                     }
                                   } catch (e) {
@@ -406,15 +471,20 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                             },
                           );
                         },
-                        loading: () => ListView.builder(
+                        loading: () => ListView.separated(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.screenHorizontal,
+                          ),
                           itemCount: 3,
-                          itemBuilder: (context, index) => const _DiscussionCardSkeleton(),
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(height: 16),
+                          itemBuilder: (context, index) =>
+                              const _DiscussionCardSkeleton(),
                         ),
                         error: (err, _) => Padding(
-                          padding: const EdgeInsets.all(16.0),
+                          padding: AppSpacing.screenPage,
                           child: Text(
                             'Error loading discussions: $err',
                             style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -451,7 +521,6 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                           PremiumAvatar(
                             radius: 18,
                             photoUrl: userData?.photoUrl,
-                            isPremium: userData?.isPremium ?? false,
                           ),
                           const SizedBox(width: 12),
                           // Input field
@@ -477,7 +546,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                                     .colorScheme
                                     .surfaceContainerHighest,
                                 contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
+                                  horizontal: AppSpacing.screenHorizontal,
                                   vertical: 10,
                                 ),
                                 isDense: true,
@@ -506,14 +575,19 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                                       ),
                                     ),
                                   )
-                                : Icon(
-                                    Icons.send_rounded,
-                                    color: _discussionController.text.trim().isEmpty
-                                        ? Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant
-                                            .withValues(alpha: 0.3)
-                                        : Theme.of(context).colorScheme.primary,
+                                : SvgPicture.asset(
+                                    DiscussionAssets.comment,
+                                    width: 22,
+                                    height: 22,
+                                    colorFilter: ColorFilter.mode(
+                                      _discussionController.text.trim().isEmpty
+                                          ? Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant
+                                              .withValues(alpha: 0.3)
+                                          : Theme.of(context).colorScheme.primary,
+                                      BlendMode.srcIn,
+                                    ),
                                   ),
                             style: IconButton.styleFrom(
                               backgroundColor: _discussionController.text.trim().isEmpty
@@ -554,25 +628,246 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
   }
 }
 
-class _ClubHeader extends StatelessWidget {
+void _showClubMembersDialog(
+  BuildContext context,
+  BookClub club,
+  AppStrings t,
+) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      final maxH = MediaQuery.sizeOf(context).height * 0.6;
+      final w = MediaQuery.sizeOf(context).width;
+      return Dialog(
+        backgroundColor: AppTheme.surfaceColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: SizedBox(
+          width: w > 420 ? 400 : w - 48,
+          height: maxH,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 4, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        t.members,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(dialogContext),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView.separated(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                  itemCount: club.memberIds.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 4),
+                  itemBuilder: (ctx, index) {
+                    final memberId = club.memberIds[index];
+                    return _ClubMemberDialogRow(memberId: memberId);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _ClubMemberDialogRow extends ConsumerWidget {
+  const _ClubMemberDialogRow({required this.memberId});
+
+  final String memberId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(userDataByIdProvider(memberId)).valueOrNull;
+    final name = _displayNameForMember(user);
+    final photoUrl = user?.photoUrl;
+    final isPremium = user?.isPremium ?? false;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          PremiumAvatar(
+            radius: 26,
+            photoUrl: photoUrl,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (isPremium) ...[
+                  const SizedBox(width: 6),
+                  const PremiumBadgeInline(size: 18),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _displayNameForMember(UserModel? user) {
+    if (user == null) return '…';
+    final d = user.displayName?.trim();
+    if (d != null && d.isNotEmpty) return d;
+    final p = user.phoneNumber?.trim();
+    if (p != null && p.isNotEmpty) return p;
+    final e = user.email.trim();
+    if (e.isNotEmpty) return e;
+    return 'User';
+  }
+}
+
+class _MemberStackSlot extends ConsumerWidget {
+  const _MemberStackSlot({
+    required this.memberId,
+    required this.radius,
+  });
+
+  final String memberId;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(userDataByIdProvider(memberId)).valueOrNull;
+    final url = user?.photoUrl;
+
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: AppTheme.surfaceColor, width: 2),
+      ),
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        backgroundImage: url != null && url.isNotEmpty
+            ? CachedNetworkImageProvider(url)
+            : null,
+        child: url == null || url.isEmpty
+            ? Icon(
+                Icons.person_rounded,
+                size: radius,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+class _ClubMembersPreview extends ConsumerWidget {
+  const _ClubMembersPreview({required this.club, required this.t});
+
+  final BookClub club;
+  final AppStrings t;
+
+  /// 24×24 logical px faces (radius 12), with slight horizontal overlap.
+  static const double _avatarRadius = 12;
+  /// [_MemberStackSlot] uses this border; total slot height = 2×radius + 2×border.
+  static const double _avatarBorderWidth = 2;
+  static const double _step = 15;
+
+  static const double _stackHeight =
+      2 * _avatarRadius + 2 * _avatarBorderWidth;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (club.memberIds.isEmpty) return const SizedBox.shrink();
+
+    final previewIds = club.memberIds.take(4).toList();
+    final n = previewIds.length;
+    final stackWidth = 2 * _avatarRadius + (n - 1) * _step;
+    final metaColor = Theme.of(context).colorScheme.onSurfaceVariant;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _showClubMembersDialog(context, club, t),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: stackWidth.toDouble(),
+                height: _stackHeight,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (var i = 0; i < n; i++)
+                      Positioned(
+                        left: i * _step,
+                        top: 0,
+                        child: _MemberStackSlot(
+                          memberId: previewIds[i],
+                          radius: _avatarRadius,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              SizedBox(
+                height: _stackHeight,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    t.membersCount(club.memberCount),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      height: 1,
+                      color: metaColor,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClubHeader extends ConsumerWidget {
   const _ClubHeader({required this.club, required this.t});
 
   final BookClub club;
   final AppStrings t;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Theme.of(context).colorScheme.primaryContainer,
-            Theme.of(context).colorScheme.secondaryContainer,
-          ],
-        ),
-      ),
+      color: AppTheme.surfaceColor,
       child: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(
@@ -582,36 +877,24 @@ class _ClubHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Club cover
-                Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.2),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: club.coverImageURL != null && club.coverImageURL!.isNotEmpty
-                        ? CachedNetworkImage(
-                            imageUrl: club.coverImageURL!,
-                            width: 100,
-                            height: 140,
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => SkeletonLoader(
-                              child: Container(
-                                width: 100,
-                                height: 140,
-                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                              ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: club.coverImageURL != null && club.coverImageURL!.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: club.coverImageURL!,
+                          width: 100,
+                          height: 140,
+                          fit: BoxFit.cover,
+                          placeholder: (_, __) => SkeletonLoader(
+                            child: Container(
+                              width: 100,
+                              height: 140,
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             ),
-                            errorWidget: (_, __, ___) => _coverPlaceholder(context),
-                          )
-                        : _coverPlaceholder(context),
-                  ),
+                          ),
+                          errorWidget: (_, __, ___) => _coverPlaceholder(context),
+                        )
+                      : _coverPlaceholder(context),
                 ),
                 const SizedBox(width: 16),
                 // Club info
@@ -623,65 +906,60 @@ class _ClubHeader extends StatelessWidget {
                         club.name,
                         style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: Theme.of(context).colorScheme.onPrimaryContainer,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                       ),
+                      if (club.description.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          club.description,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            color: Color(0xFF8B8B8B),
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                      if (club.genre != null || club.language.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 16,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (club.genre != null)
+                              _SvgMetaChip(
+                                assetPath: ClubDetailAssets.category,
+                                label: t.genreOptionLabel(club.genre!),
+                              ),
+                            _SvgMetaChip(
+                              assetPath: ClubDetailAssets.language,
+                              label: t.clubLanguageOptionLabel(club.language),
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.people,
-                            size: 16,
-                            color: Theme.of(context).colorScheme.onPrimaryContainer.withValues(alpha: 0.7),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${club.memberCount} members',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onPrimaryContainer.withValues(alpha: 0.7),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
+                      _ClubMembersPreview(club: club, t: t),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              club.description,
-              style: TextStyle(
-                fontSize: 16,
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (club.genre != null)
-                  _Badge(
-                    icon: Icons.category_outlined,
-                    label: t.genreOptionLabel(club.genre!),
-                    context: context,
-                  ),
-                if (club.bookTitle != null)
+            if (club.bookTitle != null) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
                   _Badge(
                     icon: Icons.menu_book_outlined,
                     label: club.bookTitle!,
                     context: context,
                   ),
-                _Badge(
-                  icon: Icons.language_outlined,
-                  label: club.language,
-                  context: context,
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -702,38 +980,40 @@ class _ClubHeader extends StatelessWidget {
   }
 }
 
-class _ClubMemberTile extends ConsumerWidget {
-  const _ClubMemberTile({
-    required this.memberId,
-    required this.onMessage,
+class _SvgMetaChip extends StatelessWidget {
+  const _SvgMetaChip({
+    required this.assetPath,
+    required this.label,
   });
 
-  final String memberId;
-  final VoidCallback onMessage;
+  final String assetPath;
+  final String label;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final memberData = ref.watch(userDataByIdProvider(memberId)).valueOrNull;
-    final name = memberData?.displayName ?? 'User';
-    final photoUrl = memberData?.photoUrl;
-    final isPremium = memberData?.isPremium ?? false;
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const accent = AppTheme.clubsCreateActionColor;
 
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
-      leading: PremiumAvatar(
-        radius: 22,
-        photoUrl: photoUrl,
-        isPremium: isPremium,
-      ),
-      title: Text(
-        name,
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      trailing: IconButton(
-        icon: const Icon(Icons.message_outlined),
-        tooltip: AppStrings.get(ref.watch(localeProvider)).openChat,
-        onPressed: onMessage,
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SvgPicture.asset(
+          assetPath,
+          width: 14,
+          height: 14,
+          colorFilter: const ColorFilter.mode(accent, BlendMode.srcIn),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontSize: 10,
+            fontWeight: FontWeight.w500,
+            height: 1.2,
+            color: accent,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -791,20 +1071,23 @@ class _DiscussionCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final locale = ref.watch(localeProvider);
+    final t = AppStrings.get(locale);
     final authorData = ref.watch(userDataByIdProvider(discussion.authorId)).valueOrNull;
     final photoUrl = (discussion.authorPhotoURL != null && discussion.authorPhotoURL!.isNotEmpty)
         ? discussion.authorPhotoURL
         : (authorData?.photoUrl != null && authorData!.photoUrl!.isNotEmpty ? authorData.photoUrl : null);
     final isPremium = discussion.authorIsPremium || (authorData?.isPremium ?? false);
+    final metaColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Card(
-      elevation: 1,
+      elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: AppSpacing.screenPage,
           child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -813,56 +1096,68 @@ class _DiscussionCard extends ConsumerWidget {
                 PremiumAvatar(
                   radius: 20,
                   photoUrl: photoUrl,
-                  isPremium: isPremium,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        discussion.authorName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              discussion.authorName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (isPremium) ...[
+                            const SizedBox(width: 4),
+                            const PremiumBadgeInline(size: 16),
+                          ],
+                        ],
                       ),
                       Text(
                         timeago.format(discussion.createdAt),
                         style: TextStyle(
                           fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          color: metaColor,
                         ),
                       ),
                     ],
                   ),
                 ),
                 if (isAuthor)
-                  IconButton(
-                    onPressed: () {
-                      showDialog<void>(
+                  DiscussionOverflowMenuButton(
+                    t: t,
+                    onDeleteChosen: () async {
+                      final confirmed = await showDialog<bool>(
                         context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text('Delete Discussion'),
-                          content: const Text('Are you sure you want to delete this discussion?'),
+                        builder: (ctx) => AlertDialog(
+                          title: Text(t.deleteDiscussionTitle),
+                          content: Text(t.deleteDiscussionConfirm),
                           actions: [
                             TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('Cancel'),
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: Text(t.cancel),
                             ),
                             TextButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                onDelete();
-                              },
-                              child: const Text('Delete'),
+                              onPressed: () => Navigator.pop(ctx, true),
+                              style: TextButton.styleFrom(
+                                foregroundColor: DiscussionUi.deleteColor,
+                              ),
+                              child: Text(t.delete),
                             ),
                           ],
                         ),
                       );
+                      if (confirmed == true && context.mounted) {
+                        onDelete();
+                      }
                     },
-                    icon: const Icon(Icons.delete_outline, size: 20),
-                    color: Theme.of(context).colorScheme.error,
                   ),
               ],
             ),
@@ -874,17 +1169,21 @@ class _DiscussionCard extends ConsumerWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(
-                  Icons.comment_outlined,
-                  size: 16,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                SvgPicture.asset(
+                  DiscussionAssets.reply,
+                  width: 16,
+                  height: 16,
+                  colorFilter: const ColorFilter.mode(
+                    DiscussionUi.replyRowColor,
+                    BlendMode.srcIn,
+                  ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 6),
                 Text(
-                  '${discussion.repliesCount} replies',
-                  style: TextStyle(
+                  t.discussionReplies(discussion.repliesCount),
+                  style: const TextStyle(
                     fontSize: 13,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: DiscussionUi.replyRowColor,
                   ),
                 ),
               ],
@@ -903,10 +1202,10 @@ class _DiscussionCardSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      elevation: 1,
+      elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: AppSpacing.screenPage,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

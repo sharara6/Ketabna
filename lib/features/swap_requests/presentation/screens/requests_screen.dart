@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
@@ -40,31 +42,20 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen>
     final t = AppStrings.get(locale);
 
     return Scaffold(
+      backgroundColor: AppTheme.homeScreenBackground,
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           SliverToBoxAdapter(
-            child: Consumer(
-              builder: (context, ref, _) {
-                final receivedAsync = ref.watch(receivedRequestsProvider);
-                final sentAsync = ref.watch(sentRequestsProvider);
-                final receivedCount = receivedAsync.valueOrNull?.length ?? 0;
-                final sentCount = sentAsync.valueOrNull?.length ?? 0;
-                final historyCount = () {
-                  final rec = receivedAsync.valueOrNull ?? [];
-                  final sent = sentAsync.valueOrNull ?? [];
-                  final fromRec = rec.where((r) => r.status != SwapRequestStatus.pending).length;
-                  final fromSent = sent.where((r) => r.status != SwapRequestStatus.pending).length;
-                  return fromRec + fromSent;
-                }();
-                return TabBar(
-                  controller: _tabController,
-                  tabs: [
-                    Tab(text: '${t.received} ($receivedCount)'),
-                    Tab(text: '${t.sent} ($sentCount)'),
-                    Tab(text: historyCount > 0 ? '${t.history} ($historyCount)' : t.history),
-                  ],
-                );
-              },
+            child: ColoredBox(
+              color: AppTheme.surfaceColor,
+              child: TabBar(
+                controller: _tabController,
+                tabs: [
+                  Tab(text: t.received),
+                  Tab(text: t.sent),
+                  Tab(text: t.history),
+                ],
+              ),
             ),
           ),
         ],
@@ -113,30 +104,16 @@ class _ReceivedTab extends ConsumerWidget {
             ),
           );
         }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Text(
-                t.requestsYouReceived,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-            ),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                itemCount: list.length,
-                itemBuilder: (context, index) => _ReceivedRequestCard(
-                  request: list[index],
-                  t: t,
-                ),
-              ),
-            ),
-          ],
+        return ListView.builder(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.screenHorizontal,
+            vertical: 8,
+          ),
+          itemCount: list.length,
+          itemBuilder: (context, index) => _ReceivedRequestCard(
+            request: list[index],
+            t: t,
+          ),
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -177,30 +154,16 @@ class _SentTab extends ConsumerWidget {
             ),
           );
         }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Text(
-                t.requestsYouSent,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-            ),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                itemCount: list.length,
-                itemBuilder: (context, index) => _SentRequestCard(
-                  request: list[index],
-                  t: t,
-                ),
-              ),
-            ),
-          ],
+        return ListView.builder(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.screenHorizontal,
+            vertical: 8,
+          ),
+          itemCount: list.length,
+          itemBuilder: (context, index) => _SentRequestCard(
+            request: list[index],
+            t: t,
+          ),
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -249,30 +212,16 @@ class _HistoryTab extends ConsumerWidget {
                 ),
               );
             }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Text(
-                    t.requestsHistory,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                ),
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    itemCount: history.length,
-                    itemBuilder: (context, index) => _HistoryRequestCard(
-                      request: history[index],
-                      t: t,
-                    ),
-                  ),
-                ),
-              ],
+            return ListView.builder(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screenHorizontal,
+                vertical: 8,
+              ),
+              itemCount: history.length,
+              itemBuilder: (context, index) => _HistoryRequestCard(
+                request: history[index],
+                t: t,
+              ),
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -443,7 +392,7 @@ class _ReceivedRequestCardState extends ConsumerState<_ReceivedRequestCard> {
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: AppSpacing.screenPage,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -651,7 +600,7 @@ class _SentRequestCard extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: AppSpacing.screenPage,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -771,7 +720,7 @@ class _HistoryRequestCard extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: AppSpacing.screenPage,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

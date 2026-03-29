@@ -4,16 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
-import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
-import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
-import 'package:ketabna/features/books/data/repositories/books_repository.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
-import 'package:ketabna/features/swap_requests/data/repositories/swap_requests_repository.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 
@@ -28,11 +25,28 @@ class BookDetailScreen extends ConsumerWidget {
     final t = AppStrings.get(locale);
     final bookAsync = ref.watch(bookDetailProvider(bookId));
     final currentUser = ref.watch(currentUserProvider);
+    final chevronBack = Directionality.of(context) == TextDirection.rtl
+        ? Icons.chevron_right
+        : Icons.chevron_left;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(t.bookTitle),
-        actions: const [LanguageSwitcher()],
+        centerTitle: true,
+        leading: IconButton(
+          icon: Icon(chevronBack),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () => context.pop(),
+        ),
+        title: bookAsync.maybeWhen(
+          data: (BookModel? book) => book == null
+              ? const SizedBox.shrink()
+              : Text(
+                  book.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+          orElse: () => const SizedBox.shrink(),
+        ),
       ),
       body: bookAsync.when(
         data: (BookModel? book) {
@@ -126,8 +140,7 @@ class BookDetailScreen extends ConsumerWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24.0),
                     child: Card(
-                      elevation: 4,
-                      shadowColor: Colors.black.withValues(alpha: 0.1),
+                      elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),
@@ -258,55 +271,49 @@ class BookDetailScreen extends ConsumerWidget {
             ),
           );
         },
-        loading: () => Scaffold(
-          appBar: AppBar(
-            title: const Text(''),
-            actions: const [LanguageSwitcher()],
-          ),
-          body: SingleChildScrollView(
-            child: Column(
-              children: [
-                SkeletonLoader(
-                  child: Container(
-                    height: 300,
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  ),
+        loading: () => SingleChildScrollView(
+          child: Column(
+            children: [
+              SkeletonLoader(
+                child: Container(
+                  height: 300,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SkeletonLoader(
-                        child: Container(
-                          height: 32,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonLoader(
+                      child: Container(
+                        height: 32,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      SkeletonLoader(
-                        child: Container(
-                          height: 20,
-                          width: 150,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+                    ),
+                    const SizedBox(height: 12),
+                    SkeletonLoader(
+                      child: Container(
+                        height: 20,
+                        width: 150,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         error: (err, _) => Center(
@@ -356,10 +363,10 @@ class _InfoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.secondaryContainer.withValues(alpha: 0.5),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: Theme.of(context).colorScheme.secondaryContainer,
+          color: Theme.of(context).colorScheme.outlineVariant,
           width: 1,
         ),
       ),
@@ -369,13 +376,13 @@ class _InfoChip extends StatelessWidget {
           Icon(
             icon,
             size: 16,
-            color: Theme.of(context).colorScheme.onSecondaryContainer,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: 6),
           Text(
             label,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSecondaryContainer,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),
           ),
@@ -621,7 +628,7 @@ class _RequestSwapSheetState extends ConsumerState<_RequestSwapSheet> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
+                          horizontal: AppSpacing.screenHorizontal,
                           vertical: 12,
                         ),
                       ),
@@ -653,7 +660,7 @@ class _RequestSwapSheetState extends ConsumerState<_RequestSwapSheet> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
+                          horizontal: AppSpacing.screenHorizontal,
                           vertical: 12,
                         ),
                       ),
@@ -719,7 +726,7 @@ class _OwnerTileState extends ConsumerState<_OwnerTile> {
     ].join(', ');
 
     return Card(
-      elevation: 1,
+      elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -728,7 +735,6 @@ class _OwnerTileState extends ConsumerState<_OwnerTile> {
             PremiumAvatar(
               radius: 30,
               photoUrl: ownerPhotoUrl,
-              isPremium: ownerIsPremium,
               backgroundColor: Theme.of(context).colorScheme.primaryContainer,
             ),
             const SizedBox(width: 16),
@@ -749,11 +755,7 @@ class _OwnerTileState extends ConsumerState<_OwnerTile> {
                       ),
                       if (ownerIsPremium) ...[
                         const SizedBox(width: 6),
-                        Icon(
-                          Icons.workspace_premium,
-                          size: 18,
-                          color: Theme.of(context).colorScheme.tertiary,
-                        ),
+                        const PremiumBadgeInline(size: 18),
                       ],
                     ],
                   ),

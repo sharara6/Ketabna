@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -230,15 +231,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 PremiumAvatar(
                   radius: 18,
                   photoUrl: photoUrl,
-                  isPremium: isPremium,
                   backgroundColor: Theme.of(context).colorScheme.primaryContainer,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    otherUserName,
-                    style: const TextStyle(fontSize: 18),
-                    overflow: TextOverflow.ellipsis,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          otherUserName,
+                          style: const TextStyle(fontSize: 18),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (isPremium) ...[
+                        const SizedBox(width: 4),
+                        const PremiumBadgeInline(size: 18),
+                      ],
+                    ],
                   ),
                 ),
               ],
@@ -326,7 +336,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
                     return ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal, vertical: 16),
                       itemCount: messages.length,
                       itemBuilder: (context, index) {
                         final message = messages[index];
@@ -404,7 +414,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   !conversation.accepted)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal, vertical: 10),
                   color: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.5),
                   child: FilledButton.icon(
                     onPressed: _isAccepting ? null : _acceptSwapRequest,
@@ -438,7 +448,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         return Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 10),
+                              horizontal: AppSpacing.screenHorizontal, vertical: 10),
                           color: Theme.of(context)
                               .colorScheme
                               .secondaryContainer
@@ -476,7 +486,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       return Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
+                            horizontal: AppSpacing.screenHorizontal, vertical: 10),
                         color: Theme.of(context)
                             .colorScheme
                             .primaryContainer
@@ -701,7 +711,7 @@ class _MessageBubble extends StatelessWidget {
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.75,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal, vertical: 10),
         decoration: BoxDecoration(
           color: isMe
               ? Theme.of(context).colorScheme.primaryContainer
@@ -816,7 +826,7 @@ class _ChatLoadingSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal, vertical: 16),
       child: Column(
         children: [
           // Date divider skeleton
@@ -872,7 +882,7 @@ class _MessageBubbleSkeleton extends StatelessWidget {
       child: SkeletonLoader(
         child: Container(
           width: MediaQuery.of(context).size.width * widthFraction,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal, vertical: 14),
           decoration: BoxDecoration(
             color: isMe
                 ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5)

@@ -1,10 +1,15 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
+import 'package:ketabna/core/constants/nav_bar_assets.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/offline_banner.dart';
 import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
@@ -13,7 +18,7 @@ import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart'
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 
-/// Bottom nav has 6 slots: [Home] [Clubs] [FAB] [Messages] [Requests] [Profile].
+/// Bottom nav: [Home] [Clubs] [FAB] [Requests] [Profile]. Messages opens from home app bar.
 /// Branch indices: 0=Home, 1=Clubs, 2=Messages, 3=Requests, 4=Profile. FAB at nav index 2.
 class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({
@@ -49,9 +54,17 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     return 0;
   }
 
-  /// Nav bar selected index: 0, 1, 2=FAB, 3, 4. So branch 0->0, 1->1, 2->3, 3->4.
-  int get _selectedNavIndex =>
-      _currentBranchIndex < 2 ? _currentBranchIndex : _currentBranchIndex + 1;
+  /// Slots: 0 Home, 1 Clubs, 2 FAB, 3 Requests, 4 Profile. (Messages is not in the bar.)
+  bool _isBottomNavSlotSelected(int slotIndex) {
+    final b = _currentBranchIndex;
+    return switch (slotIndex) {
+      0 => b == 0,
+      1 => b == 1,
+      3 => b == 3,
+      4 => b == 4,
+      _ => false,
+    };
+  }
 
   void _onTap(int navIndex) {
     if (navIndex == 2) {
@@ -67,12 +80,193 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
       context.push(AppRoutes.addBook);
       return;
     }
-    final branchIndex = navIndex < 2 ? navIndex : navIndex - 1;
-    widget.navigationShell.goBranch(branchIndex, initialLocation: true);
+    widget.navigationShell.goBranch(navIndex, initialLocation: true);
+  }
+
+  void _onMessagesFromAppBar() {
+    widget.navigationShell.goBranch(2, initialLocation: true);
   }
 
   void _onFilterTap() {
     HomeScreen.showSwapFeedFilterSheet(context, ref);
+  }
+
+  static const double _homeLogoTopInset = 38;
+  static const double _homeAppBarAfterLogo = 12;
+
+  PreferredSizeWidget _buildHomeAppBar(
+    BuildContext context,
+    AppStrings t,
+    ThemeData theme,
+  ) {
+    final topPad = MediaQuery.paddingOf(context).top;
+    final logoStyle = theme.textTheme.headlineSmall?.copyWith(
+      color: theme.colorScheme.primary,
+      fontWeight: FontWeight.w700,
+      fontSize: 24,
+      letterSpacing: -0.6,
+      height: 1.15,
+    );
+    const rowHeight = 48.0;
+    final barHeight =
+        topPad + _homeLogoTopInset + rowHeight + _homeAppBarAfterLogo;
+
+    return PreferredSize(
+      preferredSize: Size.fromHeight(barHeight),
+      child: Material(
+        color: theme.colorScheme.surface,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: topPad + _homeLogoTopInset,
+            left: AppSpacing.screenHorizontal,
+            right: AppSpacing.screenHorizontal,
+            bottom: _homeAppBarAfterLogo,
+          ),
+          child: SizedBox(
+            height: rowHeight,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    t.appTitle,
+                    textAlign: TextAlign.start,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: logoStyle,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.chat_bubble_outline),
+                  onPressed: _onMessagesFromAppBar,
+                  tooltip: t.messages,
+                ),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final filters = ref.watch(swapFeedFiltersProvider);
+                    final hasFilter = filters.city != null ||
+                        filters.genre != null ||
+                        filters.language != null ||
+                        filters.condition != null;
+                    return IconButton(
+                      icon: Badge(
+                        isLabelVisible: hasFilter,
+                        smallSize: 8,
+                        child: const Icon(Icons.filter_list),
+                      ),
+                      onPressed: _onFilterTap,
+                      tooltip: t.filter,
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Clubs, Requests, Profile: 38px below status bar (same as home), 26px bold title, start-aligned.
+  PreferredSizeWidget _buildSectionTitleAppBar(
+    BuildContext context,
+    ThemeData theme,
+    String title, {
+    Widget? trailing,
+  }) {
+    final topPad = MediaQuery.paddingOf(context).top;
+    final titleStyle = theme.textTheme.titleLarge?.copyWith(
+      fontSize: 26,
+      fontWeight: FontWeight.w800,
+      color: theme.colorScheme.onSurface,
+      height: 1.2,
+    );
+    const rowHeight = 48.0;
+    final barHeight =
+        topPad + _homeLogoTopInset + rowHeight + _homeAppBarAfterLogo;
+
+    return PreferredSize(
+      preferredSize: Size.fromHeight(barHeight),
+      child: Material(
+        color: theme.colorScheme.surface,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: topPad + _homeLogoTopInset,
+            left: AppSpacing.screenHorizontal,
+            right: AppSpacing.screenHorizontal,
+            bottom: _homeAppBarAfterLogo,
+          ),
+          child: SizedBox(
+            height: rowHeight,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.start,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: titleStyle,
+                  ),
+                ),
+                if (trailing != null) trailing,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _onCreateClubFromAppBar(BuildContext context) {
+    final userData = ref.read(currentUserDataProvider).valueOrNull;
+    if (userData == null) return;
+    if (!userData.isPremium) {
+      showPremiumUpgradeModal(context, ref);
+      return;
+    }
+    context.push(AppRoutes.createClub);
+  }
+
+  Widget _buildClubsCreateTrailing(
+    BuildContext context,
+    ThemeData theme,
+    AppStrings t,
+  ) {
+    const color = AppTheme.clubsCreateActionColor;
+    return Tooltip(
+      message: t.createClubAppBar,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _onCreateClubFromAppBar(context),
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.add_rounded, size: 22, color: color),
+                const SizedBox(width: 4),
+                Text(
+                  t.createClubAppBar,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -82,40 +276,62 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     final theme = Theme.of(context);
 
     final titles = [t.appTitle, t.navTabClubs, t.messages, t.requests, t.navTabProfile];
-    final title = _currentBranchIndex < titles.length
+    final subtitle = _currentBranchIndex < titles.length
         ? titles[_currentBranchIndex]
         : t.appTitle;
+
+    // Use [uri.path] for chrome: on StatefulShellRoute, [matchedLocation] can stay the
+    // branch root (e.g. /clubs) while a child route (e.g. /club/:id) is visible.
+    final locationPath = widget.state.uri.path;
+
+    final PreferredSizeWidget? appBar;
+    switch (_currentBranchIndex) {
+      case 0:
+        // Only the swap feed uses the shell header; book detail has its own AppBar.
+        appBar = locationPath == AppRoutes.home
+            ? _buildHomeAppBar(context, t, theme)
+            : null;
+      case 1:
+        // Only the clubs list uses the shell title; detail/create/etc. use their own AppBar.
+        if (locationPath == AppRoutes.clubs) {
+          appBar = _buildSectionTitleAppBar(
+            context,
+            theme,
+            subtitle,
+            trailing: _buildClubsCreateTrailing(context, theme, t),
+          );
+        } else {
+          appBar = null;
+        }
+      case 3:
+        appBar = _buildSectionTitleAppBar(context, theme, subtitle);
+      case 4:
+        appBar = locationPath == AppRoutes.profile
+            ? _buildSectionTitleAppBar(
+                context,
+                theme,
+                subtitle,
+                trailing: IconButton(
+                  icon: const Icon(Icons.more_horiz),
+                  tooltip: t.profileMenuTitle,
+                  onPressed: () => context.push(AppRoutes.profileMenu),
+                ),
+              )
+            : null;
+      default:
+        appBar = AppBar(
+          title: Text(subtitle),
+        );
+    }
 
     return MainShellScope(
       inShell: true,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(title),
-          actions: [
-            if (_currentBranchIndex == 0)
-              Consumer(
-                builder: (context, ref, _) {
-                  final filters = ref.watch(swapFeedFiltersProvider);
-                  final hasFilter = filters.city != null ||
-                      filters.genre != null ||
-                      filters.language != null ||
-                      filters.condition != null;
-                  return IconButton(
-                    icon: Badge(
-                      isLabelVisible: hasFilter,
-                      smallSize: 8,
-                      child: const Icon(Icons.filter_list),
-                    ),
-                    onPressed: _onFilterTap,
-                    tooltip: t.filter,
-                  );
-                },
-              ),
-          ],
-        ),
+        appBar: appBar,
         body: Stack(
           children: [
-            widget.navigationShell,
+            // Ensure branch content gets full body constraints (otherwise Column + Expanded can collapse).
+            SizedBox.expand(child: widget.navigationShell),
             const Positioned(
               top: 0,
               left: 0,
@@ -125,69 +341,72 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
           ],
         ),
         bottomNavigationBar: Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 8,
-                offset: const Offset(0, -2),
-              ),
-            ],
-          ),
+          color: theme.colorScheme.surface,
           child: SafeArea(
-            child: SizedBox(
-              height: 72,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _NavItem(
-                    icon: Icons.home_outlined,
-                    selectedIcon: Icons.home_rounded,
-                    label: t.navTabHome,
-                    selected: _selectedNavIndex == 0,
-                    onTap: () => _onTap(0),
-                  ),
-                  _NavItem(
-                    icon: Icons.groups_outlined,
-                    selectedIcon: Icons.groups_rounded,
-                    label: t.navTabClubs,
-                    selected: _selectedNavIndex == 1,
-                    onTap: () => _onTap(1),
-                  ),
-                  _FABNavItem(
-                    icon: Icons.add,
-                    label: t.addBook,
-                    onTap: () => _onTap(2),
-                  ),
-                  _NavItem(
-                    icon: Icons.chat_bubble_outline,
-                    selectedIcon: Icons.chat_bubble_rounded,
-                    label: t.messages,
-                    selected: _selectedNavIndex == 3,
-                    onTap: () => _onTap(3),
-                  ),
-                  Consumer(
-                    builder: (context, ref, _) {
-                      final pendingCount = ref.watch(pendingReceivedCountProvider).valueOrNull ?? 0;
-                      return _NavItem(
-                        icon: Icons.swap_horiz,
-                        selectedIcon: Icons.swap_horiz,
-                        label: t.requests,
-                        selected: _selectedNavIndex == 4,
-                        onTap: () => _onTap(4),
-                        badgeCount: pendingCount,
-                      );
-                    },
-                  ),
-                  _NavItem(
-                    icon: Icons.person_outline,
-                    selectedIcon: Icons.person_rounded,
-                    label: t.navTabProfile,
-                    selected: _selectedNavIndex == 5,
-                    onTap: () => _onTap(5),
-                  ),
-                ],
+            child: Padding(
+              padding: const EdgeInsets.only(
+                top: _BottomNavLayout.barPaddingTop,
+                bottom: _BottomNavLayout.barPaddingBottom,
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _NavItem(
+                      iconBuilder: (color) =>
+                          _navBarSvg(NavBarAssets.home, color),
+                      label: t.navTabHome,
+                      selected: _isBottomNavSlotSelected(0),
+                      onTap: () => _onTap(0),
+                    ),
+                    _NavItem(
+                      iconBuilder: (color) =>
+                          _navBarSvg(NavBarAssets.bookClubs, color),
+                      label: t.navTabClubs,
+                      selected: _isBottomNavSlotSelected(1),
+                      onTap: () => _onTap(1),
+                    ),
+                    _FABNavItem(
+                      icon: Icons.add,
+                      tooltip: t.addBook,
+                      onTap: () => _onTap(2),
+                    ),
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final pendingCount =
+                            ref.watch(pendingReceivedCountProvider).valueOrNull ??
+                                0;
+                        return _NavItem(
+                          iconBuilder: (color) =>
+                              _navBarSvg(NavBarAssets.swap, color),
+                          label: t.requests,
+                          selected: _isBottomNavSlotSelected(3),
+                          onTap: () => _onTap(3),
+                          badgeCount: pendingCount,
+                        );
+                      },
+                    ),
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final userData =
+                            ref.watch(currentUserDataProvider).valueOrNull;
+                        final photoUrl = userData?.photoUrl;
+                        final selected = _isBottomNavSlotSelected(4);
+                        return _NavItem(
+                          iconBuilder: (color) => _ProfileNavAvatar(
+                            photoUrl: photoUrl,
+                            selected: selected,
+                            color: color,
+                          ),
+                          label: t.navTabProfile,
+                          selected: selected,
+                          onTap: () => _onTap(4),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -197,18 +416,28 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   }
 }
 
+/// Sizes and spacing for the shell bottom navigation (icons, labels, insets).
+abstract final class _BottomNavLayout {
+  static const double barPaddingTop = 8;
+  static const double barPaddingBottom = 8;
+  static const double iconSize = 24;
+  static const double iconSlotHeight = 28;
+  static const double iconLabelGap = 5;
+  static const double labelFontSize = 11;
+}
+
+typedef _NavIconBuilder = Widget Function(Color color);
+
 class _NavItem extends StatelessWidget {
   const _NavItem({
-    required this.icon,
-    required this.selectedIcon,
+    required this.iconBuilder,
     required this.label,
     required this.selected,
     required this.onTap,
     this.badgeCount = 0,
   });
 
-  final IconData icon;
-  final IconData selectedIcon;
+  final _NavIconBuilder iconBuilder;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -221,7 +450,10 @@ class _NavItem extends StatelessWidget {
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurfaceVariant;
 
-    final iconWidget = Icon(selected ? selectedIcon : icon, size: 26, color: color);
+    final iconWidget = SizedBox(
+      height: _BottomNavLayout.iconSlotHeight,
+      child: Center(child: iconBuilder(color)),
+    );
     final iconWithBadge = badgeCount > 0
         ? Badge(
             label: Text('$badgeCount'),
@@ -231,26 +463,98 @@ class _NavItem extends StatelessWidget {
         : iconWidget;
 
     return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              iconWithBadge,
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: color,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            iconWithBadge,
+            const SizedBox(height: _BottomNavLayout.iconLabelGap),
+            Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: _BottomNavLayout.labelFontSize,
+                height: 1.15,
+                color: color,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               ),
-            ],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Widget _navBarSvg(String assetPath, Color color) {
+  return SvgPicture.asset(
+    assetPath,
+    width: _BottomNavLayout.iconSize,
+    height: _BottomNavLayout.iconSize,
+    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+    fit: BoxFit.contain,
+  );
+}
+
+class _ProfileNavAvatar extends StatelessWidget {
+  const _ProfileNavAvatar({
+    required this.photoUrl,
+    required this.selected,
+    required this.color,
+  });
+
+  final String? photoUrl;
+  final bool selected;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasPhoto = photoUrl != null && photoUrl!.isNotEmpty;
+    final borderW = selected ? 2.0 : 1.0;
+    final borderColor = selected
+        ? color
+        : theme.colorScheme.outlineVariant.withValues(alpha: 0.5);
+
+    Widget fallback() => ColoredBox(
+          color: theme.colorScheme.surfaceContainerHighest,
+          child: Icon(
+            Icons.person_rounded,
+            size: _BottomNavLayout.iconSize * 0.65,
+            color: color,
           ),
+        );
+
+    return SizedBox(
+      width: _BottomNavLayout.iconSlotHeight,
+      height: _BottomNavLayout.iconSlotHeight,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: borderColor, width: borderW),
+        ),
+        child: ClipOval(
+          child: hasPhoto
+              ? CachedNetworkImage(
+                  imageUrl: photoUrl!,
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) => ColoredBox(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    child: const Center(
+                      child: SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  ),
+                  errorWidget: (_, __, ___) => fallback(),
+                )
+              : fallback(),
         ),
       ),
     );
@@ -260,12 +564,12 @@ class _NavItem extends StatelessWidget {
 class _FABNavItem extends StatelessWidget {
   const _FABNavItem({
     required this.icon,
-    required this.label,
+    required this.tooltip,
     required this.onTap,
   });
 
   final IconData icon;
-  final String label;
+  final String tooltip;
   final VoidCallback onTap;
 
   @override
@@ -273,34 +577,28 @@ class _FABNavItem extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Expanded(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Material(
+      child: Center(
+        child: Tooltip(
+          message: tooltip,
+          child: Material(
             color: theme.colorScheme.primary,
             borderRadius: BorderRadius.circular(16),
             elevation: 2,
             shadowColor: theme.colorScheme.primary.withValues(alpha: 0.4),
-            child: InkWell(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: onTap,
-              borderRadius: BorderRadius.circular(16),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Icon(icon, color: theme.colorScheme.onPrimary, size: 28),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Icon(
+                  icon,
+                  color: theme.colorScheme.onPrimary,
+                  size: _BottomNavLayout.iconSize + 4,
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+        ),
       ),
     );
   }

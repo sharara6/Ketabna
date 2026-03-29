@@ -49,6 +49,19 @@ class BookClub {
     };
   }
 
+  /// Reads a club from Firestore. [DocumentSnapshot.id] is always used as [id]
+  /// so list, detail, and navigation stay aligned even if the stored `id`
+  /// field is missing or out of date.
+  factory BookClub.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data();
+    if (data == null) {
+      throw ArgumentError.value(doc.id, 'doc', 'Club document has no data');
+    }
+    final map = Map<String, dynamic>.from(data as Map);
+    map['id'] = doc.id;
+    return BookClub.fromMap(map);
+  }
+
   factory BookClub.fromMap(Map<String, dynamic> map) {
     return BookClub(
       id: map['id'] as String,

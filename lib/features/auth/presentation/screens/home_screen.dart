@@ -8,6 +8,8 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
@@ -266,22 +268,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final t = AppStrings.get(locale);
     final booksAsync = ref.watch(swapFeedBooksProvider);
 
-    return Column(
+    return ColoredBox(
+      color: AppTheme.homeScreenBackground,
+      child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: TextField(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screenHorizontal,
+              16,
+              AppSpacing.screenHorizontal,
+              8,
+            ),
+            child: TextField(
                 controller: _searchController,
                 focusNode: _searchFocus,
                 decoration: InputDecoration(
@@ -327,7 +325,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   );
                 },
               ),
-            ),
           ),
           Expanded(
             child: RefreshIndicator(
@@ -373,7 +370,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     );
                   }
                   return GridView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: AppSpacing.screenPage,
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
                       childAspectRatio: 0.6,
@@ -430,14 +427,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (MainShellScope.isInShell(context)) return _buildBody(context);
+    if (MainShellScope.isInShell(context)) {
+      return SizedBox.expand(child: _buildBody(context));
+    }
     final t = AppStrings.get(ref.watch(localeProvider));
     return Scaffold(
+      backgroundColor: AppTheme.homeScreenBackground,
       appBar: AppBar(title: Text(t.appTitle)),
       body: _buildBody(context),
       floatingActionButton: FloatingActionButton.extended(
@@ -470,8 +471,7 @@ class _BookCard extends StatelessWidget {
     ].join(', ');
 
     return Card(
-      elevation: 2,
-      shadowColor: Colors.black.withValues(alpha: 0.1),
+      elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

@@ -1,11 +1,10 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
-import 'package:ketabna/core/widgets/language_switcher.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
@@ -36,19 +35,15 @@ class ProfileScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Header with gradient background
+                      // Header (no tinted gradient — neutral surface)
                       Container(
-                        padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Theme.of(context).colorScheme.primaryContainer,
-                              Theme.of(context).colorScheme.secondaryContainer,
-                            ],
-                          ),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.screenHorizontal,
+                          28,
+                          AppSpacing.screenHorizontal,
+                          32,
                         ),
+                        color: Theme.of(context).colorScheme.surface,
                         child: Column(
                           children: [
                             Container(
@@ -56,43 +51,40 @@ class ProfileScreen extends ConsumerWidget {
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.2),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 4),
+                                    color: Colors.black.withValues(alpha: 0.08),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 2),
                                   ),
                                 ],
                               ),
                               child: PremiumAvatar(
                                 radius: 64,
                                 photoUrl: userData.photoUrl,
-                                isPremium: userData.isPremium,
-                                backgroundColor: Theme.of(context).colorScheme.surface,
+                                backgroundColor:
+                                    Theme.of(context).colorScheme.surfaceContainerHighest,
                               ),
                             ),
                             const SizedBox(height: 16),
-                            Text(
-                              (userData.displayName?.trim().isNotEmpty == true
-                                      ? userData.displayName
-                                      : null) ??
-                                  authUser.phoneNumber ??
-                                  '—',
-                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: Theme.of(context).colorScheme.onPrimaryContainer,
-                                  ),
-                              textAlign: TextAlign.center,
-                            ),
-                            if (userData.isPremium) ...[
-                              const SizedBox(height: 8),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.workspace_premium,
-                                    size: 20,
-                                    color: Theme.of(context).colorScheme.tertiary,
-                                  ),
-                                  const SizedBox(width: 6),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                Text(
+                                  (userData.displayName?.trim().isNotEmpty == true
+                                          ? userData.displayName
+                                          : null) ??
+                                      authUser.phoneNumber ??
+                                      '—',
+                                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: Theme.of(context).colorScheme.onSurface,
+                                      ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                if (userData.isPremium) ...[
+                                  const PremiumBadgeInline(size: 22),
                                   Text(
                                     t.premiumBadge,
                                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -101,23 +93,23 @@ class ProfileScreen extends ConsumerWidget {
                                         ),
                                   ),
                                 ],
-                              ),
-                            ],
+                              ],
+                            ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 16),
                       // Premium section: Upgrade card or Manage subscription
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal),
                         child: userData.isPremium
                             ? Card(
-                                elevation: 1,
+                                elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Padding(
-                                  padding: const EdgeInsets.all(16),
+                                  padding: const EdgeInsets.all(AppSpacing.lg),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
@@ -165,7 +157,7 @@ class ProfileScreen extends ConsumerWidget {
                                 ),
                               )
                             : Card(
-                                elevation: 1,
+                                elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                 ),
@@ -173,7 +165,7 @@ class ProfileScreen extends ConsumerWidget {
                                   onTap: () => showPremiumUpgradeModal(context, ref),
                                   borderRadius: BorderRadius.circular(16),
                                   child: Padding(
-                                    padding: const EdgeInsets.all(16),
+                                    padding: AppSpacing.screenPage,
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
@@ -218,7 +210,7 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 16),
                       // Stats cards
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal),
                         child: Row(
                             children: [
                               Expanded(
@@ -243,9 +235,14 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                       // User info card
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.screenHorizontal,
+                          0,
+                          AppSpacing.screenHorizontal,
+                          24,
+                        ),
                         child: Card(
-                          elevation: 1,
+                          elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
@@ -291,41 +288,11 @@ class ProfileScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      // Action buttons
+                      // Action buttons (my books / clubs / edit / language → profile menu ⋯)
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal),
                         child: Column(
                           children: [
-                            FilledButton.tonalIcon(
-                              onPressed: () => context.push(AppRoutes.myBooks),
-                              icon: const Icon(Icons.library_books, size: 20),
-                              label: Text(t.myBooks),
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                  vertical: 16,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            FilledButton.tonalIcon(
-                              onPressed: () => context.push(AppRoutes.myClubs),
-                              icon: const Icon(Icons.groups, size: 20),
-                              label: Text(t.myClubs),
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                  vertical: 16,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
                             FilledButton.tonalIcon(
                               onPressed: () => context.push(AppRoutes.conversations),
                               icon: const Icon(Icons.chat_bubble_outline, size: 20),
@@ -337,78 +304,6 @@ class ProfileScreen extends ConsumerWidget {
                                 ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            FilledButton.tonalIcon(
-                              onPressed: () => context.push(AppRoutes.profileSetup),
-                              icon: const Icon(Icons.edit, size: 20),
-                              label: Text(t.editProfile),
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                  vertical: 16,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Card(
-                              elevation: 1,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 12,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.language,
-                                      size: 20,
-                                      color: Theme.of(context).colorScheme.primary,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Text(
-                                      t.language,
-                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                    const Spacer(),
-                                    const LanguageSwitcher(forAppBar: false),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            OutlinedButton.icon(
-                              onPressed: () async {
-                                final authRepository =
-                                    ref.read(authRepositoryProvider);
-                                await authRepository.signOut();
-                                if (context.mounted) {
-                                  context.go(AppRoutes.login);
-                                }
-                              },
-                              icon: const Icon(Icons.logout, size: 20),
-                              label: Text(t.logout),
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                  vertical: 16,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                foregroundColor: Theme.of(context).colorScheme.error,
-                                side: BorderSide(
-                                  color: Theme.of(context).colorScheme.error,
                                 ),
                               ),
                             ),
@@ -440,7 +335,6 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(t.viewProfile),
-        actions: const [LanguageSwitcher()],
       ),
       body: body,
     );
@@ -497,11 +391,10 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      elevation: 3,
-      shadowColor: color.withValues(alpha: 0.2),
+      elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,

@@ -46,6 +46,9 @@ abstract class AppStrings {
   String get bio;
   String get saveSuccess;
   String get viewProfile;
+  /// Profile tab app bar overflow (⋯) — opens [profileMenu] screen.
+  String get profileMenuTitle;
+  String get couldNotOpenLink;
   String get city;
   String get neighborhood;
   String get genres;
@@ -59,6 +62,10 @@ abstract class AppStrings {
   String get language;
   String get languageEn;
   String get languageAr;
+  /// Language switcher pill: shown when UI is English (tap → Arabic).
+  String get languagePillSwitchToArabic;
+  /// Language switcher pill: shown when UI is Arabic (tap → English).
+  String get languagePillSwitchToEnglish;
   String get verifyEmailTitle;
   String get verifyEmailMessage;
   String get resendVerificationEmail;
@@ -71,14 +78,27 @@ abstract class AppStrings {
   String get signInWithGoogle;
   String get signInWithPhone;
   String get phoneNumber;
+  String get mobileNumber;
+  String get phoneAuthHeadline;
+  String get phoneAuthOtpNotice;
+  String get phonePrivacyAgreementLead;
+  String get phonePrivacyPolicyLabel;
+  String get phoneDigitsHint;
+  String get countryEgyptWithCode;
+  String get phoneNumberInvalid;
   String get enterPhoneNumber;
   String get verifyPhoneNumber;
   String get enterOtp;
+  String get otpVerificationTitle;
+  /// First line before masked phone on OTP screen (no trailing number).
+  String get otpEnterCodeSentToLead;
   String get otpCodeSent;
   String get resendOtp;
   String get signInWithGoogleFailed;
   String get phoneVerificationFailed;
   String get invalidOtp;
+  String get otpCodeRequired;
+  String get otpCodeMustBeSixDigits;
   String get continueButton;
   String get orContinueWith;
   String get landingTagline;
@@ -151,6 +171,8 @@ abstract class AppStrings {
   String get myBooks;
   String get myClubs;
   String get members;
+  /// e.g. "12 members" (club header).
+  String membersCount(int count);
   String get messages;
   String get noMessagesYet;
   String get startConversation;
@@ -173,6 +195,21 @@ abstract class AppStrings {
   // Bottom nav & app bar
   String get navTabHome;
   String get navTabClubs;
+  /// Clubs list app bar: tap opens create club (premium gate same as FAB).
+  String get createClubAppBar;
+  /// Centered app bar title on club detail screen.
+  String get clubDetails;
+  String get joinClub;
+  String get leaveClub;
+  /// Generic delete action (e.g. discussion overflow menu).
+  String get delete;
+  String get deleteDiscussionTitle;
+  String get deleteDiscussionConfirm;
+  String get discussionDeleted;
+  String discussionReplies(int count);
+  String get deleteReplyTitle;
+  String get deleteReplyConfirm;
+  String get replyDeleted;
   String get navTabProfile;
   /// Alias for nav tab (e.g. tests/semantics). Same as [navTabHome].
   String get home;
@@ -221,6 +258,9 @@ abstract class AppStrings {
   /// Display label for book language (Arabic, English, Both).
   String bookLanguageOptionLabel(String key);
 
+  /// Club language only: stored values [English], [Arabic], [Both] → ENG, ARB, ENG & ARB.
+  String clubLanguageOptionLabel(String key);
+
   static AppStrings get(Locale locale) {
     if (locale.languageCode == 'ar') return _AppStringsAr();
     return _AppStringsEn();
@@ -229,7 +269,7 @@ abstract class AppStrings {
 
 class _AppStringsEn extends AppStrings {
   @override
-  String get appTitle => 'Ketabna';
+  String get appTitle => 'SwaPook';
   @override
   String get appSubtitle => 'Swap It!';
   @override
@@ -294,7 +334,7 @@ class _AppStringsEn extends AppStrings {
   @override
   String get ok => 'OK';
   @override
-  String get welcome => 'Welcome to Ketabna!';
+  String get welcome => 'Welcome to SwaPook!';
   @override
   String get loggedInAs => 'Logged in as: ';
   @override
@@ -317,6 +357,10 @@ class _AppStringsEn extends AppStrings {
   String get saveSuccess => 'Profile saved.';
   @override
   String get viewProfile => 'Profile';
+  @override
+  String get profileMenuTitle => 'Menu';
+  @override
+  String get couldNotOpenLink => 'Could not open link';
   @override
   String get city => 'City';
   @override
@@ -344,6 +388,10 @@ class _AppStringsEn extends AppStrings {
   @override
   String get languageAr => 'ع';
   @override
+  String get languagePillSwitchToArabic => 'عربي';
+  @override
+  String get languagePillSwitchToEnglish => 'ENG english';
+  @override
   String get verifyEmailTitle => 'Verify your email';
   @override
   String get verifyEmailMessage =>
@@ -370,11 +418,33 @@ class _AppStringsEn extends AppStrings {
   @override
   String get phoneNumber => 'Phone Number';
   @override
+  String get mobileNumber => 'Mobile number';
+  @override
+  String get phoneAuthHeadline => 'Login or sign up';
+  @override
+  String get phoneAuthOtpNotice =>
+      'We will send you an OTP for verification';
+  @override
+  String get phonePrivacyAgreementLead => 'By proceeding, you agree to our ';
+  @override
+  String get phonePrivacyPolicyLabel => 'Privacy policy';
+  @override
+  String get phoneDigitsHint => '01xxxxxxxxx';
+  @override
+  String get countryEgyptWithCode => 'Egypt +20';
+  @override
+  String get phoneNumberInvalid =>
+      'Enter a valid 11-digit Egyptian number (e.g. 01xxxxxxxxx)';
+  @override
   String get enterPhoneNumber => 'Enter your phone number';
   @override
   String get verifyPhoneNumber => 'Verify Phone Number';
   @override
   String get enterOtp => 'Enter OTP';
+  @override
+  String get otpVerificationTitle => 'OTP Verification';
+  @override
+  String get otpEnterCodeSentToLead => 'Enter the 6-digit code sent to';
   @override
   String get otpCodeSent => 'Verification code sent to your phone';
   @override
@@ -385,6 +455,10 @@ class _AppStringsEn extends AppStrings {
   String get phoneVerificationFailed => 'Phone verification failed';
   @override
   String get invalidOtp => 'Invalid verification code';
+  @override
+  String get otpCodeRequired => 'Please enter the verification code.';
+  @override
+  String get otpCodeMustBeSixDigits => 'Enter all 6 digits.';
   @override
   String get continueButton => 'Continue';
   @override
@@ -525,6 +599,8 @@ class _AppStringsEn extends AppStrings {
   @override
   String get members => 'Members';
   @override
+  String membersCount(int count) => '$count members';
+  @override
   String get messages => 'Messages';
   @override
   String get noMessagesYet => 'No messages yet';
@@ -564,13 +640,40 @@ class _AppStringsEn extends AppStrings {
   @override
   String get navTabHome => 'Home';
   @override
-  String get navTabClubs => 'Clubs';
+  String get navTabClubs => 'Book clubs';
+  @override
+  String get createClubAppBar => 'Create';
+  @override
+  String get clubDetails => 'Club details';
+  @override
+  String get joinClub => 'Join club';
+  @override
+  String get leaveClub => 'Leave club';
+  @override
+  String get delete => 'Delete';
+  @override
+  String get deleteDiscussionTitle => 'Delete discussion';
+  @override
+  String get deleteDiscussionConfirm =>
+      'Are you sure you want to delete this discussion?';
+  @override
+  String get discussionDeleted => 'Discussion deleted';
+  @override
+  String discussionReplies(int count) =>
+      count == 1 ? '1 reply' : '$count replies';
+  @override
+  String get deleteReplyTitle => 'Delete reply';
+  @override
+  String get deleteReplyConfirm =>
+      'Are you sure you want to delete this reply?';
+  @override
+  String get replyDeleted => 'Reply deleted';
   @override
   String get navTabProfile => 'Profile';
   @override
   String get home => 'Home';
   @override
-  String get bookClubs => 'Clubs';
+  String get bookClubs => 'Book clubs';
   @override
   String get notifications => 'Notifications';
   @override
@@ -637,11 +740,25 @@ class _AppStringsEn extends AppStrings {
 
   @override
   String bookLanguageOptionLabel(String key) => key;
+
+  @override
+  String clubLanguageOptionLabel(String key) {
+    switch (key) {
+      case 'English':
+        return 'ENG';
+      case 'Arabic':
+        return 'ARB';
+      case 'Both':
+        return 'ENG & ARB';
+      default:
+        return key;
+    }
+  }
 }
 
 class _AppStringsAr extends AppStrings {
   @override
-  String get appTitle => 'كتابنا';
+  String get appTitle => 'SwaPook';
   @override
   String get appSubtitle => 'بدل كتابك';
   @override
@@ -706,7 +823,7 @@ class _AppStringsAr extends AppStrings {
   @override
   String get ok => 'موافق';
   @override
-  String get welcome => 'مرحباً بك في كتابنا!';
+  String get welcome => 'مرحباً بك في SwaPook!';
   @override
   String get loggedInAs => 'مسجل كـ ';
   @override
@@ -729,6 +846,10 @@ class _AppStringsAr extends AppStrings {
   String get saveSuccess => 'تم حفظ الملف.';
   @override
   String get viewProfile => 'الملف';
+  @override
+  String get profileMenuTitle => 'القائمة';
+  @override
+  String get couldNotOpenLink => 'تعذر فتح الرابط';
   @override
   String get city => 'المدينة';
   @override
@@ -756,6 +877,10 @@ class _AppStringsAr extends AppStrings {
   @override
   String get languageAr => 'ع';
   @override
+  String get languagePillSwitchToArabic => 'عربي';
+  @override
+  String get languagePillSwitchToEnglish => 'ENG english';
+  @override
   String get verifyEmailTitle => 'تحقق من بريدك الإلكتروني';
   @override
   String get verifyEmailMessage =>
@@ -781,11 +906,33 @@ class _AppStringsAr extends AppStrings {
   @override
   String get phoneNumber => 'رقم الهاتف';
   @override
+  String get mobileNumber => 'رقم الجوال';
+  @override
+  String get phoneAuthHeadline => 'سجّل الدخول أو أنشئ حسابًا';
+  @override
+  String get phoneAuthOtpNotice =>
+      'سنرسل لك رمز تحقق عبر الرسائل للتحقق من رقمك';
+  @override
+  String get phonePrivacyAgreementLead => 'بالمتابعة، أنت توافق على ';
+  @override
+  String get phonePrivacyPolicyLabel => 'سياسة الخصوصية';
+  @override
+  String get phoneDigitsHint => '01xxxxxxxxx';
+  @override
+  String get countryEgyptWithCode => 'مصر ‎+20‎';
+  @override
+  String get phoneNumberInvalid =>
+      'أدخل رقمًا مصريًا صحيحًا مكوّنًا من 11 رقمًا (مثال: 01xxxxxxxxx)';
+  @override
   String get enterPhoneNumber => 'أدخل رقم هاتفك';
   @override
   String get verifyPhoneNumber => 'التحقق من رقم الهاتف';
   @override
   String get enterOtp => 'أدخل رمز التحقق';
+  @override
+  String get otpVerificationTitle => 'التحقق برمز OTP';
+  @override
+  String get otpEnterCodeSentToLead => 'أدخل رمز التحقق المرسل إلى';
   @override
   String get otpCodeSent => 'تم إرسال رمز التحقق إلى هاتفك';
   @override
@@ -796,6 +943,10 @@ class _AppStringsAr extends AppStrings {
   String get phoneVerificationFailed => 'فشل التحقق من رقم الهاتف';
   @override
   String get invalidOtp => 'رمز التحقق غير صحيح';
+  @override
+  String get otpCodeRequired => 'يرجى إدخال رمز التحقق.';
+  @override
+  String get otpCodeMustBeSixDigits => 'أدخل الستة أرقام.';
   @override
   String get continueButton => 'متابعة';
   @override
@@ -936,6 +1087,8 @@ class _AppStringsAr extends AppStrings {
   @override
   String get members => 'الأعضاء';
   @override
+  String membersCount(int count) => '$count عضو';
+  @override
   String get messages => 'الرسائل';
   @override
   String get noMessagesYet => 'لا توجد رسائل بعد';
@@ -975,13 +1128,41 @@ class _AppStringsAr extends AppStrings {
   @override
   String get navTabHome => 'الرئيسية';
   @override
-  String get navTabClubs => 'النوادي';
+  String get navTabClubs => 'أندية الكتب';
+  @override
+  String get createClubAppBar => 'إنشاء';
+  @override
+  String get clubDetails => 'تفاصيل النادي';
+  @override
+  String get joinClub => 'انضم للنادي';
+  @override
+  String get leaveClub => 'مغادرة النادي';
+  @override
+  String get delete => 'حذف';
+  @override
+  String get deleteDiscussionTitle => 'حذف النقاش';
+  @override
+  String get deleteDiscussionConfirm => 'هل أنت متأكد أنك تريد حذف هذا النقاش؟';
+  @override
+  String get discussionDeleted => 'تم حذف النقاش';
+  @override
+  String discussionReplies(int count) {
+    if (count == 0) return 'لا ردود';
+    if (count == 1) return 'رد واحد';
+    return '$count ردود';
+  }
+  @override
+  String get deleteReplyTitle => 'حذف الرد';
+  @override
+  String get deleteReplyConfirm => 'هل أنت متأكد أنك تريد حذف هذا الرد؟';
+  @override
+  String get replyDeleted => 'تم حذف الرد';
   @override
   String get navTabProfile => 'الملف';
   @override
   String get home => 'الرئيسية';
   @override
-  String get bookClubs => 'النوادي';
+  String get bookClubs => 'أندية الكتب';
   @override
   String get notifications => 'الإشعارات';
   @override
@@ -1132,4 +1313,18 @@ class _AppStringsAr extends AppStrings {
   @override
   String bookLanguageOptionLabel(String key) =>
       _bookLanguageAr[key] ?? key;
+
+  @override
+  String clubLanguageOptionLabel(String key) {
+    switch (key) {
+      case 'English':
+        return 'ENG';
+      case 'Arabic':
+        return 'ARB';
+      case 'Both':
+        return 'ENG & ARB';
+      default:
+        return key;
+    }
+  }
 }

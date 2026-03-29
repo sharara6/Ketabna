@@ -418,7 +418,7 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
               items: AppConstants.clubLanguages.map(
                 (lang) => DropdownMenuItem(
                   value: lang,
-                  child: Text(lang),
+                  child: Text(t.clubLanguageOptionLabel(lang)),
                 ),
               ).toList(),
               onChanged: (value) {

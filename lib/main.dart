@@ -77,8 +77,8 @@ class KetabnaApp extends ConsumerWidget {
     final goRouter = ref.watch(goRouterProvider);
 
     return MaterialApp.router(
-      title: 'Ketabna - BookSwap Egypt',
-      theme: AppTheme.lightTheme,
+      title: 'SwaPook - BookSwap Egypt',
+      theme: AppTheme.lightThemeForLocale(locale),
       locale: locale,
       supportedLocales: const [
         Locale('en'),

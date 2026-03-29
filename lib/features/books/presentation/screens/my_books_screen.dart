@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
@@ -163,7 +164,7 @@ class MyBooksScreen extends ConsumerWidget {
               );
             }
             return ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: AppSpacing.screenPage,
               itemCount: books.length,
               itemBuilder: (context, index) {
                 final book = books[index];
@@ -224,14 +225,14 @@ class MyBooksScreen extends ConsumerWidget {
             );
           },
           loading: () => ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: AppSpacing.screenPage,
             itemCount: 3,
             itemBuilder: (context, index) => Card(
               margin: const EdgeInsets.only(bottom: 16),
-              elevation: 2,
+              elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               child: Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
                     Container(
@@ -329,8 +330,7 @@ class _MyBookCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      elevation: 2,
-      shadowColor: Colors.black.withValues(alpha: 0.08),
+      elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         onTap: () => context.push(AppRoutes.bookDetail(book.id)),
@@ -338,35 +338,22 @@ class _MyBookCard extends StatelessWidget {
         child: Stack(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(16),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Book cover with shadow
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: book.coverImageURL.isNotEmpty
-                          ? CachedNetworkImage(
-                              imageUrl: book.coverImageURL,
-                              width: 90,
-                              height: 135,
-                              fit: BoxFit.cover,
-                              placeholder: (_, __) => _coverPlaceholder(context),
-                              errorWidget: (_, __, ___) => _coverPlaceholder(context),
-                            )
-                          : _coverPlaceholder(context),
-                    ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: book.coverImageURL.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: book.coverImageURL,
+                            width: 90,
+                            height: 135,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => _coverPlaceholder(context),
+                            errorWidget: (_, __, ___) => _coverPlaceholder(context),
+                          )
+                        : _coverPlaceholder(context),
                   ),
                   const SizedBox(width: 16),
                   // Book info and actions

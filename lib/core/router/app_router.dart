@@ -8,6 +8,8 @@ import 'package:ketabna/core/widgets/main_shell_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/home_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/onboarding_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_setup_screen.dart';
+import 'package:ketabna/features/auth/presentation/screens/profile_language_screen.dart';
+import 'package:ketabna/features/auth/presentation/screens/profile_menu_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/phone_verification_screen.dart';
 import 'package:ketabna/features/books/presentation/screens/add_book_screen.dart';
@@ -87,7 +89,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             location == AppRoutes.conversations ||
             location.startsWith(AppRoutes.chatPath) ||
             location == AppRoutes.requests ||
-            location == AppRoutes.profile) {
+            location == AppRoutes.profile ||
+            location == AppRoutes.profileMenu ||
+            location == AppRoutes.profileLanguage) {
           return AppRoutes.onboarding;
         }
       }
@@ -213,7 +217,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // Branch 4: Profile
+          // Branch 4: Profile (+ menu/language as sibling routes, same pattern as /home + /book/:id)
           StatefulShellBranch(
             initialLocation: AppRoutes.profile,
             routes: [
@@ -221,6 +225,16 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.profile,
                 pageBuilder: (context, state) =>
                     _buildPage(const ProfileScreen(), state),
+              ),
+              GoRoute(
+                path: AppRoutes.profileMenu,
+                pageBuilder: (context, state) =>
+                    _buildPage(const ProfileMenuScreen(), state),
+              ),
+              GoRoute(
+                path: AppRoutes.profileLanguage,
+                pageBuilder: (context, state) =>
+                    _buildPage(const ProfileLanguageScreen(), state),
               ),
             ],
           ),

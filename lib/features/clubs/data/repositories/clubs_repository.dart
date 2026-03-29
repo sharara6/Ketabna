@@ -73,9 +73,7 @@ class ClubsRepository {
       }
 
       return query.snapshots().map((snapshot) {
-        return snapshot.docs
-            .map((doc) => BookClub.fromMap(doc.data() as Map<String, dynamic>))
-            .toList();
+        return snapshot.docs.map(BookClub.fromFirestore).toList();
       });
     } catch (e) {
       debugPrint('ClubsRepository.streamPublicClubs: $e');
@@ -88,7 +86,7 @@ class ClubsRepository {
     try {
       final doc = await _firestore.collection(_collection).doc(clubId).get();
       if (!doc.exists) return null;
-      return BookClub.fromMap(doc.data() as Map<String, dynamic>);
+      return BookClub.fromFirestore(doc);
     } catch (e) {
       debugPrint('ClubsRepository.getClub: $e');
       return null;
@@ -104,9 +102,7 @@ class ClubsRepository {
           .orderBy('lastActivityAt', descending: true)
           .snapshots()
           .map((snapshot) {
-        return snapshot.docs
-            .map((doc) => BookClub.fromMap(doc.data() as Map<String, dynamic>))
-            .toList();
+        return snapshot.docs.map(BookClub.fromFirestore).toList();
       });
     } catch (e) {
       debugPrint('ClubsRepository.streamUserClubs: $e');
@@ -224,7 +220,7 @@ class ClubsRepository {
     try {
       final doc = await _firestore.collection(_collection).doc(clubId).get();
       if (!doc.exists) return false;
-      final club = BookClub.fromMap(doc.data() as Map<String, dynamic>);
+      final club = BookClub.fromFirestore(doc);
       return club.memberIds.contains(userId);
     } catch (e) {
       debugPrint('ClubsRepository.isUserMember: $e');

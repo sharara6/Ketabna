@@ -1,15 +1,78 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
-import 'package:ketabna/core/widgets/animated_list_item.dart';
-import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/core/router/app_routes.dart';
-import 'package:ketabna/features/clubs/domain/models/book_club_model.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
+import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/features/clubs/presentation/providers/clubs_provider.dart';
-import 'package:timeago/timeago.dart' as timeago;
+import 'package:ketabna/features/clubs/presentation/widgets/club_list_card.dart';
+
+/// Same geometry as profile menu / club detail: status bar + 38px, centered title, chevron back.
+PreferredSizeWidget _myClubsAppBar(BuildContext context, AppStrings t) {
+  const belowStatusInset = 38.0;
+  const rowHeight = 48.0;
+  const bottomPad = 12.0;
+
+  final theme = Theme.of(context);
+  final topPad = MediaQuery.paddingOf(context).top;
+  final chevronBack = Directionality.of(context) == TextDirection.rtl
+      ? Icons.chevron_right
+      : Icons.chevron_left;
+  final titleStyle = theme.textTheme.titleLarge?.copyWith(
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    color: theme.colorScheme.onSurface,
+    height: 1.2,
+  );
+  final barHeight = topPad + belowStatusInset + rowHeight + bottomPad;
+
+  return PreferredSize(
+    preferredSize: Size.fromHeight(barHeight),
+    child: Material(
+      color: AppTheme.surfaceColor,
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: topPad + belowStatusInset,
+          left: AppSpacing.screenHorizontal,
+          right: AppSpacing.screenHorizontal,
+          bottom: bottomPad,
+        ),
+        child: SizedBox(
+          height: rowHeight,
+          child: Row(
+            children: [
+              IconButton(
+                icon: Icon(chevronBack),
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => context.pop(),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(
+                  minWidth: 48,
+                  minHeight: 48,
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  t.myClubs,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: titleStyle,
+                ),
+              ),
+              const SizedBox(width: 48, height: 48),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 class MyClubsScreen extends ConsumerWidget {
   const MyClubsScreen({super.key});
@@ -21,10 +84,8 @@ class MyClubsScreen extends ConsumerWidget {
     final myClubsAsync = ref.watch(myClubsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.myClubs),
-        centerTitle: true,
-      ),
+      backgroundColor: AppTheme.clubsListScreenBackground,
+      appBar: _myClubsAppBar(context, t),
       body: myClubsAsync.when(
         data: (clubs) {
           if (clubs.isEmpty) {
@@ -57,7 +118,9 @@ class MyClubsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 48.0),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.screenHorizontal,
+                          ),
                           child: Text(
                             t.joinFirstBookClub,
                             textAlign: TextAlign.center,
@@ -90,26 +153,24 @@ class MyClubsScreen extends ConsumerWidget {
             onRefresh: () async {
               ref.invalidate(myClubsProvider);
             },
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
+            child: ListView.builder(
+              padding: AppSpacing.screenPage,
               itemCount: clubs.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final club = clubs[index];
                 return AnimatedListItem(
                   index: index,
-                  child: _MyClubCard(club: club),
+                  child: ClubListCard(club: club, showModerator: false),
                 );
               },
             ),
           );
         },
         loading: () => ListView.builder(
-          padding: const EdgeInsets.all(16),
+          padding: AppSpacing.screenPage,
           itemCount: 5,
-          itemBuilder: (context, index) => SkeletonLoader(
-            child: const _MyClubCardSkeleton(),
-          ),
+          itemBuilder: (context, index) =>
+              const ClubListCardSkeleton(showModerator: false),
         ),
         error: (error, stack) {
           final isNetwork = error.toString().contains('SocketException') ||
@@ -118,7 +179,7 @@ class MyClubsScreen extends ConsumerWidget {
           final message = isNetwork ? t.checkConnection : error.toString().replaceAll('Exception: ', '');
           return Center(
             child: Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: AppSpacing.screenPage,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -146,336 +207,6 @@ class MyClubsScreen extends ConsumerWidget {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _MyClubCard extends StatelessWidget {
-  final BookClub club;
-
-  const _MyClubCard({required this.club});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(AppRoutes.clubDetail(club.id)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Club Cover Image
-            if (club.coverImageURL != null && club.coverImageURL!.isNotEmpty)
-              SizedBox(
-                height: 160,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CachedNetworkImage(
-                      imageUrl: club.coverImageURL!,
-                      fit: BoxFit.cover,
-                      placeholder: (context, url) => Container(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        child: const Center(child: CircularProgressIndicator()),
-                      ),
-                      errorWidget: (context, url, error) => Container(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        child: Icon(
-                          Icons.book,
-                          size: 48,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    // Gradient overlay
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: 0.7),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Club name on image
-                    Positioned(
-                      bottom: 12,
-                      left: 16,
-                      right: 16,
-                      child: Text(
-                        club.name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          shadows: [
-                            Shadow(
-                              color: Colors.black54,
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            else
-              // Fallback header with gradient
-              Container(
-                height: 120,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Theme.of(context).colorScheme.primaryContainer,
-                      Theme.of(context).colorScheme.secondaryContainer,
-                    ],
-                  ),
-                ),
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Text(
-                      club.name,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ),
-
-            // Club Info
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Description
-                  if (club.description.isNotEmpty)
-                    Text(
-                      club.description,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  if (club.description.isNotEmpty) const SizedBox(height: 12),
-
-                  // Tags Row
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      // Genre/Book Badge
-                      if (club.bookTitle != null && club.bookTitle!.isNotEmpty)
-                        _InfoChip(
-                          icon: Icons.menu_book,
-                          label: club.bookTitle!,
-                          color: Theme.of(context).colorScheme.primary,
-                        )
-                      else if (club.genre != null && club.genre!.isNotEmpty)
-                        _InfoChip(
-                          icon: Icons.category_outlined,
-                          label: club.genre!,
-                          color: Theme.of(context).colorScheme.secondary,
-                        ),
-
-                      // Language Badge
-                      _InfoChip(
-                        icon: Icons.language,
-                        label: club.language,
-                        color: Theme.of(context).colorScheme.tertiary,
-                      ),
-
-                      // Privacy Badge
-                      if (club.isPrivate)
-                        _InfoChip(
-                          icon: Icons.lock_outline,
-                          label: 'Private',
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Stats Row
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.people_outline,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${club.memberCount} members',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Icon(
-                        Icons.access_time,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Active ${timeago.format(club.lastActivityAt)}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-
-  const _InfoChip({
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: color.withValues(alpha: 0.3),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MyClubCardSkeleton extends StatelessWidget {
-  const _MyClubCardSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Image placeholder
-          Container(
-            height: 160,
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Description placeholder
-                Container(
-                  height: 14,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  height: 14,
-                  width: 200,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // Tags placeholder
-                Row(
-                  children: [
-                    Container(
-                      height: 28,
-                      width: 80,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      height: 28,
-                      width: 60,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                // Stats placeholder
-                Container(
-                  height: 16,
-                  width: 150,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

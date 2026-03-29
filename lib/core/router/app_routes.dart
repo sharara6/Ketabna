@@ -8,6 +8,9 @@ abstract class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String profileSetup = '/profile-setup';
   static const String profile = '/profile';
+  /// Full-screen profile overflow: my books, edit profile, language, privacy, etc.
+  static const String profileMenu = '/profile/menu';
+  static const String profileLanguage = '/profile/language';
   static const String addBook = '/add-book';
   static const String myBooks = '/my-books';
 

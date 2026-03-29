@@ -165,4 +165,7 @@ class AppConstants {
         return ['Other'];
     }
   }
+
+  /// Public privacy policy URL (open from profile menu). Replace with your live page.
+  static const String privacyPolicyUrl = 'https://ketabna.app/privacy';
 }

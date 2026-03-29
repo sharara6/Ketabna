@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
@@ -125,7 +126,7 @@ class ConversationsListScreen extends ConsumerWidget {
           final message = isNetwork ? t.checkConnection : error.toString().replaceAll('Exception: ', '');
           return Center(
             child: Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: AppSpacing.screenPage,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -200,7 +201,6 @@ class _ConversationTile extends ConsumerWidget {
           PremiumAvatar(
             radius: 28,
             photoUrl: photoUrl,
-            isPremium: isPremium,
             backgroundColor: Theme.of(context).colorScheme.primaryContainer,
           ),
           if (hasUnread)
@@ -225,13 +225,23 @@ class _ConversationTile extends ConsumerWidget {
       title: Row(
         children: [
           Expanded(
-            child: Text(
-              otherUserName,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    otherUserName,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
+                        ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+                ),
+                if (isPremium) ...[
+                  const SizedBox(width: 4),
+                  const PremiumBadgeInline(size: 16),
+                ],
+              ],
             ),
           ),
           const SizedBox(width: 8),
@@ -281,7 +291,10 @@ class _ConversationTile extends ConsumerWidget {
           ],
         ],
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.screenHorizontal,
+        vertical: 8,
+      ),
     );
   }
 }
@@ -330,7 +343,10 @@ class _ConversationTileSkeleton extends StatelessWidget {
             ),
           ),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.screenHorizontal,
+          vertical: 8,
+        ),
       ),
     );
   }
