@@ -63,6 +63,14 @@ class SwapRequestsRepository {
         monthly < AppConstants.freeUserNewRequestsPerMonth;
   }
 
+  /// Single swap request document stream (for detail screen).
+  Stream<SwapRequestModel?> streamSwapRequest(String requestId) {
+    return _firestore.collection(_collection).doc(requestId).snapshots().map((doc) {
+      if (!doc.exists || doc.data() == null) return null;
+      return SwapRequestModel.fromMap({...doc.data()!, 'id': doc.id});
+    });
+  }
+
   /// Stream of requests where [ownerId] is the owner (received by current user).
   Stream<List<SwapRequestModel>> streamReceivedRequests(String ownerId) {
     return _firestore

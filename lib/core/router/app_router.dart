@@ -25,6 +25,7 @@ import 'package:ketabna/features/clubs/presentation/screens/my_clubs_screen.dart
 import 'package:ketabna/features/messaging/presentation/screens/conversations_list_screen.dart';
 import 'package:ketabna/features/messaging/presentation/screens/chat_screen.dart';
 import 'package:ketabna/features/swap_requests/presentation/screens/requests_screen.dart';
+import 'package:ketabna/features/swap_requests/presentation/screens/swap_request_detail_screen.dart';
 
 final authRefreshNotifierProvider =
     ChangeNotifierProvider<AuthRefreshNotifier>((ref) => AuthRefreshNotifier());
@@ -89,6 +90,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             location == AppRoutes.conversations ||
             location.startsWith(AppRoutes.chatPath) ||
             location == AppRoutes.requests ||
+            location == AppRoutes.requestsHistory ||
+            location.startsWith('${AppRoutes.swapRequestDetailPath}/') ||
             location == AppRoutes.profile ||
             location == AppRoutes.profileMenu ||
             location == AppRoutes.profileLanguage) {
@@ -206,7 +209,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // Branch 3: Requests (Received / Sent / History)
+          // Branch 3: Requests (Received / Sent) + history sub-route
           StatefulShellBranch(
             initialLocation: AppRoutes.requests,
             routes: [
@@ -214,6 +217,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.requests,
                 pageBuilder: (context, state) =>
                     _buildPage(const RequestsScreen(), state),
+              ),
+              GoRoute(
+                path: AppRoutes.requestsHistory,
+                pageBuilder: (context, state) =>
+                    _buildPage(const RequestsHistoryScreen(), state),
+              ),
+              GoRoute(
+                path: '${AppRoutes.swapRequestDetailPath}/:requestId',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['requestId'] ?? '';
+                  return _buildPage(SwapRequestDetailScreen(requestId: id), state);
+                },
               ),
             ],
           ),

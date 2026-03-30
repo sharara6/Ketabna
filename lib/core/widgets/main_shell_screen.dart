@@ -13,9 +13,7 @@ import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/offline_banner.dart';
 import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
-import 'package:ketabna/features/auth/presentation/screens/home_screen.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
-import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 
 /// Bottom nav: [Home] [Clubs] [FAB] [Requests] [Profile]. Messages opens from home app bar.
@@ -87,10 +85,6 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     widget.navigationShell.goBranch(2, initialLocation: true);
   }
 
-  void _onFilterTap() {
-    HomeScreen.showSwapFeedFilterSheet(context, ref);
-  }
-
   static const double _homeLogoTopInset = 38;
   static const double _homeAppBarAfterLogo = 12;
 
@@ -142,24 +136,6 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
                   icon: const Icon(Icons.chat_bubble_outline),
                   onPressed: _onMessagesFromAppBar,
                   tooltip: t.messages,
-                ),
-                Consumer(
-                  builder: (context, ref, _) {
-                    final filters = ref.watch(swapFeedFiltersProvider);
-                    final hasFilter = filters.city != null ||
-                        filters.genre != null ||
-                        filters.language != null ||
-                        filters.condition != null;
-                    return IconButton(
-                      icon: Badge(
-                        isLabelVisible: hasFilter,
-                        smallSize: 8,
-                        child: const Icon(Icons.filter_list),
-                      ),
-                      onPressed: _onFilterTap,
-                      tooltip: t.filter,
-                    );
-                  },
                 ),
               ],
             ),
@@ -304,7 +280,31 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
           appBar = null;
         }
       case 3:
-        appBar = _buildSectionTitleAppBar(context, theme, subtitle);
+        appBar = locationPath == AppRoutes.requests
+            ? _buildSectionTitleAppBar(
+                context,
+                theme,
+                subtitle,
+                trailing: IconButton(
+                  onPressed: () => context.push(AppRoutes.requestsHistory),
+                  tooltip: t.history,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  icon: SvgPicture.asset(
+                    NavBarAssets.history,
+                    width: 24,
+                    height: 24,
+                    colorFilter: ColorFilter.mode(
+                      theme.colorScheme.onSurface,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
+              )
+            : null;
       case 4:
         appBar = locationPath == AppRoutes.profile
             ? _buildSectionTitleAppBar(

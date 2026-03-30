@@ -60,7 +60,9 @@ flutter:
     - android/app/assets/home.svg
     - android/app/assets/Books-club.svg
     - android/app/assets/Swap.svg
+    - android/app/assets/History.svg
     - android/app/assets/category.svg
+    - android/app/assets/marker.svg
     - android/app/assets/langauge (1).svg
     - android/app/assets/reply.svg
     - android/app/assets/delete.svg

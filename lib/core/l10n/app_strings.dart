@@ -48,6 +48,11 @@ abstract class AppStrings {
   String get viewProfile;
   /// Profile tab app bar overflow (⋯) — opens [profileMenu] screen.
   String get profileMenuTitle;
+  String get profileFavoriteGenresSection;
+  String get profileMyCollectionSection;
+  String get profileAddNewBook;
+  /// Home: other users' books to swap (horizontal list).
+  String get homeSwapRecommendationsSection;
   String get couldNotOpenLink;
   String get city;
   String get neighborhood;
@@ -158,7 +163,8 @@ abstract class AppStrings {
   String coordinateMeetupWithBooksEn(String requestedTitle, String offeredTitle);
   /// Pre-filled accept message in Arabic: mentions the two books being swapped.
   String coordinateMeetupWithBooksAr(String requestedTitle, String offeredTitle);
-  String get trustScore;
+  /// Swap request card header: current user and the other party (e.g. "You & Sara").
+  String youAndPerson(String name);
   String get swapAcceptedWithCheck;
   String get markAsComplete;
   String get youHaveConfirmed;
@@ -166,6 +172,13 @@ abstract class AppStrings {
   String get swapCompletedMessage;
   String get openChat;
   String get requestSwapToMessage;
+  String get swapRequestDetails;
+  String get requestedBookLabel;
+  String get offeredBookLabel;
+  String get swapRequestNoteHeading;
+  String get swapRequestedOn;
+  String get swapRequestNotFound;
+  String get swapRequestAccessDenied;
 
   // My Books Screen
   String get myBooks;
@@ -231,6 +244,9 @@ abstract class AppStrings {
   String get upgradeNow;
   String get maybeLater;
   String get premiumBadge;
+  /// Profile ⋯ menu row title; trailing shows [planFree] or [premiumBadge].
+  String get subscription;
+  String get planFree;
   String get manageSubscription;
   String get premiumExpiresOn;
   String get upgradeToPremiumCardTitle;
@@ -359,6 +375,14 @@ class _AppStringsEn extends AppStrings {
   String get viewProfile => 'Profile';
   @override
   String get profileMenuTitle => 'Menu';
+  @override
+  String get profileFavoriteGenresSection => 'My favorite book genres';
+  @override
+  String get profileMyCollectionSection => 'My books';
+  @override
+  String get profileAddNewBook => 'Add book';
+  @override
+  String get homeSwapRecommendationsSection => 'Swap recommendations';
   @override
   String get couldNotOpenLink => 'Could not open link';
   @override
@@ -575,6 +599,20 @@ class _AppStringsEn extends AppStrings {
   @override
   String get requestSwapToMessage => 'Request a swap to message this user.';
   @override
+  String get swapRequestDetails => 'Request details';
+  @override
+  String get requestedBookLabel => 'Requested book';
+  @override
+  String get offeredBookLabel => 'Offered book';
+  @override
+  String get swapRequestNoteHeading => 'Note';
+  @override
+  String get swapRequestedOn => 'Requested on';
+  @override
+  String get swapRequestNotFound => 'This request could not be found.';
+  @override
+  String get swapRequestAccessDenied => 'You don\'t have access to this request.';
+  @override
   String get noReceivedRequests => 'No requests received';
   @override
   String get noSentRequests => 'No requests sent';
@@ -589,7 +627,7 @@ class _AppStringsEn extends AppStrings {
   String coordinateMeetupWithBooksAr(String requestedTitle, String offeredTitle) =>
       'رائع! دعنا ننسق وقت ومكان اللقاء. تبديل كتابك «$requestedTitle» مع كتابي «$offeredTitle».';
   @override
-  String get trustScore => 'Trust score';
+  String youAndPerson(String name) => 'You & $name';
 
   // My Books Screen
   @override
@@ -703,6 +741,10 @@ class _AppStringsEn extends AppStrings {
   String get maybeLater => 'Maybe Later';
   @override
   String get premiumBadge => 'Premium';
+  @override
+  String get subscription => 'Subscription';
+  @override
+  String get planFree => 'Free';
   @override
   String get manageSubscription => 'Manage Subscription';
   @override
@@ -848,6 +890,14 @@ class _AppStringsAr extends AppStrings {
   String get viewProfile => 'الملف';
   @override
   String get profileMenuTitle => 'القائمة';
+  @override
+  String get profileFavoriteGenresSection => 'أنواعي المفضلة من الكتب';
+  @override
+  String get profileMyCollectionSection => 'كتبي';
+  @override
+  String get profileAddNewBook => 'إضافة كتاب';
+  @override
+  String get homeSwapRecommendationsSection => 'توصيات التبديل';
   @override
   String get couldNotOpenLink => 'تعذر فتح الرابط';
   @override
@@ -1063,6 +1113,20 @@ class _AppStringsAr extends AppStrings {
   @override
   String get requestSwapToMessage => 'اطلب تبديلاً لمراسلة هذا المستخدم.';
   @override
+  String get swapRequestDetails => 'تفاصيل الطلب';
+  @override
+  String get requestedBookLabel => 'الكتاب المطلوب';
+  @override
+  String get offeredBookLabel => 'الكتاب المعروض';
+  @override
+  String get swapRequestNoteHeading => 'ملاحظة';
+  @override
+  String get swapRequestedOn => 'تاريخ الطلب';
+  @override
+  String get swapRequestNotFound => 'تعذر العثور على هذا الطلب.';
+  @override
+  String get swapRequestAccessDenied => 'ليس لديك صلاحية لعرض هذا الطلب.';
+  @override
   String get noReceivedRequests => 'لا توجد طلبات واردة';
   @override
   String get noSentRequests => 'لا توجد طلبات مرسلة';
@@ -1077,7 +1141,7 @@ class _AppStringsAr extends AppStrings {
   String coordinateMeetupWithBooksAr(String requestedTitle, String offeredTitle) =>
       'رائع! دعنا ننسق وقت ومكان اللقاء. تبديل كتابك «$requestedTitle» مع كتابي «$offeredTitle».';
   @override
-  String get trustScore => 'درجة الثقة';
+  String youAndPerson(String name) => 'أنت و$name';
 
   // My Books Screen
   @override
@@ -1192,6 +1256,10 @@ class _AppStringsAr extends AppStrings {
   String get maybeLater => 'لاحقاً';
   @override
   String get premiumBadge => 'Premium';
+  @override
+  String get subscription => 'الاشتراك';
+  @override
+  String get planFree => 'مجاني';
   @override
   String get manageSubscription => 'إدارة الاشتراك';
   @override

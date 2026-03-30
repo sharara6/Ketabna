@@ -7,6 +7,11 @@ final swapRequestsRepositoryProvider = Provider<SwapRequestsRepository>((ref) {
   return SwapRequestsRepository();
 });
 
+/// One swap request by id (detail screen).
+final swapRequestProvider = StreamProvider.family<SwapRequestModel?, String>((ref, requestId) {
+  return ref.read(swapRequestsRepositoryProvider).streamSwapRequest(requestId);
+});
+
 /// Stream of requests received by current user (ownerId == current user).
 final receivedRequestsProvider = StreamProvider<List<SwapRequestModel>>((ref) {
   final user = ref.watch(currentUserProvider);

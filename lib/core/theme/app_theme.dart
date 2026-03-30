@@ -19,6 +19,11 @@ class AppTheme {
   /// Discover clubs app bar: text + icon for create club (no fill).
   static const Color clubsCreateActionColor = Color(0xFF075BCD);
 
+  /// Swap request status chip text color (fill uses this at 6% opacity).
+  static const Color swapStatusPending = Color(0xFF8B8B8B);
+  static const Color swapStatusDeclined = Color(0xFFFF383C);
+  static const Color swapStatusCompleted = Color(0xFF01A669);
+
   static ThemeData get lightTheme {
     final baseScheme = ColorScheme.fromSeed(
       seedColor: primaryColor,

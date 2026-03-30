@@ -90,6 +90,7 @@ class ProfileMenuScreen extends ConsumerWidget {
         ? Icons.chevron_left
         : Icons.chevron_right;
     final chevronColor = theme.colorScheme.onSurfaceVariant;
+    final userData = ref.watch(currentUserDataProvider).valueOrNull;
 
     Widget rowTile({
       required IconData icon,
@@ -140,6 +141,25 @@ class ProfileMenuScreen extends ConsumerWidget {
               final router = GoRouter.of(context);
               router.pop();
               router.push(AppRoutes.myClubs);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.workspace_premium_outlined),
+            title: Text(t.subscription),
+            trailing: Text(
+              userData?.isPremium == true ? t.premiumBadge : t.planFree,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onTap: () {
+              final messenger = ScaffoldMessenger.maybeOf(context);
+              final router = GoRouter.of(context);
+              router.pop();
+              messenger?.showSnackBar(
+                SnackBar(content: Text(t.manageSubscription)),
+              );
             },
           ),
           const Divider(height: 24),
