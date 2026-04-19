@@ -408,7 +408,7 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
             DropdownButtonFormField<String>(
               value: _selectedLanguage,
               decoration: InputDecoration(
-                labelText: 'Club Language',
+                labelText: t.clubLanguageFieldLabel,
                 prefixIcon: const Icon(Icons.language_outlined),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),

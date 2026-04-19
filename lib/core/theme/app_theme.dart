@@ -23,6 +23,7 @@ class AppTheme {
   static const Color swapStatusPending = Color(0xFF8B8B8B);
   static const Color swapStatusDeclined = Color(0xFFFF383C);
   static const Color swapStatusCompleted = Color(0xFF01A669);
+  static const Color swapStatusCancelled = Color(0xFFFF6B00);
 
   static ThemeData get lightTheme {
     final baseScheme = ColorScheme.fromSeed(

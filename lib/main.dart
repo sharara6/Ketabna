@@ -10,9 +10,13 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/utils/platform_utils.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/firebase_options.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Arabic + English calendar/time symbols for DateFormat (chat, etc.)
+  await initializeDateFormatting('en', null);
+  await initializeDateFormatting('ar', null);
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Enable App Check for enhanced security

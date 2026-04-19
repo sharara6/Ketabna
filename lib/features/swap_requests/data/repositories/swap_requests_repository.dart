@@ -64,7 +64,11 @@ class SwapRequestsRepository {
   }
 
   /// Single swap request document stream (for detail screen).
+  ///
+  /// Call only when [AuthStateProvider] has finished loading and the user is signed in
+  /// (see [swapRequestProvider]); avoids subscribing before `request.auth` is available.
   Stream<SwapRequestModel?> streamSwapRequest(String requestId) {
+    if (requestId.isEmpty) return Stream.value(null);
     return _firestore.collection(_collection).doc(requestId).snapshots().map((doc) {
       if (!doc.exists || doc.data() == null) return null;
       return SwapRequestModel.fromMap({...doc.data()!, 'id': doc.id});
@@ -128,6 +132,20 @@ class SwapRequestsRepository {
     }
   }
 
+  /// Cancels an accepted swap request. Either participant can cancel.
+  /// Marks the request as cancelled; books stay available.
+  Future<void> cancelSwap({required String requestId}) async {
+    try {
+      await _firestore.collection(_collection).doc(requestId).update({
+        'status': 'cancelled',
+        'respondedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('SwapRequestsRepository.cancelSwap: $e');
+      rethrow;
+    }
+  }
+
   /// Mark request as declined with optional reason.
   Future<void> declineRequest({
     required String requestId,
@@ -181,6 +199,7 @@ class SwapRequestsRepository {
 
   /// Stream the swap request linked to this conversation (if any). At most one.
   Stream<SwapRequestModel?> streamSwapRequestByConversationId(String conversationId) {
+    if (conversationId.isEmpty) return Stream.value(null);
     return _firestore
         .collection(_collection)
         .where('conversationId', isEqualTo: conversationId)

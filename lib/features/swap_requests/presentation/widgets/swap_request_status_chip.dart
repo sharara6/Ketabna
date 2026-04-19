@@ -26,6 +26,7 @@ class SwapRequestStatusChip extends StatelessWidget {
       SwapRequestStatus.accepted => (t.statusAccepted, AppTheme.clubsCreateActionColor),
       SwapRequestStatus.declined => (t.statusDeclined, AppTheme.swapStatusDeclined),
       SwapRequestStatus.completed => (t.statusCompleted, AppTheme.swapStatusCompleted),
+      SwapRequestStatus.cancelled => (t.statusCancelled, AppTheme.swapStatusCancelled),
     };
 
     return Container(

@@ -120,6 +120,40 @@ abstract class AppStrings {
   String get upgradeToPremiumForUnlimitedBooks;
   String get addBookSuccess;
   String get upgradeToPremium;
+  String get addBookSectionBookCover;
+  String get addBookSectionBookDetails;
+  String get addBookSectionClassification;
+  String get addBookSectionDescription;
+  String get addBookSectionLocation;
+  String get addBookTapToAddPhoto;
+  String get addBookGoogleSearchHint;
+  String get addBookTitleHint;
+  String get addBookAuthorHint;
+  String get addBookDescriptionHint;
+  String get addBookCityNameLabel;
+  String get addBookCityNameHint;
+  String get addBookGenreNameLabel;
+  String get addBookGenreNameHint;
+  String get addBookLanguageNameLabel;
+  String get addBookLanguageNameHint;
+  String addBookGenreSummary(String name);
+  String addBookLanguageSummary(String name);
+  String addBookCitySummary(String name);
+  String addBookNeighborhoodSummary(String name);
+  String get addBookTitleRequired;
+  String get addBookAuthorRequired;
+  String get addBookGenreRequired;
+  String get addBookBookLanguageRequired;
+  String get addBookConditionRequired;
+  String get addBookCityRequired;
+  String get addBookNeighborhoodRequired;
+  String get addBookPleaseEnterGenreName;
+  String get addBookPleaseEnterLanguageName;
+  String get addBookPleaseEnterCityName;
+  String get addBookPleaseEnterNeighborhoodName;
+  String get imagePickerGallery;
+  String get imagePickerCamera;
+  String get googleBooksNoResults;
 
   // Swap Feed (Home)
   String get searchBooksHint;
@@ -148,6 +182,7 @@ abstract class AppStrings {
   String get statusAccepted;
   String get statusDeclined;
   String get statusCompleted;
+  String get statusCancelled;
   String get accept;
   String get decline;
   String get declineReason;
@@ -167,6 +202,12 @@ abstract class AppStrings {
   String youAndPerson(String name);
   String get swapAcceptedWithCheck;
   String get markAsComplete;
+  String get cancelSwap;
+  String get cancelSwapConfirm;
+  String get swapCancelledMessage;
+  String get tapToManageAccepted;
+  /// e.g. "12 km" on request cards.
+  String swapRequestDistanceKm(int km);
   String get youHaveConfirmed;
   String waitingForToConfirm(String name);
   String get swapCompletedMessage;
@@ -188,6 +229,19 @@ abstract class AppStrings {
   String membersCount(int count);
   String get messages;
   String get noMessagesYet;
+  /// Chat date dividers (relative to calendar day).
+  String get chatDateToday;
+  String get chatDateYesterday;
+  String get chatInputHint;
+  String get chatSendTooltip;
+  String get chatScreenTitle;
+  String get chatErrorLoadingConversation;
+  String get chatConversationNotFound;
+  String get chatErrorLoadingMessages;
+  String get chatMessageSendingSlow;
+  String get chatMessageSendFailed;
+  String get chatSwapAcceptedSnack;
+  String get chatSwapAcceptFailed;
   String get startConversation;
   String get noClubsYet;
   String get joinFirstBookClub;
@@ -223,6 +277,28 @@ abstract class AppStrings {
   String get deleteReplyTitle;
   String get deleteReplyConfirm;
   String get replyDeleted;
+  /// Discussion thread screen (app bar + empty/error states).
+  String get discussionScreenTitle;
+  String get discussionNotFound;
+  String get discussionReplyTakingLong;
+  String get discussionReplyPostFailed;
+  String get discussionNoRepliesYet;
+  String get discussionBeFirstToReply;
+  String get discussionErrorLoadingReplies;
+  String get discussionWriteReplyHint;
+  String get discussionErrorLoading;
+  String get discussionFailedDelete;
+  String get replyFailedDelete;
+  /// Club detail: discussions section + start-discussion composer.
+  String get clubDiscussionsTitle;
+  String get clubNoDiscussionsYet;
+  String get clubBeFirstDiscussion;
+  String get clubDiscussionsLoadError;
+  String get clubDiscussionInputHint;
+  String get clubDiscussionPostTakingLong;
+  String get clubDiscussionPostFailed;
+  /// Create club / clubs filter: language dropdown label.
+  String get clubLanguageFieldLabel;
   String get navTabProfile;
   /// Alias for nav tab (e.g. tests/semantics). Same as [navTabHome].
   String get home;
@@ -514,6 +590,75 @@ class _AppStringsEn extends AppStrings {
   String get addBookSuccess => 'Book added successfully.';
   @override
   String get upgradeToPremium => 'Upgrade to Premium';
+  @override
+  String get addBookSectionBookCover => 'Book cover';
+  @override
+  String get addBookSectionBookDetails => 'Book details';
+  @override
+  String get addBookSectionClassification => 'Classification';
+  @override
+  String get addBookSectionDescription => 'Description';
+  @override
+  String get addBookSectionLocation => 'Location';
+  @override
+  String get addBookTapToAddPhoto => 'Tap to add photo';
+  @override
+  String get addBookGoogleSearchHint => 'e.g. Book title or author';
+  @override
+  String get addBookTitleHint => 'Book title';
+  @override
+  String get addBookAuthorHint => 'Author name';
+  @override
+  String get addBookDescriptionHint => 'Short description';
+  @override
+  String get addBookCityNameLabel => 'City name';
+  @override
+  String get addBookCityNameHint => 'e.g. Mansoura, Tanta';
+  @override
+  String get addBookGenreNameLabel => 'Genre name';
+  @override
+  String get addBookGenreNameHint => 'e.g. Children\'s books, cookbooks';
+  @override
+  String get addBookLanguageNameLabel => 'Language name';
+  @override
+  String get addBookLanguageNameHint => 'e.g. French, Spanish';
+  @override
+  String addBookGenreSummary(String name) => 'Genre: $name';
+  @override
+  String addBookLanguageSummary(String name) => 'Language: $name';
+  @override
+  String addBookCitySummary(String name) => 'City: $name';
+  @override
+  String addBookNeighborhoodSummary(String name) => 'Neighborhood: $name';
+  @override
+  String get addBookTitleRequired => 'Title is required';
+  @override
+  String get addBookAuthorRequired => 'Author is required';
+  @override
+  String get addBookGenreRequired => 'Genre is required';
+  @override
+  String get addBookBookLanguageRequired => 'Language is required';
+  @override
+  String get addBookConditionRequired => 'Condition is required';
+  @override
+  String get addBookCityRequired => 'City is required';
+  @override
+  String get addBookNeighborhoodRequired => 'Neighborhood is required';
+  @override
+  String get addBookPleaseEnterGenreName => 'Please enter a genre name';
+  @override
+  String get addBookPleaseEnterLanguageName => 'Please enter a language name';
+  @override
+  String get addBookPleaseEnterCityName => 'Please enter a city name';
+  @override
+  String get addBookPleaseEnterNeighborhoodName =>
+      'Please enter a neighborhood name';
+  @override
+  String get imagePickerGallery => 'Gallery';
+  @override
+  String get imagePickerCamera => 'Camera';
+  @override
+  String get googleBooksNoResults => 'No results';
 
   // Swap Feed (Home)
   @override
@@ -571,6 +716,8 @@ class _AppStringsEn extends AppStrings {
   @override
   String get statusCompleted => 'Completed';
   @override
+  String get statusCancelled => 'Cancelled';
+  @override
   String get accept => 'Accept';
   @override
   String get decline => 'Decline';
@@ -588,6 +735,16 @@ class _AppStringsEn extends AppStrings {
   String get swapAcceptedWithCheck => 'Swap accepted! ✅';
   @override
   String get markAsComplete => 'Mark as complete';
+  @override
+  String get cancelSwap => 'Cancel swap';
+  @override
+  String get cancelSwapConfirm => 'Are you sure you want to cancel this swap?';
+  @override
+  String get swapCancelledMessage => 'Swap cancelled.';
+  @override
+  String get tapToManageAccepted => 'Tap to complete or cancel';
+  @override
+  String swapRequestDistanceKm(int km) => '${km.toStringAsFixed(0)} km';
   @override
   String get youHaveConfirmed => 'You\'ve confirmed';
   @override
@@ -642,6 +799,32 @@ class _AppStringsEn extends AppStrings {
   String get messages => 'Messages';
   @override
   String get noMessagesYet => 'No messages yet';
+  @override
+  String get chatDateToday => 'Today';
+  @override
+  String get chatDateYesterday => 'Yesterday';
+  @override
+  String get chatInputHint => 'Type a message…';
+  @override
+  String get chatSendTooltip => 'Send message';
+  @override
+  String get chatScreenTitle => 'Chat';
+  @override
+  String get chatErrorLoadingConversation =>
+      'Error loading conversation';
+  @override
+  String get chatConversationNotFound => 'Conversation not found';
+  @override
+  String get chatErrorLoadingMessages => 'Error loading messages';
+  @override
+  String get chatMessageSendingSlow =>
+      'Message is taking longer than expected…';
+  @override
+  String get chatMessageSendFailed => 'Failed to send message';
+  @override
+  String get chatSwapAcceptedSnack => 'Swap request accepted';
+  @override
+  String get chatSwapAcceptFailed => 'Failed to accept swap request';
   @override
   String get startConversation => 'Start a conversation!';
   @override
@@ -706,6 +889,45 @@ class _AppStringsEn extends AppStrings {
       'Are you sure you want to delete this reply?';
   @override
   String get replyDeleted => 'Reply deleted';
+  @override
+  String get discussionScreenTitle => 'Discussion';
+  @override
+  String get discussionNotFound => 'Discussion not found';
+  @override
+  String get discussionReplyTakingLong => 'Reply is taking longer than expected...';
+  @override
+  String get discussionReplyPostFailed => 'Failed to post reply';
+  @override
+  String get discussionNoRepliesYet => 'No replies yet';
+  @override
+  String get discussionBeFirstToReply => 'Be the first to reply!';
+  @override
+  String get discussionErrorLoadingReplies => 'Error loading replies';
+  @override
+  String get discussionWriteReplyHint => 'Write a reply...';
+  @override
+  String get discussionErrorLoading => 'Error loading discussion';
+  @override
+  String get discussionFailedDelete => 'Could not delete the discussion.';
+  @override
+  String get replyFailedDelete => 'Could not delete the reply.';
+  @override
+  String get clubDiscussionsTitle => 'Discussions';
+  @override
+  String get clubNoDiscussionsYet => 'No discussions yet';
+  @override
+  String get clubBeFirstDiscussion => 'Be the first to start a discussion!';
+  @override
+  String get clubDiscussionsLoadError => 'Error loading discussions';
+  @override
+  String get clubDiscussionInputHint => 'Share your thoughts...';
+  @override
+  String get clubDiscussionPostTakingLong =>
+      'Discussion is taking longer than expected...';
+  @override
+  String get clubDiscussionPostFailed => 'Failed to post discussion';
+  @override
+  String get clubLanguageFieldLabel => 'Club language';
   @override
   String get navTabProfile => 'Profile';
   @override
@@ -787,11 +1009,11 @@ class _AppStringsEn extends AppStrings {
   String clubLanguageOptionLabel(String key) {
     switch (key) {
       case 'English':
-        return 'ENG';
+        return 'English';
       case 'Arabic':
-        return 'ARB';
+        return 'Arabic';
       case 'Both':
-        return 'ENG & ARB';
+        return 'English & Arabic';
       default:
         return key;
     }
@@ -1028,6 +1250,75 @@ class _AppStringsAr extends AppStrings {
   String get addBookSuccess => 'تمت إضافة الكتاب بنجاح.';
   @override
   String get upgradeToPremium => 'ترقية إلى Premium';
+  @override
+  String get addBookSectionBookCover => 'غلاف الكتاب';
+  @override
+  String get addBookSectionBookDetails => 'تفاصيل الكتاب';
+  @override
+  String get addBookSectionClassification => 'التصنيف';
+  @override
+  String get addBookSectionDescription => 'الوصف';
+  @override
+  String get addBookSectionLocation => 'الموقع';
+  @override
+  String get addBookTapToAddPhoto => 'اضغط لإضافة صورة';
+  @override
+  String get addBookGoogleSearchHint => 'مثال: عنوان الكتاب أو المؤلف';
+  @override
+  String get addBookTitleHint => 'عنوان الكتاب';
+  @override
+  String get addBookAuthorHint => 'اسم المؤلف';
+  @override
+  String get addBookDescriptionHint => 'وصف قصير';
+  @override
+  String get addBookCityNameLabel => 'اسم المدينة';
+  @override
+  String get addBookCityNameHint => 'مثال: المنصورة، طنطا';
+  @override
+  String get addBookGenreNameLabel => 'اسم النوع';
+  @override
+  String get addBookGenreNameHint => 'مثال: أطفال، طبخ';
+  @override
+  String get addBookLanguageNameLabel => 'اسم اللغة';
+  @override
+  String get addBookLanguageNameHint => 'مثال: فرنسي، إسباني';
+  @override
+  String addBookGenreSummary(String name) => 'النوع: $name';
+  @override
+  String addBookLanguageSummary(String name) => 'اللغة: $name';
+  @override
+  String addBookCitySummary(String name) => 'المدينة: $name';
+  @override
+  String addBookNeighborhoodSummary(String name) => 'المنطقة: $name';
+  @override
+  String get addBookTitleRequired => 'العنوان مطلوب';
+  @override
+  String get addBookAuthorRequired => 'المؤلف مطلوب';
+  @override
+  String get addBookGenreRequired => 'النوع مطلوب';
+  @override
+  String get addBookBookLanguageRequired => 'لغة الكتاب مطلوبة';
+  @override
+  String get addBookConditionRequired => 'الحالة مطلوبة';
+  @override
+  String get addBookCityRequired => 'المدينة مطلوبة';
+  @override
+  String get addBookNeighborhoodRequired => 'المنطقة مطلوبة';
+  @override
+  String get addBookPleaseEnterGenreName => 'يرجى إدخال اسم النوع';
+  @override
+  String get addBookPleaseEnterLanguageName => 'يرجى إدخال اسم اللغة';
+  @override
+  String get addBookPleaseEnterCityName => 'يرجى إدخال اسم المدينة';
+  @override
+  String get addBookPleaseEnterNeighborhoodName =>
+      'يرجى إدخال اسم المنطقة';
+  @override
+  String get imagePickerGallery => 'المعرض';
+  @override
+  String get imagePickerCamera => 'الكاميرا';
+  @override
+  String get googleBooksNoResults => 'لا توجد نتائج';
 
   // Swap Feed (Home)
   @override
@@ -1085,6 +1376,8 @@ class _AppStringsAr extends AppStrings {
   @override
   String get statusCompleted => 'مكتمل';
   @override
+  String get statusCancelled => 'ملغى';
+  @override
   String get accept => 'قبول';
   @override
   String get decline => 'رفض';
@@ -1102,6 +1395,16 @@ class _AppStringsAr extends AppStrings {
   String get swapAcceptedWithCheck => 'تم قبول التبديل! ✅';
   @override
   String get markAsComplete => 'تعيين كمكتمل';
+  @override
+  String get cancelSwap => 'إلغاء التبديل';
+  @override
+  String get cancelSwapConfirm => 'هل أنت متأكد من إلغاء هذا التبديل؟';
+  @override
+  String get swapCancelledMessage => 'تم إلغاء التبديل.';
+  @override
+  String get tapToManageAccepted => 'اضغط للإكمال أو الإلغاء';
+  @override
+  String swapRequestDistanceKm(int km) => '${km.toStringAsFixed(0)} كم';
   @override
   String get youHaveConfirmed => 'لقد أكدت';
   @override
@@ -1156,6 +1459,31 @@ class _AppStringsAr extends AppStrings {
   String get messages => 'الرسائل';
   @override
   String get noMessagesYet => 'لا توجد رسائل بعد';
+  @override
+  String get chatDateToday => 'اليوم';
+  @override
+  String get chatDateYesterday => 'أمس';
+  @override
+  String get chatInputHint => 'اكتب رسالة…';
+  @override
+  String get chatSendTooltip => 'إرسال الرسالة';
+  @override
+  String get chatScreenTitle => 'محادثة';
+  @override
+  String get chatErrorLoadingConversation => 'تعذر تحميل المحادثة';
+  @override
+  String get chatConversationNotFound => 'لم يُعثر على المحادثة';
+  @override
+  String get chatErrorLoadingMessages => 'تعذر تحميل الرسائل';
+  @override
+  String get chatMessageSendingSlow =>
+      'الرسالة تستغرق وقتاً أطول من المتوقع…';
+  @override
+  String get chatMessageSendFailed => 'فشل إرسال الرسالة';
+  @override
+  String get chatSwapAcceptedSnack => 'تم قبول طلب التبديل';
+  @override
+  String get chatSwapAcceptFailed => 'تعذر قبول طلب التبديل';
   @override
   String get startConversation => 'ابدأ محادثة!';
   @override
@@ -1221,6 +1549,45 @@ class _AppStringsAr extends AppStrings {
   String get deleteReplyConfirm => 'هل أنت متأكد أنك تريد حذف هذا الرد؟';
   @override
   String get replyDeleted => 'تم حذف الرد';
+  @override
+  String get discussionScreenTitle => 'النقاش';
+  @override
+  String get discussionNotFound => 'لم يُعثر على النقاش';
+  @override
+  String get discussionReplyTakingLong => 'الرد يستغرق وقتاً أطول من المتوقع...';
+  @override
+  String get discussionReplyPostFailed => 'تعذر إرسال الرد';
+  @override
+  String get discussionNoRepliesYet => 'لا توجد ردود بعد';
+  @override
+  String get discussionBeFirstToReply => 'كن أول من يرد!';
+  @override
+  String get discussionErrorLoadingReplies => 'تعذر تحميل الردود';
+  @override
+  String get discussionWriteReplyHint => 'اكتب رداً...';
+  @override
+  String get discussionErrorLoading => 'تعذر تحميل النقاش';
+  @override
+  String get discussionFailedDelete => 'تعذر حذف النقاش.';
+  @override
+  String get replyFailedDelete => 'تعذر حذف الرد.';
+  @override
+  String get clubDiscussionsTitle => 'النقاشات';
+  @override
+  String get clubNoDiscussionsYet => 'لا توجد نقاشات بعد';
+  @override
+  String get clubBeFirstDiscussion => 'كن أول من يبدأ نقاشاً!';
+  @override
+  String get clubDiscussionsLoadError => 'تعذر تحميل النقاشات';
+  @override
+  String get clubDiscussionInputHint => 'شارك أفكارك...';
+  @override
+  String get clubDiscussionPostTakingLong =>
+      'إرسال النقاش يستغرق وقتاً أطول من المتوقع...';
+  @override
+  String get clubDiscussionPostFailed => 'تعذر نشر النقاش';
+  @override
+  String get clubLanguageFieldLabel => 'لغة النادي';
   @override
   String get navTabProfile => 'الملف';
   @override
@@ -1386,11 +1753,11 @@ class _AppStringsAr extends AppStrings {
   String clubLanguageOptionLabel(String key) {
     switch (key) {
       case 'English':
-        return 'ENG';
+        return 'الإنجليزية';
       case 'Arabic':
-        return 'ARB';
+        return 'العربية';
       case 'Both':
-        return 'ENG & ARB';
+        return 'عربي وإنجليزي';
       default:
         return key;
     }

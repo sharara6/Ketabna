@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/swap_requests/data/repositories/swap_requests_repository.dart';
@@ -8,8 +10,23 @@ final swapRequestsRepositoryProvider = Provider<SwapRequestsRepository>((ref) {
 });
 
 /// One swap request by id (detail screen).
+///
+/// Matches [receivedRequestsProvider]/[sentRequestsProvider]: only attaches to Firestore after
+/// auth has resolved, so rules always see a signed-in user (fixes permission-denied on Received).
 final swapRequestProvider = StreamProvider.family<SwapRequestModel?, String>((ref, requestId) {
-  return ref.read(swapRequestsRepositoryProvider).streamSwapRequest(requestId);
+  final auth = ref.watch(authStateProvider);
+  return auth.when(
+    data: (user) {
+      if (user == null) return Stream.value(null);
+      return ref.read(swapRequestsRepositoryProvider).streamSwapRequest(requestId);
+    },
+    loading: () {
+      final controller = StreamController<SwapRequestModel?>();
+      ref.onDispose(controller.close);
+      return controller.stream;
+    },
+    error: (err, stack) => Stream<SwapRequestModel?>.error(err, stack),
+  );
 });
 
 /// Stream of requests received by current user (ownerId == current user).
@@ -36,7 +53,19 @@ final pendingReceivedCountProvider = StreamProvider<int>((ref) {
 /// Swap request linked to this conversation (for chat "Mark as complete").
 final swapRequestByConversationIdProvider =
     StreamProvider.family<SwapRequestModel?, String>((ref, conversationId) {
-  return ref
-      .read(swapRequestsRepositoryProvider)
-      .streamSwapRequestByConversationId(conversationId);
+  final auth = ref.watch(authStateProvider);
+  return auth.when(
+    data: (user) {
+      if (user == null) return Stream.value(null);
+      return ref
+          .read(swapRequestsRepositoryProvider)
+          .streamSwapRequestByConversationId(conversationId);
+    },
+    loading: () {
+      final controller = StreamController<SwapRequestModel?>();
+      ref.onDispose(controller.close);
+      return controller.stream;
+    },
+    error: (err, stack) => Stream<SwapRequestModel?>.error(err, stack),
+  );
 });

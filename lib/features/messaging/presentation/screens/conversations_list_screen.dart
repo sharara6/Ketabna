@@ -11,8 +11,8 @@ import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/messaging/domain/models/conversation_model.dart';
+import 'package:ketabna/core/utils/timeago_format.dart';
 import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
-import 'package:timeago/timeago.dart' as timeago;
 
 class ConversationsListScreen extends ConsumerWidget {
   const ConversationsListScreen({super.key});
@@ -159,7 +159,7 @@ class ConversationsListScreen extends ConsumerWidget {
     if (MainShellScope.isInShell(context)) return body;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Messages'),
+        title: Text(t.messages),
         centerTitle: true,
       ),
       body: body,
@@ -178,6 +178,7 @@ class _ConversationTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final locale = ref.watch(localeProvider);
     final otherUserId = conversation.getOtherUserId(currentUserId);
     final otherUserName = conversation.getOtherUserName(currentUserId);
     final storedPhoto = conversation.getOtherUserPhoto(currentUserId);
@@ -246,7 +247,7 @@ class _ConversationTile extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
           Text(
-            timeago.format(conversation.lastMessageAt),
+            formatTimeAgo(conversation.lastMessageAt, locale),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: hasUnread
                       ? Theme.of(context).colorScheme.primary

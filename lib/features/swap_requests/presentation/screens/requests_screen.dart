@@ -9,27 +9,20 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
+import 'package:ketabna/core/utils/timeago_format.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 import 'package:ketabna/features/swap_requests/presentation/widgets/swap_pair_avatars.dart';
 import 'package:ketabna/features/swap_requests/presentation/widgets/swap_request_status_chip.dart';
 
-String _swapRequestTimeAgo(DateTime dateTime) {
-  final now = DateTime.now();
-  final diff = now.difference(dateTime);
-  if (diff.inDays > 0) return '${diff.inDays}d ago';
-  if (diff.inHours > 0) return '${diff.inHours}h ago';
-  if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
-  return 'Just now';
-}
-
 /// List card header: avatars + name/time (bottom-aligned with avatars) + optional distance + status on the far side.
 Widget _swapRequestCardHeader({
   required ThemeData theme,
   required Widget avatars,
   required String youAndName,
-  required DateTime createdAt,
+  required String timeAgoLabel,
+  required AppStrings t,
   required Widget statusChip,
   double distanceKm = 0,
 }) {
@@ -55,7 +48,7 @@ Widget _swapRequestCardHeader({
               overflow: TextOverflow.ellipsis,
             ),
             Text(
-              _swapRequestTimeAgo(createdAt),
+              timeAgoLabel,
               style: theme.textTheme.bodySmall?.copyWith(
                 fontSize: 10,
                 height: 1.2,
@@ -73,7 +66,7 @@ Widget _swapRequestCardHeader({
         ),
         const SizedBox(width: 4),
         Text(
-          '${distanceKm.toStringAsFixed(0)} km',
+          t.swapRequestDistanceKm(distanceKm.round()),
           style: theme.textTheme.bodySmall?.copyWith(
             fontSize: 10,
             color: theme.colorScheme.onSurfaceVariant,
@@ -329,6 +322,7 @@ class _ReceivedRequestCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final locale = ref.watch(localeProvider);
     final myPhoto = ref.watch(currentUserDataProvider).valueOrNull?.photoUrl;
 
     return Card(
@@ -349,7 +343,8 @@ class _ReceivedRequestCard extends ConsumerWidget {
                   backgroundColor: theme.colorScheme.primaryContainer,
                 ),
                 youAndName: t.youAndPerson(request.requesterName),
-                createdAt: request.createdAt,
+                timeAgoLabel: formatTimeAgo(request.createdAt, locale),
+                t: t,
                 statusChip: SwapRequestStatusChip(theme: theme, status: request.status, t: t),
                 distanceKm: request.distance,
               ),
@@ -369,6 +364,8 @@ class _ReceivedRequestCard extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
+              if (request.status == SwapRequestStatus.accepted)
+                _AcceptedActionHint(t: t, theme: theme),
             ],
           ),
         ),
@@ -386,6 +383,7 @@ class _SentRequestCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final locale = ref.watch(localeProvider);
     final myPhoto = ref.watch(currentUserDataProvider).valueOrNull?.photoUrl;
 
     return Card(
@@ -406,7 +404,8 @@ class _SentRequestCard extends ConsumerWidget {
                   backgroundColor: theme.colorScheme.primaryContainer,
                 ),
                 youAndName: t.youAndPerson(request.ownerName),
-                createdAt: request.createdAt,
+                timeAgoLabel: formatTimeAgo(request.createdAt, locale),
+                t: t,
                 statusChip: SwapRequestStatusChip(theme: theme, status: request.status, t: t),
                 distanceKm: request.distance,
               ),
@@ -415,8 +414,50 @@ class _SentRequestCard extends ConsumerWidget {
                 requestedCoverUrl: request.requestedBookCover,
                 offeredCoverUrl: request.offeredBookCover,
               ),
+              if (request.status == SwapRequestStatus.accepted)
+                _AcceptedActionHint(t: t, theme: theme),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown at the bottom of accepted-swap cards to let users know they should tap.
+class _AcceptedActionHint extends StatelessWidget {
+  const _AcceptedActionHint({required this.t, required this.theme});
+
+  final AppStrings t;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppTheme.clubsCreateActionColor.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.touch_app_outlined,
+              size: 14,
+              color: AppTheme.clubsCreateActionColor,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              t.tapToManageAccepted,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: AppTheme.clubsCreateActionColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -432,6 +473,7 @@ class _HistoryRequestCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final locale = ref.watch(localeProvider);
     final isOwner = ref.watch(currentUserProvider)?.uid == request.ownerId;
     final otherName = isOwner ? request.requesterName : request.ownerName;
     final otherPhoto = isOwner ? request.requesterPhoto : request.ownerPhoto;
@@ -455,7 +497,8 @@ class _HistoryRequestCard extends ConsumerWidget {
                   backgroundColor: theme.colorScheme.primaryContainer,
                 ),
                 youAndName: t.youAndPerson(otherName),
-                createdAt: request.createdAt,
+                timeAgoLabel: formatTimeAgo(request.createdAt, locale),
+                t: t,
                 statusChip: SwapRequestStatusChip(theme: theme, status: request.status, t: t),
                 distanceKm: request.distance,
               ),

@@ -6,6 +6,7 @@ enum SwapRequestStatus {
   accepted,
   declined,
   completed,
+  cancelled,
 }
 
 /// Swap request document: swapRequests/{requestId}.
@@ -99,6 +100,8 @@ class SwapRequestModel {
         return SwapRequestStatus.declined;
       case 'completed':
         return SwapRequestStatus.completed;
+      case 'cancelled':
+        return SwapRequestStatus.cancelled;
       default:
         return SwapRequestStatus.pending;
     }

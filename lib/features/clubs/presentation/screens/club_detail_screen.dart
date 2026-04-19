@@ -21,7 +21,7 @@ import 'package:ketabna/features/clubs/data/repositories/clubs_repository.dart';
 import 'package:ketabna/features/clubs/domain/models/book_club_model.dart';
 import 'package:ketabna/features/clubs/domain/models/discussion_model.dart';
 import 'package:ketabna/features/clubs/presentation/providers/clubs_provider.dart';
-import 'package:timeago/timeago.dart' as timeago;
+import 'package:ketabna/core/utils/timeago_format.dart';
 
 class ClubDetailScreen extends ConsumerStatefulWidget {
   final String clubId;
@@ -237,14 +237,14 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
       if (mounted) {
         ref.invalidate(clubDiscussionsProvider(widget.clubId));
       }
-    }).timeout(
+    }    ).timeout(
       const Duration(seconds: 10),
       onTimeout: () {
-        // Timeout - show warning but don't fail completely
+        final t = AppStrings.get(ref.read(localeProvider));
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Discussion is taking longer than expected...'),
+              content: Text(t.clubDiscussionPostTakingLong),
               backgroundColor: Theme.of(context).colorScheme.tertiary,
             ),
           );
@@ -252,18 +252,19 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
         throw Exception('Timeout');
       },
     ).catchError((e) {
-      // Only show error if something actually went wrong
+      final t = AppStrings.get(ref.read(localeProvider));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to post discussion: ${e.toString().replaceAll('Exception: ', '')}'),
+            content: Text(
+              '${t.clubDiscussionPostFailed}: ${e.toString().replaceAll('Exception: ', '')}',
+            ),
             backgroundColor: Theme.of(context).colorScheme.error,
             duration: const Duration(seconds: 4),
             action: SnackBarAction(
-              label: 'Retry',
+              label: t.retry,
               textColor: Colors.white,
               onPressed: () {
-                // Restore the text for retry
                 _discussionController.text = content;
               },
             ),
@@ -378,7 +379,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                         Padding(
                           padding: AppSpacing.screenPage,
                           child: Text(
-                            'Discussions',
+                            t.clubDiscussionsTitle,
                             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -404,7 +405,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                                 ),
                                 const SizedBox(height: 16),
                                 Text(
-                                  'No discussions yet',
+                                  t.clubNoDiscussionsYet,
                                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                                         color: Theme.of(context)
                                             .colorScheme
@@ -413,9 +414,9 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                                 ),
                                 if (isMember) ...[
                                   const SizedBox(height: 8),
-                                  const Text(
-                                    'Be the first to start a discussion!',
-                                    style: TextStyle(fontSize: 14),
+                                  Text(
+                                    t.clubBeFirstDiscussion,
+                                    style: const TextStyle(fontSize: 14),
                                   ),
                                 ],
                               ],
@@ -486,7 +487,8 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                         error: (err, _) => Padding(
                           padding: AppSpacing.screenPage,
                           child: Text(
-                            'Error loading discussions: $err',
+                            '${t.clubDiscussionsLoadError}: $err',
+                            textAlign: TextAlign.start,
                             style: TextStyle(color: Theme.of(context).colorScheme.error),
                           ),
                         ),
@@ -528,7 +530,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                             child: TextField(
                               controller: _discussionController,
                               decoration: InputDecoration(
-                                hintText: 'Share your thoughts...',
+                                hintText: t.clubDiscussionInputHint,
                                 hintStyle: TextStyle(
                                   color: Theme.of(context)
                                       .colorScheme
@@ -1121,7 +1123,7 @@ class _DiscussionCard extends ConsumerWidget {
                         ],
                       ),
                       Text(
-                        timeago.format(discussion.createdAt),
+                        formatTimeAgo(discussion.createdAt, locale),
                         style: TextStyle(
                           fontSize: 12,
                           color: metaColor,
@@ -1164,6 +1166,7 @@ class _DiscussionCard extends ConsumerWidget {
             const SizedBox(height: 12),
             Text(
               discussion.content,
+              textAlign: TextAlign.start,
               style: const TextStyle(fontSize: 15, height: 1.5),
             ),
             const SizedBox(height: 12),
@@ -1179,11 +1182,14 @@ class _DiscussionCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  t.discussionReplies(discussion.repliesCount),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: DiscussionUi.replyRowColor,
+                Expanded(
+                  child: Text(
+                    t.discussionReplies(discussion.repliesCount),
+                    textAlign: TextAlign.start,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: DiscussionUi.replyRowColor,
+                    ),
                   ),
                 ),
               ],

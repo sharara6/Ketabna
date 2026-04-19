@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/constants/discussion_assets.dart';
+import 'package:ketabna/core/utils/timeago_format.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
@@ -13,7 +14,6 @@ import 'package:ketabna/features/clubs/data/repositories/clubs_repository.dart';
 import 'package:ketabna/features/clubs/domain/models/discussion_model.dart';
 import 'package:ketabna/features/clubs/domain/models/reply_model.dart';
 import 'package:ketabna/features/clubs/presentation/providers/clubs_provider.dart';
-import 'package:timeago/timeago.dart' as timeago;
 
 class DiscussionThreadScreen extends ConsumerStatefulWidget {
   final String discussionId;
@@ -68,11 +68,11 @@ class _DiscussionThreadScreenState
     ).timeout(
       const Duration(seconds: 10),
       onTimeout: () {
-        // Timeout - show warning but don't fail completely
+        final t = AppStrings.get(ref.read(localeProvider));
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Reply is taking longer than expected...'),
+              content: Text(t.discussionReplyTakingLong),
               backgroundColor: Theme.of(context).colorScheme.tertiary,
             ),
           );
@@ -80,18 +80,19 @@ class _DiscussionThreadScreenState
         throw Exception('Timeout');
       },
     ).catchError((e) {
-      // Only show error if something actually went wrong
+      final t = AppStrings.get(ref.read(localeProvider));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to post reply: ${e.toString().replaceAll('Exception: ', '')}'),
+            content: Text(
+              '${t.discussionReplyPostFailed}: ${e.toString().replaceAll('Exception: ', '')}',
+            ),
             backgroundColor: Theme.of(context).colorScheme.error,
             duration: const Duration(seconds: 4),
             action: SnackBarAction(
-              label: 'Retry',
+              label: t.retry,
               textColor: Colors.white,
               onPressed: () {
-                // Restore the text for retry
                 _replyController.text = content;
               },
             ),
@@ -146,7 +147,7 @@ class _DiscussionThreadScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to delete: $e'),
+          content: Text(t.discussionFailedDelete),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -200,7 +201,7 @@ class _DiscussionThreadScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to delete: $e'),
+          content: Text(t.replyFailedDelete),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -218,7 +219,7 @@ class _DiscussionThreadScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Discussion'),
+        title: Text(t.discussionScreenTitle),
         centerTitle: true,
       ),
       body: discussionAsync.when(
@@ -235,7 +236,7 @@ class _DiscussionThreadScreenState
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Discussion not found',
+                    t.discussionNotFound,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ],
@@ -284,12 +285,15 @@ class _DiscussionThreadScreenState
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Text(
-                                t.discussionReplies(discussion.repliesCount),
-                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: DiscussionUi.replyRowColor,
-                                    ),
+                              Expanded(
+                                child: Text(
+                                  t.discussionReplies(discussion.repliesCount),
+                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: DiscussionUi.replyRowColor,
+                                      ),
+                                  textAlign: TextAlign.start,
+                                ),
                               ),
                             ],
                           ),
@@ -313,7 +317,7 @@ class _DiscussionThreadScreenState
                                     ),
                                     const SizedBox(height: 16),
                                     Text(
-                                      'No replies yet',
+                                      t.discussionNoRepliesYet,
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodyLarge
@@ -325,7 +329,7 @@ class _DiscussionThreadScreenState
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      'Be the first to reply!',
+                                      t.discussionBeFirstToReply,
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodyMedium
@@ -365,7 +369,8 @@ class _DiscussionThreadScreenState
                           error: (error, stack) => Padding(
                             padding: AppSpacing.screenPage,
                             child: Text(
-                              'Error loading replies: $error',
+                              '${t.discussionErrorLoadingReplies}: $error',
+                              textAlign: TextAlign.start,
                               style: TextStyle(
                                 color: Theme.of(context).colorScheme.error,
                               ),
@@ -409,7 +414,7 @@ class _DiscussionThreadScreenState
                             child: TextField(
                               controller: _replyController,
                               decoration: InputDecoration(
-                                hintText: 'Write a reply...',
+                                hintText: t.discussionWriteReplyHint,
                                 hintStyle: TextStyle(
                                   color: Theme.of(context)
                                       .colorScheme
@@ -502,7 +507,7 @@ class _DiscussionThreadScreenState
               ),
               const SizedBox(height: 16),
               Text(
-                'Error loading discussion',
+                t.discussionErrorLoading,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
@@ -586,7 +591,7 @@ class _DiscussionCard extends ConsumerWidget {
                       ],
                     ),
                     Text(
-                      timeago.format(discussion.createdAt),
+                      formatTimeAgo(discussion.createdAt, locale),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: metaColor,
                           ),
@@ -606,6 +611,7 @@ class _DiscussionCard extends ConsumerWidget {
           const SizedBox(height: 12),
           Text(
             discussion.content,
+            textAlign: TextAlign.start,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
         ],
@@ -652,9 +658,9 @@ class _ReplyCard extends ConsumerWidget {
           // Left indicator line
           Container(
             width: 2,
-            height: null,
+            constraints: const BoxConstraints(minHeight: 48),
             color: Theme.of(context).colorScheme.primaryContainer,
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsetsDirectional.only(end: 12),
           ),
           // Reply content
           Expanded(
@@ -694,7 +700,7 @@ class _ReplyCard extends ConsumerWidget {
                             ],
                           ),
                           Text(
-                            timeago.format(reply.createdAt),
+                            formatTimeAgo(reply.createdAt, locale),
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   color:
                                       Theme.of(context).colorScheme.onSurfaceVariant,
@@ -716,6 +722,7 @@ class _ReplyCard extends ConsumerWidget {
                 // Reply content
                 Text(
                   reply.content,
+                  textAlign: TextAlign.start,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],
@@ -742,7 +749,7 @@ class _ReplyCardSkeleton extends StatelessWidget {
             width: 2,
             height: 60,
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsetsDirectional.only(end: 12),
           ),
           Expanded(
             child: Column(

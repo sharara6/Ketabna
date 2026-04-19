@@ -160,15 +160,20 @@ class SwapRequestDetailScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     SwapRequestStatusChip(theme: theme, status: request.status, t: t),
-                    const Spacer(),
-                    Text(
-                      '${t.swapRequestedOn} · $dateStr',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        '${t.swapRequestedOn} · $dateStr',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.end,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      textAlign: TextAlign.end,
                     ),
                   ],
                 ),
@@ -216,14 +221,27 @@ class SwapRequestDetailScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.xl),
                 if (isOwner && request.status == SwapRequestStatus.pending)
                   _ReceivedOwnerActions(request: request, t: t)
-                else if (request.status == SwapRequestStatus.accepted &&
-                    request.conversationId != null &&
-                    request.conversationId!.isNotEmpty)
-                  FilledButton.icon(
-                    onPressed: () => context.push(AppRoutes.chat(request.conversationId!)),
-                    icon: const Icon(Icons.chat_bubble_outline, size: 20),
-                    label: Text(t.openChat),
+                else if (request.status == SwapRequestStatus.accepted) ...[
+                  _SwapCompletionSection(
+                    request: request,
+                    currentUserId: uid,
+                    partnerName: partnerName,
+                    t: t,
                   ),
+                  if (request.conversationId != null &&
+                      request.conversationId!.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push(AppRoutes.chat(request.conversationId!)),
+                      icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                      label: Text(t.openChat),
+                    ),
+                  ],
+                ] else if (request.status == SwapRequestStatus.completed) ...[
+                  _CompletedBanner(t: t, theme: theme),
+                ] else if (request.status == SwapRequestStatus.cancelled) ...[
+                  _CancelledBanner(t: t, theme: theme),
+                ],
               ],
             ),
           );
@@ -332,6 +350,276 @@ class _DetailBookSection extends StatelessWidget {
         Icons.menu_book,
         color: theme.colorScheme.onSurfaceVariant,
       ),
+    );
+  }
+}
+
+class _CompletedBanner extends StatelessWidget {
+  const _CompletedBanner({required this.t, required this.theme});
+
+  final AppStrings t;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppTheme.swapStatusCompleted.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.check_circle,
+            color: AppTheme.swapStatusCompleted,
+            size: 24,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              t.swapCompletedMessage,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppTheme.swapStatusCompleted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CancelledBanner extends StatelessWidget {
+  const _CancelledBanner({required this.t, required this.theme});
+
+  final AppStrings t;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppTheme.swapStatusCancelled.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.cancel_outlined,
+            color: AppTheme.swapStatusCancelled,
+            size: 24,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              t.swapCancelledMessage,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppTheme.swapStatusCancelled,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SwapCompletionSection extends ConsumerStatefulWidget {
+  const _SwapCompletionSection({
+    required this.request,
+    required this.currentUserId,
+    required this.partnerName,
+    required this.t,
+  });
+
+  final SwapRequestModel request;
+  final String currentUserId;
+  final String partnerName;
+  final AppStrings t;
+
+  @override
+  ConsumerState<_SwapCompletionSection> createState() =>
+      _SwapCompletionSectionState();
+}
+
+class _SwapCompletionSectionState extends ConsumerState<_SwapCompletionSection> {
+  bool _confirming = false;
+  bool _cancelling = false;
+
+  bool get _isRequester => widget.currentUserId == widget.request.requesterId;
+  bool get _iHaveConfirmed =>
+      _isRequester ? widget.request.completedByRequester : widget.request.completedByOwner;
+  bool get _partnerHasConfirmed =>
+      _isRequester ? widget.request.completedByOwner : widget.request.completedByRequester;
+
+  Future<void> _confirmCompletion() async {
+    if (_confirming || _cancelling) return;
+    setState(() => _confirming = true);
+    try {
+      await ref.read(swapRequestsRepositoryProvider).confirmCompletionByUser(
+            requestId: widget.request.id,
+            userId: widget.currentUserId,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(widget.t.youHaveConfirmed)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _confirming = false);
+    }
+  }
+
+  Future<void> _cancelSwap() async {
+    if (_cancelling || _confirming) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(widget.t.cancelSwap),
+        content: Text(widget.t.cancelSwapConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(widget.t.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.swapStatusCancelled,
+            ),
+            child: Text(widget.t.cancelSwap),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _cancelling = true);
+    try {
+      await ref
+          .read(swapRequestsRepositoryProvider)
+          .cancelSwap(requestId: widget.request.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(widget.t.swapCancelledMessage)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final busy = _confirming || _cancelling;
+
+    // Already confirmed — show waiting banner + cancel option
+    if (_iHaveConfirmed) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.hourglass_bottom, color: theme.colorScheme.primary, size: 24),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.t.youHaveConfirmed,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      if (!_partnerHasConfirmed) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.t.waitingForToConfirm(widget.partnerName),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: busy ? null : _cancelSwap,
+            icon: _cancelling
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.cancel_outlined, size: 20),
+            label: Text(widget.t.cancelSwap),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.swapStatusCancelled,
+              side: BorderSide(color: AppTheme.swapStatusCancelled.withValues(alpha: 0.6)),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Not yet confirmed — show both actions side by side
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: busy ? null : _confirmCompletion,
+                icon: _confirming
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.check_circle_outline, size: 20),
+                label: Text(widget.t.markAsComplete),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: busy ? null : _cancelSwap,
+                icon: _cancelling
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.cancel_outlined, size: 20),
+                label: Text(widget.t.cancelSwap),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.swapStatusCancelled,
+                  side: BorderSide(color: AppTheme.swapStatusCancelled.withValues(alpha: 0.6)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
