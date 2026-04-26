@@ -73,9 +73,7 @@ class ClubsRepository {
       }
 
       return query.snapshots().map((snapshot) {
-        return snapshot.docs
-            .map((doc) => BookClub.fromMap(doc.data() as Map<String, dynamic>))
-            .toList();
+        return snapshot.docs.map(BookClub.fromFirestore).toList();
       });
     } catch (e) {
       debugPrint('ClubsRepository.streamPublicClubs: $e');
@@ -88,7 +86,7 @@ class ClubsRepository {
     try {
       final doc = await _firestore.collection(_collection).doc(clubId).get();
       if (!doc.exists) return null;
-      return BookClub.fromMap(doc.data() as Map<String, dynamic>);
+      return BookClub.fromFirestore(doc);
     } catch (e) {
       debugPrint('ClubsRepository.getClub: $e');
       return null;
@@ -104,9 +102,7 @@ class ClubsRepository {
           .orderBy('lastActivityAt', descending: true)
           .snapshots()
           .map((snapshot) {
-        return snapshot.docs
-            .map((doc) => BookClub.fromMap(doc.data() as Map<String, dynamic>))
-            .toList();
+        return snapshot.docs.map(BookClub.fromFirestore).toList();
       });
     } catch (e) {
       debugPrint('ClubsRepository.streamUserClubs: $e');
@@ -185,6 +181,25 @@ class ClubsRepository {
     }
   }
 
+  /// Returns true if [uid1] and [uid2] are both members of at least one common club.
+  Future<bool> areInSameClub(String uid1, String uid2) async {
+    if (uid1 == uid2) return true;
+    try {
+      final snapshot = await _firestore
+          .collection(_collection)
+          .where('memberIds', arrayContains: uid1)
+          .get();
+      for (final doc in snapshot.docs) {
+        final memberIds = List<String>.from(doc.data()['memberIds'] ?? []);
+        if (memberIds.contains(uid2)) return true;
+      }
+      return false;
+    } catch (e) {
+      debugPrint('ClubsRepository.areInSameClub: $e');
+      return false;
+    }
+  }
+
   /// Get count of clubs user has joined (for free user limit check)
   Future<int> getUserClubsCount(String userId) async {
     try {
@@ -205,7 +220,7 @@ class ClubsRepository {
     try {
       final doc = await _firestore.collection(_collection).doc(clubId).get();
       if (!doc.exists) return false;
-      final club = BookClub.fromMap(doc.data() as Map<String, dynamic>);
+      final club = BookClub.fromFirestore(doc);
       return club.memberIds.contains(userId);
     } catch (e) {
       debugPrint('ClubsRepository.isUserMember: $e');

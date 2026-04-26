@@ -10,6 +10,7 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/utils/image_compression.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -113,8 +114,8 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           content: TextField(
             controller: controller,
             decoration: InputDecoration(
-              labelText: 'City name',
-              hintText: 'e.g. Mansoura, Tanta',
+              labelText: t.addBookCityNameLabel,
+              hintText: t.addBookCityNameHint,
             ),
             autofocus: true,
             textCapitalization: TextCapitalization.words,
@@ -183,8 +184,8 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           content: TextField(
             controller: controller,
             decoration: InputDecoration(
-              labelText: 'Genre name',
-              hintText: 'e.g. Children\'s Books, Cookbooks',
+              labelText: t.addBookGenreNameLabel,
+              hintText: t.addBookGenreNameHint,
             ),
             autofocus: true,
             textCapitalization: TextCapitalization.words,
@@ -218,8 +219,8 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           content: TextField(
             controller: controller,
             decoration: InputDecoration(
-              labelText: 'Language name',
-              hintText: 'e.g. French, Spanish',
+              labelText: t.addBookLanguageNameLabel,
+              hintText: t.addBookLanguageNameHint,
             ),
             autofocus: true,
             textCapitalization: TextCapitalization.words,
@@ -243,6 +244,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   }
 
   Future<void> _pickCoverImage() async {
+    final t = AppStrings.get(ref.read(localeProvider));
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       showDragHandle: true,
@@ -255,12 +257,12 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Gallery'),
+              title: Text(t.imagePickerGallery),
               onTap: () => Navigator.pop(context, ImageSource.gallery),
             ),
             ListTile(
               leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text('Camera'),
+              title: Text(t.imagePickerCamera),
               onTap: () => Navigator.pop(context, ImageSource.camera),
             ),
           ],
@@ -313,7 +315,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
         builder: (context, scrollController) => Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: AppSpacing.screenPage,
               child: Text(
                 t.searchGoogleBooks,
                 style: Theme.of(context).textTheme.titleMedium,
@@ -323,7 +325,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
               child: _googleResults.isEmpty
                   ? Center(
                       child: Text(
-                        'No results',
+                        t.googleBooksNoResults,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -418,7 +420,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Could not process image. Try another photo.'),
+                content: Text(t.imageUploadFailedRetry),
                 backgroundColor: Theme.of(context).colorScheme.error,
               ),
             );
@@ -563,7 +565,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                 // Book Cover section
                 _buildSectionHeader(
                   context,
-                  'Book Cover',
+                  t.addBookSectionBookCover,
                   Icons.image_outlined,
                 ),
                 Text(
@@ -609,7 +611,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
-                                      'Tap to add photo',
+                                      t.addBookTapToAddPhoto,
                                       style: TextStyle(
                                         color: colorScheme.onSurfaceVariant,
                                       ),
@@ -624,7 +626,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                 // Book Details section
                 _buildSectionHeader(
                   context,
-                  'Book Details',
+                  t.addBookSectionBookDetails,
                   Icons.menu_book_outlined,
                 ),
                 // Optional: Search Google Books
@@ -632,7 +634,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                   controller: _googleSearchController,
                   decoration: InputDecoration(
                     labelText: t.searchGoogleBooks,
-                    hintText: 'e.g. Book title or author',
+                    hintText: t.addBookGoogleSearchHint,
                     suffixIcon: IconButton(
                       icon: _isSearchingGoogle
                           ? const SizedBox(
@@ -653,11 +655,11 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                   controller: _titleController,
                   decoration: InputDecoration(
                     labelText: t.bookTitle,
-                    hintText: 'Book title',
+                    hintText: t.addBookTitleHint,
                   ),
                   textCapitalization: TextCapitalization.words,
                   validator: (v) => v == null || v.trim().isEmpty
-                      ? '${t.bookTitle} is required'
+                      ? t.addBookTitleRequired
                       : null,
                 ),
                 const SizedBox(height: 16),
@@ -667,11 +669,11 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                   controller: _authorController,
                   decoration: InputDecoration(
                     labelText: t.author,
-                    hintText: 'Author name',
+                    hintText: t.addBookAuthorHint,
                   ),
                   textCapitalization: TextCapitalization.words,
                   validator: (v) => v == null || v.trim().isEmpty
-                      ? '${t.author} is required'
+                      ? t.addBookAuthorRequired
                       : null,
                 ),
                 const SizedBox(height: 16),
@@ -679,7 +681,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                 // Classification section
                 _buildSectionHeader(
                   context,
-                  'Classification',
+                  t.addBookSectionClassification,
                   Icons.category_outlined,
                 ),
                 // Genre
@@ -711,9 +713,9 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                     }
                   },
                   validator: (v) {
-                    if (v == null) return '${t.genres} is required';
+                    if (v == null) return t.addBookGenreRequired;
                     if (v == 'Other' && (_customGenreName == null || _customGenreName!.trim().isEmpty)) {
-                      return 'Please enter genre name';
+                      return t.addBookPleaseEnterGenreName;
                     }
                     return null;
                   },
@@ -722,7 +724,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 8.0),
                     child: Text(
-                      'Genre: $_customGenreName',
+                      t.addBookGenreSummary(_customGenreName!),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,
                         fontWeight: FontWeight.w500,
@@ -760,9 +762,9 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                     }
                   },
                   validator: (v) {
-                    if (v == null) return '${t.bookLanguageLabel} is required';
+                    if (v == null) return t.addBookBookLanguageRequired;
                     if (v == 'Other' && (_customLanguageName == null || _customLanguageName!.trim().isEmpty)) {
-                      return 'Please enter language name';
+                      return t.addBookPleaseEnterLanguageName;
                     }
                     return null;
                   },
@@ -771,7 +773,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 8.0),
                     child: Text(
-                      'Language: $_customLanguageName',
+                      t.addBookLanguageSummary(_customLanguageName!),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,
                         fontWeight: FontWeight.w500,
@@ -794,14 +796,14 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                   }).toList(),
                   onChanged: (v) => setState(() => _selectedCondition = v),
                   validator: (v) =>
-                      v == null ? '${t.conditionLabel} is required' : null,
+                      v == null ? t.addBookConditionRequired : null,
                 ),
                 const SizedBox(height: 16),
 
                 // Description section
                 _buildSectionHeader(
                   context,
-                  'Description',
+                  t.addBookSectionDescription,
                   Icons.description_outlined,
                 ),
                 // Description (optional)
@@ -809,7 +811,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                   controller: _descriptionController,
                   decoration: InputDecoration(
                     labelText: t.descriptionOptional,
-                    hintText: 'Short description',
+                    hintText: t.addBookDescriptionHint,
                   ),
                   maxLines: 3,
                   textCapitalization: TextCapitalization.sentences,
@@ -819,7 +821,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                 // Location section
                 _buildSectionHeader(
                   context,
-                  'Location',
+                  t.addBookSectionLocation,
                   Icons.location_on_outlined,
                 ),
                 // City
@@ -856,9 +858,9 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                     }
                   },
                   validator: (v) {
-                    if (v == null) return '${t.city} is required';
+                    if (v == null) return t.addBookCityRequired;
                     if (v == 'Other' && (_customCityName == null || _customCityName!.trim().isEmpty)) {
-                      return 'Please enter city name';
+                      return t.addBookPleaseEnterCityName;
                     }
                     return null;
                   },
@@ -867,7 +869,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 8.0),
                     child: Text(
-                      'City: $_customCityName',
+                      t.addBookCitySummary(_customCityName!),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,
                         fontWeight: FontWeight.w500,
@@ -907,9 +909,9 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                       }
                     },
                     validator: (v) {
-                      if (v == null) return '${t.neighborhood} is required';
+                      if (v == null) return t.addBookNeighborhoodRequired;
                       if (v == 'Other' && (_customNeighborhoodName == null || _customNeighborhoodName!.trim().isEmpty)) {
-                        return 'Please enter neighborhood name';
+                        return t.addBookPleaseEnterNeighborhoodName;
                       }
                       return null;
                     },
@@ -918,7 +920,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 8.0),
                     child: Text(
-                      'Neighborhood: $_customNeighborhoodName',
+                      t.addBookNeighborhoodSummary(_customNeighborhoodName!),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,
                         fontWeight: FontWeight.w500,

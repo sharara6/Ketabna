@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/constants/discussion_assets.dart';
+import 'package:ketabna/core/utils/timeago_format.dart';
+import 'package:ketabna/core/l10n/app_strings.dart';
+import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/widgets/discussion_overflow_menu_button.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/clubs/data/repositories/clubs_repository.dart';
 import 'package:ketabna/features/clubs/domain/models/discussion_model.dart';
 import 'package:ketabna/features/clubs/domain/models/reply_model.dart';
 import 'package:ketabna/features/clubs/presentation/providers/clubs_provider.dart';
-import 'package:timeago/timeago.dart' as timeago;
 
 class DiscussionThreadScreen extends ConsumerStatefulWidget {
   final String discussionId;
@@ -62,11 +68,11 @@ class _DiscussionThreadScreenState
     ).timeout(
       const Duration(seconds: 10),
       onTimeout: () {
-        // Timeout - show warning but don't fail completely
+        final t = AppStrings.get(ref.read(localeProvider));
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Reply is taking longer than expected...'),
+              content: Text(t.discussionReplyTakingLong),
               backgroundColor: Theme.of(context).colorScheme.tertiary,
             ),
           );
@@ -74,18 +80,19 @@ class _DiscussionThreadScreenState
         throw Exception('Timeout');
       },
     ).catchError((e) {
-      // Only show error if something actually went wrong
+      final t = AppStrings.get(ref.read(localeProvider));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to post reply: ${e.toString().replaceAll('Exception: ', '')}'),
+            content: Text(
+              '${t.discussionReplyPostFailed}: ${e.toString().replaceAll('Exception: ', '')}',
+            ),
             backgroundColor: Theme.of(context).colorScheme.error,
             duration: const Duration(seconds: 4),
             action: SnackBarAction(
-              label: 'Retry',
+              label: t.retry,
               textColor: Colors.white,
               onPressed: () {
-                // Restore the text for retry
                 _replyController.text = content;
               },
             ),
@@ -96,22 +103,23 @@ class _DiscussionThreadScreenState
   }
 
   Future<void> _handleDeleteDiscussion(Discussion discussion) async {
+    final t = AppStrings.get(ref.read(localeProvider));
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Discussion'),
-        content: const Text('Are you sure you want to delete this discussion?'),
+      builder: (ctx) => AlertDialog(
+        title: Text(t.deleteDiscussionTitle),
+        content: Text(t.deleteDiscussionConfirm),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(t.cancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+              backgroundColor: DiscussionUi.deleteColor,
             ),
-            child: const Text('Delete'),
+            child: Text(t.delete),
           ),
         ],
       ),
@@ -130,7 +138,7 @@ class _DiscussionThreadScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Discussion deleted'),
+          content: Text(t.discussionDeleted),
           backgroundColor: Theme.of(context).colorScheme.tertiary,
         ),
       );
@@ -139,7 +147,7 @@ class _DiscussionThreadScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to delete: $e'),
+          content: Text(t.discussionFailedDelete),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -147,22 +155,23 @@ class _DiscussionThreadScreenState
   }
 
   Future<void> _handleDeleteReply(Reply reply) async {
+    final t = AppStrings.get(ref.read(localeProvider));
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Reply'),
-        content: const Text('Are you sure you want to delete this reply?'),
+      builder: (ctx) => AlertDialog(
+        title: Text(t.deleteReplyTitle),
+        content: Text(t.deleteReplyConfirm),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(t.cancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+              backgroundColor: DiscussionUi.deleteColor,
             ),
-            child: const Text('Delete'),
+            child: Text(t.delete),
           ),
         ],
       ),
@@ -183,7 +192,7 @@ class _DiscussionThreadScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Reply deleted'),
+          content: Text(t.replyDeleted),
           backgroundColor: Theme.of(context).colorScheme.tertiary,
         ),
       );
@@ -192,7 +201,7 @@ class _DiscussionThreadScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to delete: $e'),
+          content: Text(t.replyFailedDelete),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -201,6 +210,7 @@ class _DiscussionThreadScreenState
 
   @override
   Widget build(BuildContext context) {
+    final t = AppStrings.get(ref.watch(localeProvider));
     final discussionAsync = ref.watch(discussionDetailProvider(widget.discussionId));
     final repliesAsync = ref.watch(discussionRepliesProvider(widget.discussionId));
     final user = ref.watch(currentUserProvider);
@@ -209,7 +219,7 @@ class _DiscussionThreadScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Discussion'),
+        title: Text(t.discussionScreenTitle),
         centerTitle: true,
       ),
       body: discussionAsync.when(
@@ -226,7 +236,7 @@ class _DiscussionThreadScreenState
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Discussion not found',
+                    t.discussionNotFound,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ],
@@ -262,20 +272,28 @@ class _DiscussionThreadScreenState
 
                         // Replies Section Header
                         Padding(
-                          padding: const EdgeInsets.all(16.0),
+                          padding: AppSpacing.screenPage,
                           child: Row(
                             children: [
-                              Icon(
-                                Icons.comment_outlined,
-                                size: 20,
-                                color: Theme.of(context).colorScheme.primary,
+                              SvgPicture.asset(
+                                DiscussionAssets.reply,
+                                width: 20,
+                                height: 20,
+                                colorFilter: const ColorFilter.mode(
+                                  DiscussionUi.replyRowColor,
+                                  BlendMode.srcIn,
+                                ),
                               ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '${discussion.repliesCount} ${discussion.repliesCount == 1 ? 'Reply' : 'Replies'}',
-                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  t.discussionReplies(discussion.repliesCount),
+                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: DiscussionUi.replyRowColor,
+                                      ),
+                                  textAlign: TextAlign.start,
+                                ),
                               ),
                             ],
                           ),
@@ -299,7 +317,7 @@ class _DiscussionThreadScreenState
                                     ),
                                     const SizedBox(height: 16),
                                     Text(
-                                      'No replies yet',
+                                      t.discussionNoRepliesYet,
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodyLarge
@@ -311,7 +329,7 @@ class _DiscussionThreadScreenState
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      'Be the first to reply!',
+                                      t.discussionBeFirstToReply,
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodyMedium
@@ -349,9 +367,10 @@ class _DiscussionThreadScreenState
                             itemBuilder: (context, index) => const _ReplyCardSkeleton(),
                           ),
                           error: (error, stack) => Padding(
-                            padding: const EdgeInsets.all(16.0),
+                            padding: AppSpacing.screenPage,
                             child: Text(
-                              'Error loading replies: $error',
+                              '${t.discussionErrorLoadingReplies}: $error',
+                              textAlign: TextAlign.start,
                               style: TextStyle(
                                 color: Theme.of(context).colorScheme.error,
                               ),
@@ -388,7 +407,6 @@ class _DiscussionThreadScreenState
                           PremiumAvatar(
                             radius: 18,
                             photoUrl: userData?.photoUrl,
-                            isPremium: userData?.isPremium ?? false,
                           ),
                           const SizedBox(width: 12),
                           // Input field
@@ -396,7 +414,7 @@ class _DiscussionThreadScreenState
                             child: TextField(
                               controller: _replyController,
                               decoration: InputDecoration(
-                                hintText: 'Write a reply...',
+                                hintText: t.discussionWriteReplyHint,
                                 hintStyle: TextStyle(
                                   color: Theme.of(context)
                                       .colorScheme
@@ -414,7 +432,7 @@ class _DiscussionThreadScreenState
                                     .colorScheme
                                     .surfaceContainerHighest,
                                 contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
+                                  horizontal: AppSpacing.screenHorizontal,
                                   vertical: 10,
                                 ),
                                 isDense: true,
@@ -443,14 +461,19 @@ class _DiscussionThreadScreenState
                                       ),
                                     ),
                                   )
-                                : Icon(
-                                    Icons.send_rounded,
-                                    color: _replyController.text.trim().isEmpty
-                                        ? Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant
-                                            .withValues(alpha: 0.3)
-                                        : Theme.of(context).colorScheme.primary,
+                                : SvgPicture.asset(
+                                    DiscussionAssets.comment,
+                                    width: 22,
+                                    height: 22,
+                                    colorFilter: ColorFilter.mode(
+                                      _replyController.text.trim().isEmpty
+                                          ? Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant
+                                              .withValues(alpha: 0.3)
+                                          : Theme.of(context).colorScheme.primary,
+                                      BlendMode.srcIn,
+                                    ),
                                   ),
                             style: IconButton.styleFrom(
                               backgroundColor:
@@ -484,7 +507,7 @@ class _DiscussionThreadScreenState
               ),
               const SizedBox(height: 16),
               Text(
-                'Error loading discussion',
+                t.discussionErrorLoading,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
@@ -515,14 +538,17 @@ class _DiscussionCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final locale = ref.watch(localeProvider);
+    final t = AppStrings.get(locale);
     final authorData = ref.watch(userDataByIdProvider(discussion.authorId)).valueOrNull;
     final photoUrl = (discussion.authorPhotoURL != null && discussion.authorPhotoURL!.isNotEmpty)
         ? discussion.authorPhotoURL
         : (authorData?.photoUrl != null && authorData!.photoUrl!.isNotEmpty ? authorData.photoUrl : null);
     final isPremium = discussion.authorIsPremium || (authorData?.isPremium ?? false);
+    final metaColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Container(
-      padding: const EdgeInsets.all(16.0),
+      padding: AppSpacing.screenPage,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerLowest,
         border: Border(
@@ -541,41 +567,51 @@ class _DiscussionCard extends ConsumerWidget {
               PremiumAvatar(
                 radius: 20,
                 photoUrl: photoUrl,
-                isPremium: isPremium,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      discussion.authorName,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            discussion.authorName,
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                            overflow: TextOverflow.ellipsis,
                           ),
+                        ),
+                        if (isPremium) ...[
+                          const SizedBox(width: 4),
+                          const PremiumBadgeInline(size: 16),
+                        ],
+                      ],
                     ),
                     Text(
-                      timeago.format(discussion.createdAt),
+                      formatTimeAgo(discussion.createdAt, locale),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: metaColor,
                           ),
                     ),
                   ],
                 ),
               ),
               if (isAuthor)
-                IconButton(
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline),
-                  color: Theme.of(context).colorScheme.error,
-                  tooltip: 'Delete',
+                DiscussionOverflowMenuButton(
+                  t: t,
+                  onDeleteChosen: () async {
+                    onDelete();
+                  },
                 ),
             ],
           ),
           const SizedBox(height: 12),
-          // Discussion content
           Text(
             discussion.content,
+            textAlign: TextAlign.start,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
         ],
@@ -598,6 +634,8 @@ class _ReplyCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final locale = ref.watch(localeProvider);
+    final t = AppStrings.get(locale);
     final authorData = ref.watch(userDataByIdProvider(reply.authorId)).valueOrNull;
     final photoUrl = (reply.authorPhotoURL != null && reply.authorPhotoURL!.isNotEmpty)
         ? reply.authorPhotoURL
@@ -605,7 +643,7 @@ class _ReplyCard extends ConsumerWidget {
     final isPremium = reply.authorIsPremium || (authorData?.isPremium ?? false);
 
     return Container(
-      padding: const EdgeInsets.all(16.0),
+      padding: AppSpacing.screenPage,
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
@@ -620,9 +658,9 @@ class _ReplyCard extends ConsumerWidget {
           // Left indicator line
           Container(
             width: 2,
-            height: null,
+            constraints: const BoxConstraints(minHeight: 48),
             color: Theme.of(context).colorScheme.primaryContainer,
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsetsDirectional.only(end: 12),
           ),
           // Reply content
           Expanded(
@@ -635,22 +673,34 @@ class _ReplyCard extends ConsumerWidget {
                     PremiumAvatar(
                       radius: 16,
                       photoUrl: photoUrl,
-                      isPremium: isPremium,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            reply.authorName,
-                            style:
-                                Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  reply.authorName,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (isPremium) ...[
+                                const SizedBox(width: 4),
+                                const PremiumBadgeInline(size: 14),
+                              ],
+                            ],
                           ),
                           Text(
-                            timeago.format(reply.createdAt),
+                            formatTimeAgo(reply.createdAt, locale),
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   color:
                                       Theme.of(context).colorScheme.onSurfaceVariant,
@@ -660,12 +710,11 @@ class _ReplyCard extends ConsumerWidget {
                       ),
                     ),
                     if (isAuthor)
-                      IconButton(
-                        onPressed: onDelete,
-                        icon: const Icon(Icons.delete_outline, size: 18),
-                        color: Theme.of(context).colorScheme.error,
-                        tooltip: 'Delete',
-                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                      DiscussionOverflowMenuButton(
+                        t: t,
+                        onDeleteChosen: () async {
+                          onDelete();
+                        },
                       ),
                   ],
                 ),
@@ -673,6 +722,7 @@ class _ReplyCard extends ConsumerWidget {
                 // Reply content
                 Text(
                   reply.content,
+                  textAlign: TextAlign.start,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],
@@ -691,7 +741,7 @@ class _ReplyCardSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16.0),
+      padding: AppSpacing.screenPage,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -699,7 +749,7 @@ class _ReplyCardSkeleton extends StatelessWidget {
             width: 2,
             height: 60,
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsetsDirectional.only(end: 12),
           ),
           Expanded(
             child: Column(

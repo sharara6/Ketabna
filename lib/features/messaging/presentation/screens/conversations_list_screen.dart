@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/l10n/app_strings.dart';
+import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/messaging/domain/models/conversation_model.dart';
+import 'package:ketabna/core/utils/timeago_format.dart';
 import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
-import 'package:timeago/timeago.dart' as timeago;
 
 class ConversationsListScreen extends ConsumerWidget {
   const ConversationsListScreen({super.key});
@@ -19,6 +22,8 @@ class ConversationsListScreen extends ConsumerWidget {
     final conversationsAsync = ref.watch(userConversationsProvider);
     final user = ref.watch(currentUserProvider);
 
+    final locale = ref.watch(localeProvider);
+    final t = AppStrings.get(locale);
     final body = conversationsAsync.when(
         data: (conversations) {
           if (conversations.isEmpty) {
@@ -44,7 +49,7 @@ class ConversationsListScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 24),
                         Text(
-                          'No Messages Yet',
+                          t.noMessagesYet,
                           style:
                               Theme.of(context).textTheme.headlineSmall?.copyWith(
                                     fontWeight: FontWeight.w600,
@@ -54,7 +59,7 @@ class ConversationsListScreen extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 48.0),
                           child: Text(
-                            'Start a conversation by requesting a book swap or messaging other users',
+                            t.startConversation,
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                                   color: Theme.of(context)
@@ -67,7 +72,7 @@ class ConversationsListScreen extends ConsumerWidget {
                         FilledButton.icon(
                           onPressed: () => context.go(AppRoutes.home),
                           icon: const Icon(Icons.search),
-                          label: const Text('Browse Books'),
+                          label: Text(t.browseBooks),
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 32,
@@ -114,44 +119,47 @@ class ConversationsListScreen extends ConsumerWidget {
           itemCount: 8,
           itemBuilder: (context, index) => const _ConversationTileSkeleton(),
         ),
-        error: (error, stack) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.error_outline,
-                  size: 64,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Error loading conversations',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  error.toString(),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => ref.invalidate(userConversationsProvider),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                ),
-              ],
+        error: (error, stack) {
+          final isNetwork = error.toString().contains('SocketException') ||
+              error.toString().contains('Connection') ||
+              error.toString().contains('network');
+          final message = isNetwork ? t.checkConnection : error.toString().replaceAll('Exception: ', '');
+          return Center(
+            child: Padding(
+              padding: AppSpacing.screenPage,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isNetwork ? Icons.wifi_off_rounded : Icons.error_outline,
+                    size: 64,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    message,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => ref.invalidate(userConversationsProvider),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(t.retry),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       );
 
     if (MainShellScope.isInShell(context)) return body;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Messages'),
+        title: Text(t.messages),
         centerTitle: true,
       ),
       body: body,
@@ -170,6 +178,7 @@ class _ConversationTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final locale = ref.watch(localeProvider);
     final otherUserId = conversation.getOtherUserId(currentUserId);
     final otherUserName = conversation.getOtherUserName(currentUserId);
     final storedPhoto = conversation.getOtherUserPhoto(currentUserId);
@@ -193,7 +202,6 @@ class _ConversationTile extends ConsumerWidget {
           PremiumAvatar(
             radius: 28,
             photoUrl: photoUrl,
-            isPremium: isPremium,
             backgroundColor: Theme.of(context).colorScheme.primaryContainer,
           ),
           if (hasUnread)
@@ -218,18 +226,28 @@ class _ConversationTile extends ConsumerWidget {
       title: Row(
         children: [
           Expanded(
-            child: Text(
-              otherUserName,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    otherUserName,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
+                        ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+                ),
+                if (isPremium) ...[
+                  const SizedBox(width: 4),
+                  const PremiumBadgeInline(size: 16),
+                ],
+              ],
             ),
           ),
           const SizedBox(width: 8),
           Text(
-            timeago.format(conversation.lastMessageAt),
+            formatTimeAgo(conversation.lastMessageAt, locale),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: hasUnread
                       ? Theme.of(context).colorScheme.primary
@@ -274,7 +292,10 @@ class _ConversationTile extends ConsumerWidget {
           ],
         ],
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.screenHorizontal,
+        vertical: 8,
+      ),
     );
   }
 }
@@ -323,7 +344,10 @@ class _ConversationTileSkeleton extends StatelessWidget {
             ),
           ),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.screenHorizontal,
+          vertical: 8,
+        ),
       ),
     );
   }

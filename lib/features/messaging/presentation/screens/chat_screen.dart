@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/utils/timeago_format.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
 import 'package:ketabna/features/messaging/domain/models/message_model.dart';
 import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
+import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
+import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 import 'package:intl/intl.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -30,6 +34,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   int _conversationRetryCount = 0;
   int _lastMessageCount = 0;
   bool _isAccepting = false;
+  bool _isCompleting = false;
   static const int _maxAutoRetries = 3;
 
   @override
@@ -72,6 +77,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final user = ref.read(currentUserProvider);
     final conversationAsync = ref.read(conversationDetailProvider(widget.conversationId));
+    final t = AppStrings.get(ref.read(localeProvider));
 
     if (user == null) return;
 
@@ -103,7 +109,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Message is taking longer than expected...'),
+              content: Text(t.chatMessageSendingSlow),
               backgroundColor: Theme.of(context).colorScheme.tertiary,
             ),
           );
@@ -114,11 +120,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to send: ${e.toString().replaceAll('Exception: ', '')}'),
+            content: Text(
+              '${t.chatMessageSendFailed}: ${e.toString().replaceAll('Exception: ', '')}',
+            ),
             backgroundColor: Theme.of(context).colorScheme.error,
             duration: const Duration(seconds: 4),
             action: SnackBarAction(
-              label: 'Retry',
+              label: t.retry,
               textColor: Colors.white,
               onPressed: () {
                 _messageController.text = text;
@@ -127,6 +135,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
         );
       }
+      return '';
     });
   }
 
@@ -146,26 +155,53 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   Future<void> _acceptSwapRequest() async {
     if (_isAccepting) return;
+    final t = AppStrings.get(ref.read(localeProvider));
     setState(() => _isAccepting = true);
     try {
       await ref.read(messagingRepositoryProvider).acceptConversation(widget.conversationId);
       if (mounted) {
         ref.invalidate(conversationDetailProvider(widget.conversationId));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Swap request accepted')),
+          SnackBar(content: Text(t.chatSwapAcceptedSnack)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to accept: ${e.toString().replaceAll('Exception: ', '')}'),
+            content: Text(
+              '${t.chatSwapAcceptFailed}: ${e.toString().replaceAll('Exception: ', '')}',
+            ),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
     } finally {
       if (mounted) setState(() => _isAccepting = false);
+    }
+  }
+
+  Future<void> _markSwapComplete(SwapRequestModel request) async {
+    if (_isCompleting) return;
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+    setState(() => _isCompleting = true);
+    try {
+      await ref.read(swapRequestsRepositoryProvider).confirmCompletionByUser(
+            requestId: request.id,
+            userId: user.uid,
+          );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isCompleting = false);
     }
   }
 
@@ -181,7 +217,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppBar(
         title: conversationAsync.when(
           data: (conversation) {
-            if (conversation == null || user == null) return const Text('Chat');
+            if (conversation == null || user == null) {
+              return Text(t.chatScreenTitle);
+            }
             final otherUserId = conversation.getOtherUserId(user.uid);
             final otherUserName = conversation.getOtherUserName(user.uid);
             final storedPhoto = conversation.getOtherUserPhoto(user.uid);
@@ -198,22 +236,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 PremiumAvatar(
                   radius: 18,
                   photoUrl: photoUrl,
-                  isPremium: isPremium,
                   backgroundColor: Theme.of(context).colorScheme.primaryContainer,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    otherUserName,
-                    style: const TextStyle(fontSize: 18),
-                    overflow: TextOverflow.ellipsis,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          otherUserName,
+                          style: const TextStyle(fontSize: 18),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (isPremium) ...[
+                        const SizedBox(width: 4),
+                        const PremiumBadgeInline(size: 18),
+                      ],
+                    ],
                   ),
                 ),
               ],
             );
           },
-          loading: () => const Text('Chat'),
-          error: (_, __) => const Text('Chat'),
+          loading: () => Text(t.chatScreenTitle),
+          error: (_, __) => Text(t.chatScreenTitle),
         ),
         centerTitle: false,
       ),
@@ -233,7 +280,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Conversation not found',
+                    t.chatConversationNotFound,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ],
@@ -264,14 +311,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'No messages yet',
+                              t.noMessagesYet,
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   ),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Start the conversation!',
+                              t.startConversation,
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                     color: Theme.of(context)
                                         .colorScheme
@@ -294,7 +341,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
                     return ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal, vertical: 16),
                       itemCount: messages.length,
                       itemBuilder: (context, index) {
                         final message = messages[index];
@@ -312,18 +359,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             if (showTimestamp)
                               Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 16.0),
-                                child: _DateDivider(date: message.createdAt),
+                                child: _DateDivider(
+                                  date: message.createdAt,
+                                  locale: locale,
+                                ),
                               ),
                             _MessageBubble(
                               message: message,
                               isMe: isMe,
+                              locale: locale,
                             ),
                           ],
                         );
                       },
                     );
                   },
-                  loading: () => _ChatLoadingSkeleton(),
+                  loading: () => const _ScrollableChatLoadingSkeleton(),
                   error: (error, stack) {
                     // Auto-retry on transient errors (e.g., cold security rule cache)
                     if (_messagesRetryCount < _maxAutoRetries) {
@@ -333,7 +384,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           ref.invalidate(conversationMessagesProvider(widget.conversationId));
                         }
                       });
-                      return _ChatLoadingSkeleton();
+                      return const _ScrollableChatLoadingSkeleton();
                     }
 
                     return Center(
@@ -347,7 +398,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'Error loading messages',
+                            t.chatErrorLoadingMessages,
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           const SizedBox(height: 8),
@@ -357,7 +408,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               ref.invalidate(conversationMessagesProvider(widget.conversationId));
                             },
                             icon: const Icon(Icons.refresh),
-                            label: const Text('Retry'),
+                            label: Text(t.retry),
                           ),
                         ],
                       ),
@@ -372,7 +423,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   !conversation.accepted)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal, vertical: 10),
                   color: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.5),
                   child: FilledButton.icon(
                     onPressed: _isAccepting ? null : _acceptSwapRequest,
@@ -393,6 +444,96 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                   ),
                 ),
+
+              // Mark as complete bar (when this chat is for an accepted swap request)
+              Consumer(
+                builder: (context, ref, _) {
+                  final swapRequestAsync = ref.watch(
+                      swapRequestByConversationIdProvider(widget.conversationId));
+                  return swapRequestAsync.when(
+                    data: (SwapRequestModel? swapRequest) {
+                      if (swapRequest == null) return const SizedBox.shrink();
+                      if (swapRequest.status == SwapRequestStatus.completed) {
+                        return const SizedBox.shrink();
+                      }
+                      if (swapRequest.status != SwapRequestStatus.accepted) {
+                        return const SizedBox.shrink();
+                      }
+                      final isRequester = user?.uid == swapRequest.requesterId;
+                      final iConfirmed = isRequester
+                          ? swapRequest.completedByRequester
+                          : swapRequest.completedByOwner;
+                      final otherName = isRequester
+                          ? swapRequest.ownerName
+                          : swapRequest.requesterName;
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.screenHorizontal, vertical: 10),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primaryContainer
+                            .withValues(alpha: 0.4),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (iConfirmed)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Text(
+                                  t.youHaveConfirmed,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                ),
+                              )
+                            else
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Text(
+                                  t.waitingForToConfirm(otherName),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              ),
+                            if (!iConfirmed)
+                              FilledButton.icon(
+                                onPressed: _isCompleting
+                                    ? null
+                                    : () => _markSwapComplete(swapRequest),
+                                icon: _isCompleting
+                                    ? SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onPrimary,
+                                        ),
+                                      )
+                                    : const Icon(Icons.handshake, size: 20),
+                                label: Text(t.markAsComplete),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                  );
+                },
+              ),
 
               // Message Input
               Container(
@@ -416,7 +557,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           child: TextField(
                             controller: _messageController,
                             decoration: InputDecoration(
-                              hintText: 'Type a message...',
+                              hintText: t.chatInputHint,
                               hintStyle: TextStyle(
                                 color: Theme.of(context)
                                     .colorScheme
@@ -454,7 +595,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             shape: BoxShape.circle,
                           ),
                           child: IconButton(
-                            tooltip: 'Send message',
+                            tooltip: t.chatSendTooltip,
                             onPressed: _messageController.text.trim().isEmpty || _isSending
                                 ? null
                                 : _sendMessage,
@@ -489,7 +630,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ],
           );
         },
-        loading: () => _ChatLoadingSkeleton(),
+        loading: () => const _ScrollableChatLoadingSkeleton(),
         error: (error, stack) {
           // Auto-retry on transient errors (e.g., cold Firestore connection)
           if (_conversationRetryCount < _maxAutoRetries) {
@@ -499,7 +640,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ref.invalidate(conversationDetailProvider(widget.conversationId));
               }
             });
-            return _ChatLoadingSkeleton();
+            return const _ScrollableChatLoadingSkeleton();
           }
 
           return Center(
@@ -513,7 +654,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Error loading conversation',
+                  t.chatErrorLoadingConversation,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
@@ -523,7 +664,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ref.invalidate(conversationDetailProvider(widget.conversationId));
                   },
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
+                  label: Text(t.retry),
                 ),
               ],
             ),
@@ -538,10 +679,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 class _MessageBubble extends StatelessWidget {
   final Message message;
   final bool isMe;
+  final Locale locale;
 
   const _MessageBubble({
     required this.message,
     required this.isMe,
+    required this.locale,
   });
 
   @override
@@ -553,7 +696,7 @@ class _MessageBubble extends StatelessWidget {
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.75,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal, vertical: 10),
         decoration: BoxDecoration(
           color: isMe
               ? Theme.of(context).colorScheme.primaryContainer
@@ -583,7 +726,7 @@ class _MessageBubble extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  DateFormat.jm().format(message.createdAt),
+                  formatTimeAgo(message.createdAt, locale),
                   style: TextStyle(
                     fontSize: 11,
                     color: isMe
@@ -622,24 +765,28 @@ class _MessageBubble extends StatelessWidget {
 // Date Divider Widget
 class _DateDivider extends StatelessWidget {
   final DateTime date;
+  final Locale locale;
 
-  const _DateDivider({required this.date});
+  const _DateDivider({required this.date, required this.locale});
 
-  String _formatDate(DateTime date) {
+  String _formatDate(BuildContext context, DateTime date) {
+    final t = AppStrings.get(locale);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
     final messageDate = DateTime(date.year, date.month, date.day);
+    final loc = intlDateLocaleId(locale);
 
     if (messageDate == today) {
-      return 'Today';
-    } else if (messageDate == yesterday) {
-      return 'Yesterday';
-    } else if (now.difference(date).inDays < 7) {
-      return DateFormat.EEEE().format(date);
-    } else {
-      return DateFormat.yMMMd().format(date);
+      return t.chatDateToday;
     }
+    if (messageDate == yesterday) {
+      return t.chatDateYesterday;
+    }
+    if (now.difference(date).inDays < 7) {
+      return DateFormat.EEEE(loc).format(date);
+    }
+    return DateFormat.yMMMd(loc).format(date);
   }
 
   @override
@@ -651,12 +798,26 @@ class _DateDivider extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
-        _formatDate(date),
+        _formatDate(context, date),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
       ),
+    );
+  }
+}
+
+/// Skeleton while messages/conversation load — scrollable so it never overflows
+/// the [Expanded] message area or short viewports.
+class _ScrollableChatLoadingSkeleton extends StatelessWidget {
+  const _ScrollableChatLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: const _ChatLoadingSkeleton(),
     );
   }
 }
@@ -668,7 +829,7 @@ class _ChatLoadingSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal, vertical: 16),
       child: Column(
         children: [
           // Date divider skeleton
@@ -724,7 +885,7 @@ class _MessageBubbleSkeleton extends StatelessWidget {
       child: SkeletonLoader(
         child: Container(
           width: MediaQuery.of(context).size.width * widthFraction,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal, vertical: 14),
           decoration: BoxDecoration(
             color: isMe
                 ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5)

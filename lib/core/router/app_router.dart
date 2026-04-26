@@ -8,6 +8,8 @@ import 'package:ketabna/core/widgets/main_shell_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/home_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/onboarding_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_setup_screen.dart';
+import 'package:ketabna/features/auth/presentation/screens/profile_language_screen.dart';
+import 'package:ketabna/features/auth/presentation/screens/profile_menu_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/phone_verification_screen.dart';
 import 'package:ketabna/features/books/presentation/screens/add_book_screen.dart';
@@ -22,6 +24,8 @@ import 'package:ketabna/features/clubs/presentation/screens/discussion_thread_sc
 import 'package:ketabna/features/clubs/presentation/screens/my_clubs_screen.dart';
 import 'package:ketabna/features/messaging/presentation/screens/conversations_list_screen.dart';
 import 'package:ketabna/features/messaging/presentation/screens/chat_screen.dart';
+import 'package:ketabna/features/swap_requests/presentation/screens/requests_screen.dart';
+import 'package:ketabna/features/swap_requests/presentation/screens/swap_request_detail_screen.dart';
 
 final authRefreshNotifierProvider =
     ChangeNotifierProvider<AuthRefreshNotifier>((ref) => AuthRefreshNotifier());
@@ -85,7 +89,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             location.startsWith(AppRoutes.clubDetailPath) ||
             location == AppRoutes.conversations ||
             location.startsWith(AppRoutes.chatPath) ||
-            location == AppRoutes.profile) {
+            location == AppRoutes.requests ||
+            location == AppRoutes.requestsHistory ||
+            location.startsWith('${AppRoutes.swapRequestDetailPath}/') ||
+            location == AppRoutes.profile ||
+            location == AppRoutes.profileMenu ||
+            location == AppRoutes.profileLanguage) {
           return AppRoutes.onboarding;
         }
       }
@@ -200,7 +209,30 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // Branch 3: Profile
+          // Branch 3: Requests (Received / Sent) + history sub-route
+          StatefulShellBranch(
+            initialLocation: AppRoutes.requests,
+            routes: [
+              GoRoute(
+                path: AppRoutes.requests,
+                pageBuilder: (context, state) =>
+                    _buildPage(const RequestsScreen(), state),
+              ),
+              GoRoute(
+                path: AppRoutes.requestsHistory,
+                pageBuilder: (context, state) =>
+                    _buildPage(const RequestsHistoryScreen(), state),
+              ),
+              GoRoute(
+                path: '${AppRoutes.swapRequestDetailPath}/:requestId',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['requestId'] ?? '';
+                  return _buildPage(SwapRequestDetailScreen(requestId: id), state);
+                },
+              ),
+            ],
+          ),
+          // Branch 4: Profile (+ menu/language as sibling routes, same pattern as /home + /book/:id)
           StatefulShellBranch(
             initialLocation: AppRoutes.profile,
             routes: [
@@ -208,6 +240,16 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.profile,
                 pageBuilder: (context, state) =>
                     _buildPage(const ProfileScreen(), state),
+              ),
+              GoRoute(
+                path: AppRoutes.profileMenu,
+                pageBuilder: (context, state) =>
+                    _buildPage(const ProfileMenuScreen(), state),
+              ),
+              GoRoute(
+                path: AppRoutes.profileLanguage,
+                pageBuilder: (context, state) =>
+                    _buildPage(const ProfileLanguageScreen(), state),
               ),
             ],
           ),

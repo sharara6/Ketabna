@@ -11,7 +11,7 @@ void main() {
   });
 
   group('LanguageSwitcher', () {
-    testWidgets('shows EN and Arabic label', (WidgetTester tester) async {
+    testWidgets('shows عربي when locale is English', (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -22,12 +22,14 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
 
-      expect(find.text('EN'), findsOneWidget);
-      expect(find.text('ع'), findsOneWidget);
+      expect(find.text('عربي'), findsOneWidget);
+      expect(find.text('ENG english'), findsNothing);
     });
 
-    testWidgets('tap toggles locale and updates UI', (WidgetTester tester) async {
+    testWidgets('tap toggles to Arabic and shows ENG english',
+        (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -38,12 +40,13 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byType(LanguageSwitcher));
       await tester.pumpAndSettle();
 
-      expect(find.text('EN'), findsOneWidget);
-      expect(find.text('ع'), findsOneWidget);
+      expect(find.text('ENG english'), findsOneWidget);
+      expect(find.text('عربي'), findsNothing);
     });
   });
 }

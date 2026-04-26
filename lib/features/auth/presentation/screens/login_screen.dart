@@ -22,17 +22,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final t = AppStrings.get(locale);
 
     return Scaffold(
+      appBar: AppBar(
+        actions: const [LanguageSwitcher()],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [const LanguageSwitcher(forAppBar: false)],
-              ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 decoration: BoxDecoration(

@@ -11,6 +11,17 @@ abstract class AppSpacing {
   static const double xxl = 32;
   static const double xxxl = 40;
 
+  /// Standard 24px left/right inset for screen content ([xl]).
+  static const double screenHorizontal = xl;
+
+  /// Common outer padding: 24 horizontal, 16 vertical (replaces older `all(16)` pages).
+  static const EdgeInsets screenPage = EdgeInsets.fromLTRB(
+    screenHorizontal,
+    16,
+    screenHorizontal,
+    16,
+  );
+
   // ── Padding helpers ──
   static const EdgeInsets screenPadding = EdgeInsets.all(xl);
   static const EdgeInsets cardPadding = EdgeInsets.all(lg);

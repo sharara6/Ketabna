@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
 
 /// Skeleton loader widgets for consistent loading states across the app
 
@@ -69,7 +70,7 @@ class BookCardSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SkeletonLoader(
       child: Card(
-        elevation: 2,
+        elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,10 +127,10 @@ class BookListSkeleton extends StatelessWidget {
     return SkeletonLoader(
       child: Card(
         margin: const EdgeInsets.only(bottom: 16),
-        elevation: 2,
+        elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: AppSpacing.screenPage,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -285,7 +286,7 @@ class ListLoadingSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: AppSpacing.screenPage,
       itemCount: itemCount,
       itemBuilder: (context, index) => itemBuilder,
     );
@@ -301,7 +302,7 @@ class GridLoadingSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: AppSpacing.screenPage,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         childAspectRatio: 0.6,
