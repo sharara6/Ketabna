@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class UserModel {
   final String uid;
   final String email;
@@ -15,6 +17,12 @@ class UserModel {
   final DateTime createdAt;
   final bool isPremium;
   final DateTime? premiumExpiryDate;
+  final DateTime? premiumExpiresAt;
+  final bool isTrial;
+  final DateTime? trialActivatedAt;
+  final bool trialEnded;
+  final DateTime? trialEndedAt;
+  final PremiumWaitlist premiumWaitlist;
 
   UserModel({
     required this.uid,
@@ -33,6 +41,12 @@ class UserModel {
     required this.createdAt,
     this.isPremium = false,
     this.premiumExpiryDate,
+    this.premiumExpiresAt,
+    this.isTrial = false,
+    this.trialActivatedAt,
+    this.trialEnded = false,
+    this.trialEndedAt,
+    this.premiumWaitlist = const PremiumWaitlist(),
   });
 
   Map<String, dynamic> toMap() {
@@ -53,6 +67,17 @@ class UserModel {
       'createdAt': createdAt.toIso8601String(),
       'isPremium': isPremium,
       'premiumExpiryDate': premiumExpiryDate?.toIso8601String(),
+      'premiumExpiresAt': premiumExpiresAt == null
+          ? null
+          : Timestamp.fromDate(premiumExpiresAt!),
+      'isTrial': isTrial,
+      'trialActivatedAt': trialActivatedAt == null
+          ? null
+          : Timestamp.fromDate(trialActivatedAt!),
+      'trialEnded': trialEnded,
+      'trialEndedAt':
+          trialEndedAt == null ? null : Timestamp.fromDate(trialEndedAt!),
+      'premiumWaitlist': premiumWaitlist.toMap(),
     };
   }
 
@@ -77,6 +102,14 @@ class UserModel {
       premiumExpiryDate: map['premiumExpiryDate'] != null
           ? DateTime.tryParse(map['premiumExpiryDate'].toString())
           : null,
+      premiumExpiresAt: _dateFromAny(map['premiumExpiresAt']),
+      isTrial: map['isTrial'] ?? false,
+      trialActivatedAt: _dateFromAny(map['trialActivatedAt']),
+      trialEnded: map['trialEnded'] ?? false,
+      trialEndedAt: _dateFromAny(map['trialEndedAt']),
+      premiumWaitlist: PremiumWaitlist.fromMap(
+        Map<String, dynamic>.from(map['premiumWaitlist'] ?? const {}),
+      ),
     );
   }
 
@@ -97,6 +130,12 @@ class UserModel {
     DateTime? createdAt,
     bool? isPremium,
     DateTime? premiumExpiryDate,
+    DateTime? premiumExpiresAt,
+    bool? isTrial,
+    DateTime? trialActivatedAt,
+    bool? trialEnded,
+    DateTime? trialEndedAt,
+    PremiumWaitlist? premiumWaitlist,
   }) {
     return UserModel(
       uid: uid ?? this.uid,
@@ -115,6 +154,46 @@ class UserModel {
       createdAt: createdAt ?? this.createdAt,
       isPremium: isPremium ?? this.isPremium,
       premiumExpiryDate: premiumExpiryDate ?? this.premiumExpiryDate,
+      premiumExpiresAt: premiumExpiresAt ?? this.premiumExpiresAt,
+      isTrial: isTrial ?? this.isTrial,
+      trialActivatedAt: trialActivatedAt ?? this.trialActivatedAt,
+      trialEnded: trialEnded ?? this.trialEnded,
+      trialEndedAt: trialEndedAt ?? this.trialEndedAt,
+      premiumWaitlist: premiumWaitlist ?? this.premiumWaitlist,
+    );
+  }
+}
+
+DateTime? _dateFromAny(dynamic value) {
+  if (value == null) return null;
+  if (value is Timestamp) return value.toDate();
+  return DateTime.tryParse(value.toString());
+}
+
+class PremiumWaitlist {
+  final bool joined;
+  final DateTime? joinedAt;
+  final String? email;
+
+  const PremiumWaitlist({
+    this.joined = false,
+    this.joinedAt,
+    this.email,
+  });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'joined': joined,
+      'joinedAt': joinedAt == null ? null : Timestamp.fromDate(joinedAt!),
+      'email': email,
+    };
+  }
+
+  factory PremiumWaitlist.fromMap(Map<String, dynamic> map) {
+    return PremiumWaitlist(
+      joined: map['joined'] ?? false,
+      joinedAt: _dateFromAny(map['joinedAt']),
+      email: map['email'],
     );
   }
 }

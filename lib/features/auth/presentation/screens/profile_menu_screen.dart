@@ -5,6 +5,7 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -147,19 +148,35 @@ class ProfileMenuScreen extends ConsumerWidget {
             leading: const Icon(Icons.workspace_premium_outlined),
             title: Text(t.subscription),
             trailing: Text(
-              userData?.isPremium == true ? t.premiumBadge : t.planFree,
+              userData?.isTrial == true
+                  ? t.trialDaysLeftLabel(
+                      ref
+                          .read(premiumTrialServiceProvider)
+                          .trialDaysRemaining(userData?.premiumExpiresAt),
+                    )
+                  : (userData?.isPremium == true ? t.premiumBadge : t.planFree),
               style: theme.textTheme.labelLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            onTap: () {
+            onTap: () async {
               final messenger = ScaffoldMessenger.maybeOf(context);
               final router = GoRouter.of(context);
+              final uid = ref.read(currentUserProvider)?.uid;
+              if (uid != null && (userData?.isTrial == true || userData?.trialEnded == true)) {
+                await ref.read(premiumTrialServiceProvider).joinWaitlist(
+                      uid: uid,
+                      email: userData?.email,
+                    );
+                messenger?.showSnackBar(
+                  SnackBar(content: Text(t.joinWaitlist)),
+                );
+                router.pop();
+                return;
+              }
               router.pop();
-              messenger?.showSnackBar(
-                SnackBar(content: Text(t.manageSubscription)),
-              );
+              messenger?.showSnackBar(SnackBar(content: Text(t.manageSubscription)));
             },
           ),
           const Divider(height: 24),

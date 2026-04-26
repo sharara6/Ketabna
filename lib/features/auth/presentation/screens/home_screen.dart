@@ -6,10 +6,11 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
-import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
+import 'package:ketabna/core/widgets/premium_trial_modal.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
@@ -23,7 +24,12 @@ void _homeOnAddBook(BuildContext context, WidgetRef ref) {
   final atLimit = !isPremium && booksCount >= AppConstants.freeUserBookLimit;
 
   if (atLimit) {
-    showPremiumUpgradeModal(context, ref);
+    showPremiumTrialModal(
+      context,
+      ref,
+      trigger: TrialTrigger.bookLimit,
+      onActivated: () => context.push(AppRoutes.addBook),
+    );
     return;
   }
   context.push(AppRoutes.addBook);

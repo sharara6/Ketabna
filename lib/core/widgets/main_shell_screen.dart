@@ -12,7 +12,8 @@ import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/offline_banner.dart';
-import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
+import 'package:ketabna/core/widgets/premium_trial_modal.dart';
+import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 
@@ -33,6 +34,8 @@ class MainShellScreen extends ConsumerStatefulWidget {
 }
 
 class _MainShellScreenState extends ConsumerState<MainShellScreen> {
+  bool _shownTrialEndedModal = false;
+  bool _checkingTrialState = false;
   /// Branch index 0..3 from path. FAB is nav index 2, so nav index = branch < 2 ? branch : branch + 1.
   int get _currentBranchIndex => _branchIndexFromPath(widget.state.matchedLocation);
 
@@ -72,7 +75,12 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
       final atLimit = !userData.isPremium &&
           userData.booksCount >= AppConstants.freeUserBookLimit;
       if (atLimit) {
-        showPremiumUpgradeModal(context, ref);
+        showPremiumTrialModal(
+          context,
+          ref,
+          trigger: TrialTrigger.bookLimit,
+          onActivated: () => context.push(AppRoutes.addBook),
+        );
         return;
       }
       context.push(AppRoutes.addBook);
@@ -203,7 +211,12 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     final userData = ref.read(currentUserDataProvider).valueOrNull;
     if (userData == null) return;
     if (!userData.isPremium) {
-      showPremiumUpgradeModal(context, ref);
+      showPremiumTrialModal(
+        context,
+        ref,
+        trigger: TrialTrigger.createClub,
+        onActivated: () => context.push(AppRoutes.createClub),
+      );
       return;
     }
     context.push(AppRoutes.createClub);
@@ -250,6 +263,31 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     final locale = ref.watch(localeProvider);
     final t = AppStrings.get(locale);
     final theme = Theme.of(context);
+    final userData = ref.watch(currentUserDataProvider).valueOrNull;
+    final trialService = ref.read(premiumTrialServiceProvider);
+
+    if (userData != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (_checkingTrialState || !mounted) return;
+        _checkingTrialState = true;
+        try {
+          await trialService.handleTrialExpiryIfNeeded(userData);
+          final refreshed = ref.read(currentUserDataProvider).valueOrNull;
+          if (refreshed != null &&
+              refreshed.trialEnded &&
+              !_shownTrialEndedModal &&
+              mounted) {
+            _shownTrialEndedModal = true;
+            final usage = await trialService.getTrialUsage(refreshed.uid);
+            if (mounted) {
+              await showTrialEndedModal(context, ref, usage: usage);
+            }
+          }
+        } finally {
+          _checkingTrialState = false;
+        }
+      });
+    }
 
     final titles = [t.appTitle, t.navTabClubs, t.messages, t.requests, t.navTabProfile];
     final subtitle = _currentBranchIndex < titles.length
@@ -338,6 +376,13 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
               right: 0,
               child: OfflineBanner(),
             ),
+            if (userData?.isTrial == true && userData?.premiumExpiresAt != null)
+              Positioned(
+                top: 38,
+                left: 12,
+                right: 12,
+                child: _TrialBanner(daysLeft: trialService.trialDaysRemaining(userData?.premiumExpiresAt)),
+              ),
           ],
         ),
         bottomNavigationBar: Container(
@@ -410,6 +455,44 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TrialBanner extends ConsumerWidget {
+  const _TrialBanner({required this.daysLeft});
+
+  final int daysLeft;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppStrings.get(ref.watch(localeProvider));
+    if (daysLeft > 5 || daysLeft <= 0) return const SizedBox.shrink();
+
+    final text = daysLeft == 1
+        ? t.trialEndsTomorrowBanner
+        : t.trialEndsInDaysBanner(daysLeft);
+    return Material(
+      elevation: 1,
+      borderRadius: BorderRadius.circular(10),
+      color: Theme.of(context).colorScheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            const Icon(Icons.workspace_premium_outlined, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ),
+          ],
         ),
       ),
     );

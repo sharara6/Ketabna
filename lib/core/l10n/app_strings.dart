@@ -331,6 +331,23 @@ abstract class AppStrings {
   String get freeUserChatLimitMessage;
   String get premiumBenefitsSection;
   String get premiumPricingSection;
+  String get softLaunchGiftTitle;
+  String get softLaunchGiftSubtitle;
+  String get softLaunchFreeNoPayment;
+  String get softLaunchLaterPricing;
+  String get activateFreeTrial;
+  String get premiumActivatedTitle;
+  String premiumActivatedBody(String endDate);
+  String get startExploring;
+  String get trialEndedTitle;
+  String trialEndedBody(int books, int clubs, int messages);
+  String get joinWaitlist;
+  String get continueFree;
+  String get premiumBenefitPriorityFeed;
+  String get premiumTrialBadgeLabel;
+  String trialDaysLeftLabel(int days);
+  String trialEndsInDaysBanner(int days);
+  String get trialEndsTomorrowBanner;
 
   /// Display label for city option (key is from AppConstants.egyptianCities).
   String cityOptionLabel(String key);
@@ -986,6 +1003,43 @@ class _AppStringsEn extends AppStrings {
   String get premiumBenefitsSection => 'Benefits:';
   @override
   String get premiumPricingSection => 'Pricing:';
+  @override
+  String get softLaunchGiftTitle => 'Soft Launch Gift!';
+  @override
+  String get softLaunchGiftSubtitle => 'Get 1 Month FREE Premium';
+  @override
+  String get softLaunchFreeNoPayment => 'Free for 30 days - No payment needed';
+  @override
+  String get softLaunchLaterPricing => 'Later: LE 45/month or LE 450/year';
+  @override
+  String get activateFreeTrial => 'Activate Free Trial';
+  @override
+  String get premiumActivatedTitle => 'Premium Activated!';
+  @override
+  String premiumActivatedBody(String endDate) =>
+      'You now have unlimited access for 30 days.\n\nTrial ends: $endDate\n\nEnjoy all premium features!';
+  @override
+  String get startExploring => 'Start Exploring';
+  @override
+  String get trialEndedTitle => 'Your Premium Trial Has Ended';
+  @override
+  String trialEndedBody(int books, int clubs, int messages) =>
+      'Thanks for trying Premium!\n\nYou used:\n- $books books listed\n- $clubs clubs joined\n- $messages messages sent\n\nJoin waitlist for launch discount and early access.';
+  @override
+  String get joinWaitlist => 'Join Waitlist';
+  @override
+  String get continueFree => 'Continue Free';
+  @override
+  String get premiumBenefitPriorityFeed => 'Priority in swap feed';
+  @override
+  String get premiumTrialBadgeLabel => 'Premium (Trial)';
+  @override
+  String trialDaysLeftLabel(int days) => 'Trial • $days days left';
+  @override
+  String trialEndsInDaysBanner(int days) => 'Premium trial ends in $days days';
+  @override
+  String get trialEndsTomorrowBanner =>
+      'Trial ends tomorrow! Join waitlist for launch discount';
 
   @override
   String cityOptionLabel(String key) => key;
@@ -1646,6 +1700,43 @@ class _AppStringsAr extends AppStrings {
   String get premiumBenefitsSection => 'المميزات:';
   @override
   String get premiumPricingSection => 'الأسعار:';
+  @override
+  String get softLaunchGiftTitle => 'هدية الإطلاق التجريبي!';
+  @override
+  String get softLaunchGiftSubtitle => 'احصل على شهر Premium مجانًا';
+  @override
+  String get softLaunchFreeNoPayment => 'مجاني لمدة 30 يوم - بدون دفع';
+  @override
+  String get softLaunchLaterPricing => 'لاحقًا: 45 ج.م/شهر أو 450 ج.م/سنة';
+  @override
+  String get activateFreeTrial => 'تفعيل التجربة المجانية';
+  @override
+  String get premiumActivatedTitle => 'تم تفعيل Premium!';
+  @override
+  String premiumActivatedBody(String endDate) =>
+      'لديك الآن وصول غير محدود لمدة 30 يومًا.\n\nتنتهي التجربة: $endDate\n\nاستمتع بكل الميزات!';
+  @override
+  String get startExploring => 'ابدأ الاستكشاف';
+  @override
+  String get trialEndedTitle => 'انتهت تجربة Premium';
+  @override
+  String trialEndedBody(int books, int clubs, int messages) =>
+      'شكرًا لتجربة Premium!\n\nاستخدامك:\n- $books كتب مضافة\n- $clubs نوادٍ منضم إليها\n- $messages رسائل مرسلة\n\nانضم لقائمة الانتظار للحصول على خصم الإطلاق والدخول المبكر.';
+  @override
+  String get joinWaitlist => 'انضم لقائمة الانتظار';
+  @override
+  String get continueFree => 'المتابعة بالخطة المجانية';
+  @override
+  String get premiumBenefitPriorityFeed => 'أولوية في موجز التبديل';
+  @override
+  String get premiumTrialBadgeLabel => 'Premium (تجريبي)';
+  @override
+  String trialDaysLeftLabel(int days) => 'تجريبي • متبقي $days يوم';
+  @override
+  String trialEndsInDaysBanner(int days) => 'تنتهي تجربة Premium خلال $days أيام';
+  @override
+  String get trialEndsTomorrowBanner =>
+      'تنتهي التجربة غدًا! انضم لقائمة الانتظار لخصم الإطلاق';
 
   static const Map<String, String> _cityAr = {
     'Cairo': 'القاهرة',

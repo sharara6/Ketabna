@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/services/premium_trial_service.dart';
+import 'package:ketabna/core/widgets/premium_trial_modal.dart';
 
 /// Shows the premium upgrade modal (benefits, pricing, Upgrade Now / Maybe Later).
 /// Call from anywhere with [context] and [ref]. [onUpgrade] is for "Upgrade Now" (payment placeholder).
@@ -14,7 +16,16 @@ void showPremiumUpgradeModal(
   showDialog<void>(
     context: context,
     builder: (ctx) => _PremiumUpgradeDialog(
-      onUpgrade: onUpgrade ?? () => Navigator.pop(ctx),
+      onUpgrade: onUpgrade ??
+          () async {
+            Navigator.pop(ctx);
+            await showPremiumTrialModal(
+              context,
+              ref,
+              trigger: TrialTrigger.upgradeModal,
+              onActivated: () {},
+            );
+          },
       onMaybeLater: onMaybeLater ?? () => Navigator.pop(ctx),
     ),
   );
@@ -65,7 +76,6 @@ class _PremiumUpgradeDialog extends ConsumerWidget {
             const SizedBox(height: 8),
             _BenefitRow(icon: Icons.menu_book, text: t.premiumBenefitsUnlimitedBooks),
             _BenefitRow(icon: Icons.groups, text: t.premiumBenefitsUnlimitedClubs),
-            _BenefitRow(icon: Icons.chat_bubble, text: t.premiumBenefitsUnlimitedChats),
             _BenefitRow(icon: Icons.add_circle_outline, text: t.premiumBenefitsCreateClubs),
             _BenefitRow(icon: Icons.verified, text: t.premiumBenefitsVerifiedBadge),
             const SizedBox(height: 16),
