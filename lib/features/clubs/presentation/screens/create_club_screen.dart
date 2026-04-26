@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/utils/image_compression.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -157,6 +158,13 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
         language: _selectedLanguage,
         isPrivate: _isPrivate,
       );
+      final userData = ref.read(currentUserDataProvider).valueOrNull;
+      if (userData?.isTrial == true && userData?.trialActivatedAt != null) {
+        await ref.read(premiumTrialServiceProvider).logTrialFeatureUsed(
+              feature: 'create_club',
+              activatedAt: userData!.trialActivatedAt!,
+            );
+      }
 
       if (mounted) {
         // Refresh clubs list

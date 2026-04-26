@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -673,6 +674,12 @@ class _ReceivedOwnerActionsState extends ConsumerState<_ReceivedOwnerActions> {
         requestId: widget.request.id,
         conversationId: conversationId,
       );
+      if (userData.isTrial && userData.trialActivatedAt != null) {
+        await ref.read(premiumTrialServiceProvider).logTrialFeatureUsed(
+              feature: 'unlimited_messages',
+              activatedAt: userData.trialActivatedAt!,
+            );
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(widget.t.swapAcceptedWithCheck)),

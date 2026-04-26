@@ -5,11 +5,12 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
-import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
+import 'package:ketabna/core/widgets/premium_trial_modal.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/clubs/domain/models/book_club_model.dart';
 import 'package:ketabna/features/clubs/presentation/providers/clubs_provider.dart';
@@ -197,7 +198,12 @@ class _ClubsListScreenState extends ConsumerState<ClubsListScreen> {
     if (userData == null) return;
 
     if (!userData.isPremium) {
-      showPremiumUpgradeModal(context, ref);
+      showPremiumTrialModal(
+        context,
+        ref,
+        trigger: TrialTrigger.createClub,
+        onActivated: () => context.push(AppRoutes.createClub),
+      );
       return;
     }
     context.push(AppRoutes.createClub);

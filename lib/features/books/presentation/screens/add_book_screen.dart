@@ -10,6 +10,7 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/utils/image_compression.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
@@ -506,6 +507,12 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
       final repo = ref.read(booksRepositoryProvider);
       await repo.addBook(book);
       await repo.incrementUserBooksCount(user.uid);
+      if (userData.isTrial && userData.trialActivatedAt != null) {
+        await ref.read(premiumTrialServiceProvider).logTrialFeatureUsed(
+              feature: 'unlimited_books',
+              activatedAt: userData.trialActivatedAt!,
+            );
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

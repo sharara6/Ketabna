@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
+import 'package:ketabna/core/widgets/premium_trial_modal.dart';
 import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/domain/models/user_model.dart';
@@ -105,6 +108,17 @@ class ProfileScreen extends ConsumerWidget {
                                 if (userData.isPremium) const PremiumBadgeInline(size: 22),
                               ],
                             ),
+                            if (userData.isTrial &&
+                                userData.premiumExpiresAt != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                t.premiumTrialBadgeLabel,
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Theme.of(context).colorScheme.tertiary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ],
                             _ProfileHeaderMetaBlock(
                               profileAddressLine: profileAddressLine,
                               userData: userData,
@@ -147,7 +161,7 @@ class ProfileScreen extends ConsumerWidget {
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
-                                      '${t.premiumBenefitsUnlimitedBooks} • ${t.premiumBenefitsUnlimitedClubs} • ${t.premiumBenefitsUnlimitedChats}',
+                                      '${t.premiumBenefitsUnlimitedBooks} • ${t.premiumBenefitsUnlimitedClubs}',
                                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                                           ),
@@ -171,6 +185,26 @@ class ProfileScreen extends ConsumerWidget {
                         const SizedBox(height: 16),
                       ] else
                         const SizedBox(height: 16),
+                      if (userData.isTrial && userData.premiumExpiresAt != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.screenHorizontal,
+                            0,
+                            AppSpacing.screenHorizontal,
+                            16,
+                          ),
+                          child: Text(
+                            t.trialDaysLeftLabel(
+                              ref
+                                  .read(premiumTrialServiceProvider)
+                                  .trialDaysRemaining(userData.premiumExpiresAt),
+                            ),
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: Theme.of(context).colorScheme.tertiary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ),
                       if (userData.favoriteGenres.isNotEmpty) ...[
                         Padding(
                           padding: const EdgeInsets.fromLTRB(
@@ -353,7 +387,7 @@ class _ProfileFavoriteGenresSection extends StatelessWidget {
   }
 }
 
-class _ProfileMyCollectionSection extends StatelessWidget {
+class _ProfileMyCollectionSection extends ConsumerWidget {
   const _ProfileMyCollectionSection({
     required this.t,
     required this.books,
@@ -369,7 +403,7 @@ class _ProfileMyCollectionSection extends StatelessWidget {
   final String titleWithCount;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final addInk = Theme.of(context).colorScheme.onSurface;
     final addSquareBg = addInk.withValues(alpha: 0.06);
     const dashColor = Color(0xFFE5E5E5);
@@ -415,7 +449,22 @@ class _ProfileMyCollectionSection extends StatelessWidget {
                 return Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    onTap: () => context.push(AppRoutes.addBook),
+                    onTap: () {
+                      final userData = ref.read(currentUserDataProvider).valueOrNull;
+                      if (userData == null) return;
+                      final atLimit = !userData.isPremium &&
+                          userData.booksCount >= AppConstants.freeUserBookLimit;
+                      if (atLimit) {
+                        showPremiumTrialModal(
+                          context,
+                          ref,
+                          trigger: TrialTrigger.bookLimit,
+                          onActivated: () => context.push(AppRoutes.addBook),
+                        );
+                        return;
+                      }
+                      context.push(AppRoutes.addBook);
+                    },
                     borderRadius: BorderRadius.circular(12),
                     child: CustomPaint(
                       painter: const _DashedRoundRectPainter(

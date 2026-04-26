@@ -13,7 +13,8 @@ import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
-import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
+import 'package:ketabna/core/widgets/premium_trial_modal.dart';
+import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/domain/models/user_model.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -158,7 +159,6 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     final user = ref.read(currentUserProvider);
     if (user == null) return;
 
-    final t = AppStrings.get(ref.read(localeProvider));
     final repository = ref.read(clubsRepositoryProvider);
     final isMember = club.memberIds.contains(user.uid);
 
@@ -178,7 +178,12 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
           final clubsCount = await repository.getUserClubsCount(user.uid);
           if (clubsCount >= AppConstants.freeUserClubLimit) {
             if (mounted) {
-              showPremiumUpgradeModal(context, ref);
+              showPremiumTrialModal(
+                context,
+                ref,
+                trigger: TrialTrigger.clubLimit,
+                onActivated: () => _handleJoinLeave(club),
+              );
             }
             return;
           }
@@ -186,6 +191,12 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
 
         // Join club
         await repository.joinClub(clubId: club.id, userId: user.uid);
+        if (userData?.isTrial == true && userData?.trialActivatedAt != null) {
+          await ref.read(premiumTrialServiceProvider).logTrialFeatureUsed(
+                feature: 'unlimited_clubs',
+                activatedAt: userData!.trialActivatedAt!,
+              );
+        }
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Joined the club!')),
