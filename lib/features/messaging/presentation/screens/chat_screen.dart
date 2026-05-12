@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/utils/timeago_format.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -12,7 +15,7 @@ import 'package:ketabna/features/messaging/domain/models/message_model.dart';
 import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 class ChatScreen extends ConsumerStatefulWidget {
   final String conversationId;
@@ -215,6 +218,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          icon: Icon(
+            Directionality.of(context) == TextDirection.rtl
+                ? Icons.chevron_right
+                : Icons.chevron_left,
+          ),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.conversations);
+            }
+          },
+        ),
         title: conversationAsync.when(
           data: (conversation) {
             if (conversation == null || user == null) {
@@ -591,7 +610,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           decoration: BoxDecoration(
                             color: _messageController.text.trim().isEmpty
                                 ? Theme.of(context).colorScheme.surfaceContainerHighest
-                                : Theme.of(context).colorScheme.primary,
+                                : AppTheme.clubsCreateActionColor,
                             shape: BoxShape.circle,
                           ),
                           child: IconButton(
@@ -605,8 +624,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                     height: 20,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        Theme.of(context).colorScheme.onPrimary,
+                                      valueColor: const AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
                                       ),
                                     ),
                                   )
@@ -617,7 +636,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                             .colorScheme
                                             .onSurfaceVariant
                                             .withValues(alpha: 0.5)
-                                        : Theme.of(context).colorScheme.onPrimary,
+                                        : Colors.white,
                                     size: 22,
                                   ),
                           ),

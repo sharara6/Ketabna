@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
@@ -13,6 +15,86 @@ import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
+
+Future<void> _toggleOwnerBookAvailability(
+  BuildContext context,
+  WidgetRef ref,
+  BookModel book,
+) async {
+  final repo = ref.read(booksRepositoryProvider);
+  final newStatus = !book.isAvailable;
+  try {
+    await repo.updateBookAvailability(book.id, newStatus);
+    ref.invalidate(bookDetailProvider(book.id));
+    ref.invalidate(myBooksProvider);
+    if (!context.mounted) return;
+    final tSnack = AppStrings.get(ref.read(localeProvider));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          newStatus ? tSnack.markAsAvailable : tSnack.markAsSwapped,
+        ),
+      ),
+    );
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(e.toString()),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      ),
+    );
+  }
+}
+
+Future<void> _deleteOwnerBook(
+  BuildContext context,
+  WidgetRef ref,
+  BookModel book,
+  AppStrings t,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(t.deleteBook),
+      content: Text(t.deleteBookConfirm),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(t.cancel),
+        ),
+        ElevatedButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Theme.of(ctx).colorScheme.error,
+            foregroundColor: Theme.of(ctx).colorScheme.onError,
+          ),
+          child: Text(t.deleteBook),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  final repo = ref.read(booksRepositoryProvider);
+  try {
+    await repo.deleteBook(book.id, book.ownerId);
+    ref.invalidate(myBooksProvider);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(t.bookDeleted)),
+    );
+    context.pop();
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(e.toString()),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      ),
+    );
+  }
+}
 
 class BookDetailScreen extends ConsumerWidget {
   const BookDetailScreen({super.key, required this.bookId});
@@ -47,6 +129,21 @@ class BookDetailScreen extends ConsumerWidget {
                 ),
           orElse: () => const SizedBox.shrink(),
         ),
+        actions: [
+          ...bookAsync.maybeWhen(
+            data: (BookModel? book) {
+              if (book == null ||
+                  currentUser == null ||
+                  currentUser.uid != book.ownerId) {
+                return <Widget>[];
+              }
+              return [
+                _BookOwnerAppBarMenu(book: book, t: t),
+              ];
+            },
+            orElse: () => <Widget>[],
+          ),
+        ],
       ),
       body: bookAsync.when(
         data: (BookModel? book) {
@@ -65,10 +162,13 @@ class BookDetailScreen extends ConsumerWidget {
               ),
             );
           }
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+          final isOwner = currentUser != null && currentUser.uid == book.ownerId;
+          final ownerBarBottomPad =
+              32.0 + MediaQuery.paddingOf(context).bottom;
+
+          final scrollableContent = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
                 // Hero cover image
                 Container(
                   height: (MediaQuery.of(context).size.height * 0.45).clamp(280.0, 450.0),
@@ -109,25 +209,6 @@ class BookDetailScreen extends ConsumerWidget {
                                     errorWidget: (_, __, ___) => _coverPlaceholder(context, 220, 330),
                                   )
                                 : _coverPlaceholder(context, 220, 330),
-                          ),
-                        ),
-                      ),
-                      // Shadow overlay for better depth
-                      Positioned(
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        child: Container(
-                          height: 100,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                Theme.of(context).colorScheme.surface,
-                              ],
-                            ),
                           ),
                         ),
                       ),
@@ -210,62 +291,54 @@ class BookDetailScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                // Owner section
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        t.viewProfile,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                      const SizedBox(height: 12),
-                      _OwnerTile(book: book, t: t),
-                    ],
+                // Owner / swap contact (not shown when viewing your own listing)
+                if (currentUser == null || currentUser.uid != book.ownerId)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.viewProfile,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                        const SizedBox(height: 12),
+                        _OwnerTile(book: book, t: t),
+                      ],
+                    ),
+                  ),
+              ],
+          );
+
+          if (isOwner) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: scrollableContent,
                   ),
                 ),
-                // Action button
+                Padding(
+                  padding: EdgeInsets.fromLTRB(24, 8, 24, ownerBarBottomPad),
+                  child: _OwnerBookActions(book: book, t: t),
+                ),
+              ],
+            );
+          }
+
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                scrollableContent,
+                // Action button (non-owner)
                 if (currentUser != null && currentUser.uid != book.ownerId)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
                     child: _RequestSwapButton(book: book, t: t),
-                  )
-                else if (currentUser != null && currentUser.uid == book.ownerId)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.check_circle,
-                              size: 20,
-                              color: Theme.of(context).colorScheme.onPrimaryContainer,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              t.yourListing,
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.onPrimaryContainer,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                   ),
               ],
             ),
@@ -387,6 +460,100 @@ class _InfoChip extends StatelessWidget {
                 ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BookOwnerAppBarMenu extends ConsumerWidget {
+  const _BookOwnerAppBarMenu({required this.book, required this.t});
+
+  final BookModel book;
+  final AppStrings t;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PopupMenuButton<String>(
+      icon: Icon(
+        Icons.more_vert,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
+      tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      onSelected: (value) async {
+        if (value == 'edit') {
+          if (!context.mounted) return;
+          await context.push(
+            AppRoutes.editBook(book.id),
+            extra: book,
+          );
+          if (context.mounted) {
+            ref.invalidate(bookDetailProvider(book.id));
+          }
+          return;
+        }
+        if (value == 'delete') {
+          await _deleteOwnerBook(context, ref, book, t);
+        }
+      },
+      itemBuilder: (context) {
+        final errorColor = Theme.of(context).colorScheme.error;
+        return [
+          PopupMenuItem<String>(
+            value: 'edit',
+            child: Row(
+              children: [
+                Icon(Icons.edit_outlined, color: Theme.of(context).colorScheme.onSurface),
+                const SizedBox(width: 12),
+                Text(t.edit),
+              ],
+            ),
+          ),
+          PopupMenuItem<String>(
+            value: 'delete',
+            child: Row(
+              children: [
+                Icon(Icons.delete_outline, color: errorColor),
+                const SizedBox(width: 12),
+                Text(
+                  t.deleteBook,
+                  style: TextStyle(
+                    color: errorColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ];
+      },
+    );
+  }
+}
+
+class _OwnerBookActions extends ConsumerWidget {
+  const _OwnerBookActions({required this.book, required this.t});
+
+  final BookModel book;
+  final AppStrings t;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SizedBox(
+      width: double.infinity,
+      height: AppTheme.primaryCtaButtonHeight,
+      child: ElevatedButton.icon(
+        style: AppTheme.primaryCtaElevatedButtonStyle(),
+        onPressed: () => _toggleOwnerBookAvailability(context, ref, book),
+        icon: Icon(
+          book.isAvailable ? Icons.swap_horiz : Icons.check_circle_outline,
+          size: 22,
+        ),
+        label: Text(
+          book.isAvailable ? t.markAsSwapped : t.markAsAvailable,
+        ),
       ),
     );
   }

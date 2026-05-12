@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
 
 class AppTheme {
   /// App brand primary (buttons, FAB, focused inputs, accents).
@@ -24,6 +25,35 @@ class AppTheme {
   static const Color swapStatusDeclined = Color(0xFFFF383C);
   static const Color swapStatusCompleted = Color(0xFF01A669);
   static const Color swapStatusCancelled = Color(0xFFFF6B00);
+
+  /// Primary CTA height (phone login, mark available / swapped on own book detail).
+  static const double primaryCtaButtonHeight = 54;
+  /// Pill corner radius for [primaryCtaElevatedButtonStyle].
+  static const double primaryCtaButtonRadius = 30;
+
+  /// Matches phone verification continue / login [ElevatedButton]s.
+  static ButtonStyle primaryCtaElevatedButtonStyle() {
+    return ElevatedButton.styleFrom(
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      backgroundColor: primaryColor,
+      foregroundColor: Colors.white,
+      disabledForegroundColor: Colors.white.withValues(alpha: 0.7),
+      disabledBackgroundColor: primaryColor.withValues(alpha: 0.45),
+      minimumSize: const Size(0, primaryCtaButtonHeight),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(primaryCtaButtonRadius),
+      ),
+      textStyle: const TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+      ),
+    );
+  }
 
   static ThemeData get lightTheme {
     final baseScheme = ColorScheme.fromSeed(
@@ -84,6 +114,8 @@ class AppTheme {
             borderRadius: BorderRadius.circular(14),
           ),
           elevation: 0,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
           textStyle: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,

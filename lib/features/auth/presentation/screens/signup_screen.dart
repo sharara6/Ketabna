@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/constants/app_brand_assets.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
@@ -47,32 +48,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   children: [const LanguageSwitcher(forAppBar: false)],
                 ),
                 const SizedBox(height: 40),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 24, vertical: 12),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        colorScheme.primary,
-                        colorScheme.secondary,
-                      ],
+                Semantics(
+                  label: t.appTitle,
+                  child: Center(
+                    child: Image.asset(
+                      AppBrandAssets.logoRaster,
+                      height: 56,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
                     ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colorScheme.primary.withValues(alpha: 0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Text(
-                    t.appTitle,
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                    textAlign: TextAlign.center,
                   ),
                 ),
                 const SizedBox(height: 8),

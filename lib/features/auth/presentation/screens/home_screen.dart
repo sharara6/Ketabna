@@ -2,13 +2,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/constants/app_brand_assets.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
-import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/premium_trial_modal.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
@@ -51,6 +51,52 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  late final PageController _bannerController;
+  int _bannerIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _bannerController = PageController();
+  }
+
+  @override
+  void dispose() {
+    _bannerController.dispose();
+    super.dispose();
+  }
+
+  List<({String title, String body, List<Color> colors})> _bannerSlides(
+    AppStrings t,
+  ) {
+    return [
+      (
+        title: t.homeBannerSlide1Title,
+        body: t.homeBannerSlide1Body,
+        colors: const [
+          Color(0xFFE3F2FD),
+          Color(0xFFBBDEFB),
+        ],
+      ),
+      (
+        title: t.homeBannerSlide2Title,
+        body: t.homeBannerSlide2Body,
+        colors: const [
+          Color(0xFFFFF3E0),
+          Color(0xFFFFE0B2),
+        ],
+      ),
+      (
+        title: t.homeBannerSlide3Title,
+        body: t.homeBannerSlide3Body,
+        colors: const [
+          Color(0xFFE8F5E9),
+          Color(0xFFC8E6C9),
+        ],
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
@@ -71,19 +117,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.screenHorizontal,
-                    16,
-                    AppSpacing.screenHorizontal,
-                    24,
+                  padding: const EdgeInsetsDirectional.only(
+                    top: 16,
+                    bottom: 24,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Padding(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpacing.screenHorizontal,
+                        ),
+                        child: _HomePromoBanner(
+                          controller: _bannerController,
+                          currentIndex: _bannerIndex,
+                          onPageChanged: (i) =>
+                              setState(() => _bannerIndex = i),
+                          slides: _bannerSlides(t),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
                       myBooksAsync.when(
                         data: (myBooks) => _HomeHorizontalBooksSection(
-                          title:
-                              '${t.profileMyCollectionSection} (${myBooks.length})',
+                          title: t.profileMyCollectionSection,
                           books: myBooks,
                           t: t,
                           onHeaderTap: () => context.push(AppRoutes.myBooks),
@@ -94,8 +150,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       const SizedBox(height: 20),
                       swapFeedAsync.when(
                         data: (othersBooks) => _HomeHorizontalBooksSection(
-                          title:
-                              '${t.homeSwapRecommendationsSection} (${othersBooks.length})',
+                          title: t.homeSwapRecommendationsSection,
                           books: othersBooks,
                           t: t,
                           onHeaderTap: null,
@@ -111,7 +166,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         error: (err, _) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppSpacing.screenHorizontal,
+                            vertical: 8,
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -151,7 +209,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     final framedHome = ColoredBox(
-      color: AppTheme.homeScreenBackground,
+      color: Colors.white,
       child: Column(
         children: [
           Expanded(child: homeScrollable()),
@@ -163,8 +221,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return framedHome;
     }
     return Scaffold(
-      backgroundColor: AppTheme.homeScreenBackground,
-      appBar: AppBar(title: Text(t.appTitle)),
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: Semantics(
+          label: t.appTitle,
+          child: Image.asset(
+            AppBrandAssets.logoRaster,
+            height: 36,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+          ),
+        ),
+        centerTitle: true,
+      ),
       body: framedHome,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _homeOnAddBook(context, ref),
@@ -178,6 +247,107 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           borderRadius: BorderRadius.circular(16),
         ),
       ),
+    );
+  }
+}
+
+class _HomePromoBanner extends StatelessWidget {
+  const _HomePromoBanner({
+    required this.controller,
+    required this.currentIndex,
+    required this.onPageChanged,
+    required this.slides,
+  });
+
+  final PageController controller;
+  final int currentIndex;
+  final ValueChanged<int> onPageChanged;
+  final List<({String title, String body, List<Color> colors})> slides;
+
+  static const double _pageHeight = 148;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: SizedBox(
+            height: _pageHeight,
+            child: PageView.builder(
+              controller: controller,
+              onPageChanged: onPageChanged,
+              itemCount: slides.length,
+              itemBuilder: (context, index) {
+                final slide = slides[index];
+                return DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: AlignmentDirectional.topStart,
+                      end: AlignmentDirectional.bottomEnd,
+                      colors: slide.colors,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 20,
+                      end: 20,
+                      top: 16,
+                      bottom: 16,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          slide.title,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: colorScheme.onSurface,
+                                height: 1.15,
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          slide.body,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                height: 1.35,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(slides.length, (i) {
+            final selected = i == currentIndex;
+            return AnimatedContainer(
+              duration: AppSpacing.durationMedium,
+              curve: Curves.easeOutCubic,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: selected ? 20 : 7,
+              height: 7,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(4),
+                color: selected
+                    ? colorScheme.primary
+                    : colorScheme.outline.withValues(alpha: 0.45),
+              ),
+            );
+          }),
+        ),
+      ],
     );
   }
 }
@@ -233,15 +403,26 @@ class _HomeHorizontalBooksSection extends StatelessWidget {
           );
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        header,
+        Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpacing.screenHorizontal,
+          ),
+          child: header,
+        ),
         if (books.isNotEmpty) ...[
           const SizedBox(height: 12),
           SizedBox(
             height: _HomeBookStripMetrics.rowHeight,
+            width: double.infinity,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.screenHorizontal,
+              ),
+              // Android clipToPadding=false: items may scroll into the padded gutter to the screen edges.
+              clipBehavior: Clip.none,
               itemCount: books.length,
               separatorBuilder: (_, __) => const SizedBox(width: 12),
               itemBuilder: (context, index) {

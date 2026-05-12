@@ -5,7 +5,9 @@ import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
+import 'package:ketabna/core/widgets/detail_screen_app_bar.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
@@ -158,9 +160,16 @@ class ConversationsListScreen extends ConsumerWidget {
 
     if (MainShellScope.isInShell(context)) return body;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.messages),
-        centerTitle: true,
+      appBar: buildDetailScreenAppBar(
+        context,
+        title: t.messages,
+        onBackPressed: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(AppRoutes.home);
+          }
+        },
       ),
       body: body,
     );
@@ -212,7 +221,7 @@ class _ConversationTile extends ConsumerWidget {
                 width: 16,
                 height: 16,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: AppTheme.clubsCreateActionColor,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: Theme.of(context).colorScheme.surface,
@@ -250,7 +259,7 @@ class _ConversationTile extends ConsumerWidget {
             formatTimeAgo(conversation.lastMessageAt, locale),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: hasUnread
-                      ? Theme.of(context).colorScheme.primary
+                      ? AppTheme.clubsCreateActionColor
                       : Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
                 ),
@@ -277,13 +286,13 @@ class _ConversationTile extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
+                color: AppTheme.clubsCreateActionColor,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '$unreadCount',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onPrimary,
+                style: const TextStyle(
+                  color: Colors.white,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),

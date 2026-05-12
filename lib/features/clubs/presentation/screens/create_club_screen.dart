@@ -8,8 +8,12 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/services/premium_trial_service.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/utils/image_compression.dart';
-import 'package:ketabna/core/widgets/language_switcher.dart';
+import 'package:ketabna/core/widgets/detail_screen_app_bar.dart';
+import 'package:ketabna/core/widgets/form_field_label.dart';
+import 'package:ketabna/core/widgets/form_image_upload_slot.dart';
+import 'package:ketabna/core/widgets/form_section_header.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/clubs/data/repositories/clubs_repository.dart';
 import 'package:ketabna/features/clubs/presentation/providers/clubs_provider.dart';
@@ -201,142 +205,93 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
     final t = AppStrings.get(locale);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Create Book Club'),
-        actions: const [LanguageSwitcher()],
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: buildDetailScreenAppBar(
+        context,
+        title: t.createClubScreenTitle,
+        onBackPressed: _isLoading ? null : () => context.pop(),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(24.0),
           children: [
-            // Cover Image Section
-            Center(
-              child: Stack(
-                children: [
-                  Container(
-                    width: 160,
-                    height: 200,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outline,
-                        width: 2,
-                      ),
-                      image: _coverFile != null
-                          ? DecorationImage(
-                              image: FileImage(File(_coverFile!.path)),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                    ),
-                    child: _coverFile == null
-                        ? Icon(
-                            Icons.groups,
-                            size: 80,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          )
-                        : null,
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.2),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: IconButton(
-                        onPressed: _pickCoverImage,
-                        icon: Icon(
-                          _coverFile == null ? Icons.add_a_photo : Icons.edit,
-                          color: Theme.of(context).colorScheme.onPrimary,
-                        ),
-                        tooltip: 'Add cover image',
-                      ),
-                    ),
-                  ),
-                ],
+            LabeledFormField(
+              label: t.createClubCoverHelper,
+              child: Center(
+                child: FormImageUploadSlot(
+                  onTap: _isLoading ? null : _pickCoverImage,
+                  enabled: !_isLoading,
+                  image: _coverFile != null
+                      ? Image.file(
+                          File(_coverFile!.path),
+                          fit: BoxFit.cover,
+                          width: FormImageUploadSlot.defaultWidth,
+                          height: FormImageUploadSlot.defaultHeight,
+                        )
+                      : null,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Cover image (optional)',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
             ),
             const SizedBox(height: 32),
 
             // Club Name
-            TextFormField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: 'Club Name *',
-                hintText: 'e.g., Mystery Lovers Club',
-                prefixIcon: const Icon(Icons.groups_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+            LabeledFormField(
+              label: t.createClubFormClubNameLabel,
+              isRequired: true,
+              child: TextFormField(
+                controller: _nameController,
+                decoration: InputDecoration(
+                  hintText: t.createClubHintClubName,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  filled: true,
                 ),
-                filled: true,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Club name is required';
+                  }
+                  if (value.trim().length < 3) {
+                    return 'Name must be at least 3 characters';
+                  }
+                  return null;
+                },
+                textCapitalization: TextCapitalization.words,
               ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Club name is required';
-                }
-                if (value.trim().length < 3) {
-                  return 'Name must be at least 3 characters';
-                }
-                return null;
-              },
-              textCapitalization: TextCapitalization.words,
             ),
             const SizedBox(height: 16),
 
             // Description
-            TextFormField(
-              controller: _descriptionController,
-              decoration: InputDecoration(
-                labelText: 'Description *',
-                hintText: 'Tell members what this club is about...',
-                prefixIcon: const Icon(Icons.description_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+            LabeledFormField(
+              label: t.createClubFormDescriptionLabel,
+              isRequired: true,
+              child: TextFormField(
+                controller: _descriptionController,
+                decoration: InputDecoration(
+                  hintText: t.createClubHintDescription,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  filled: true,
+                  alignLabelWithHint: true,
                 ),
-                filled: true,
-                alignLabelWithHint: true,
+                maxLines: 4,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Description is required';
+                  }
+                  if (value.trim().length < 10) {
+                    return 'Description must be at least 10 characters';
+                  }
+                  return null;
+                },
+                textCapitalization: TextCapitalization.sentences,
               ),
-              maxLines: 4,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Description is required';
-                }
-                if (value.trim().length < 10) {
-                  return 'Description must be at least 10 characters';
-                }
-                return null;
-              },
-              textCapitalization: TextCapitalization.sentences,
             ),
-            const SizedBox(height: 24),
 
             // Club Type Selection
-            Text(
-              'Club Focus',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: 12),
+            FormSectionHeader(title: t.createClubFormClubFocusLabel),
             Row(
               children: [
                 Expanded(
@@ -350,9 +305,6 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
                       });
                     },
                     showCheckmark: true,
-                    avatar: _clubType == 'genre'
-                        ? null
-                        : const Icon(Icons.category_outlined, size: 18),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -367,9 +319,6 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
                       });
                     },
                     showCheckmark: true,
-                    avatar: _clubType == 'book'
-                        ? null
-                        : const Icon(Icons.menu_book_outlined, size: 18),
                   ),
                 ),
               ],
@@ -378,62 +327,68 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
 
             // Conditional: Genre or Book Title
             if (_clubType == 'genre')
-              DropdownButtonFormField<String>(
-                value: _selectedGenre,
-                decoration: InputDecoration(
-                  labelText: t.genres,
-                  prefixIcon: const Icon(Icons.category_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              LabeledFormField(
+                label: t.genres,
+                isRequired: true,
+                child: DropdownButtonFormField<String>(
+                  value: _selectedGenre,
+                  decoration: InputDecoration(
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    filled: true,
                   ),
-                  filled: true,
+                  items: AppConstants.bookGenres.map(
+                    (genre) => DropdownMenuItem(
+                      value: genre,
+                      child: Text(t.genreOptionLabel(genre)),
+                    ),
+                  ).toList(),
+                  onChanged: (value) => setState(() => _selectedGenre = value),
                 ),
-                items: AppConstants.bookGenres.map(
-                  (genre) => DropdownMenuItem(
-                    value: genre,
-                    child: Text(t.genreOptionLabel(genre)),
-                  ),
-                ).toList(),
-                onChanged: (value) => setState(() => _selectedGenre = value),
               )
             else
-              TextFormField(
-                controller: _bookTitleController,
-                decoration: InputDecoration(
-                  labelText: 'Book Title *',
-                  hintText: 'e.g., Harry Potter',
-                  prefixIcon: const Icon(Icons.menu_book_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              LabeledFormField(
+                label: t.createClubFormBookTitleLabel,
+                isRequired: true,
+                child: TextFormField(
+                  controller: _bookTitleController,
+                  decoration: InputDecoration(
+                    hintText: t.createClubHintBookTitle,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    filled: true,
                   ),
-                  filled: true,
+                  textCapitalization: TextCapitalization.words,
                 ),
-                textCapitalization: TextCapitalization.words,
               ),
             const SizedBox(height: 16),
 
             // Language Selection
-            DropdownButtonFormField<String>(
-              value: _selectedLanguage,
-              decoration: InputDecoration(
-                labelText: t.clubLanguageFieldLabel,
-                prefixIcon: const Icon(Icons.language_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+            LabeledFormField(
+              label: t.clubLanguageFieldLabel,
+              isRequired: true,
+              child: DropdownButtonFormField<String>(
+                value: _selectedLanguage,
+                decoration: InputDecoration(
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  filled: true,
                 ),
-                filled: true,
+                items: AppConstants.clubLanguages.map(
+                  (lang) => DropdownMenuItem(
+                    value: lang,
+                    child: Text(t.clubLanguageOptionLabel(lang)),
+                  ),
+                ).toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() => _selectedLanguage = value);
+                  }
+                },
               ),
-              items: AppConstants.clubLanguages.map(
-                (lang) => DropdownMenuItem(
-                  value: lang,
-                  child: Text(t.clubLanguageOptionLabel(lang)),
-                ),
-              ).toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() => _selectedLanguage = value);
-                }
-              },
             ),
             const SizedBox(height: 24),
 
@@ -464,39 +419,16 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
             // Create Button
             ElevatedButton(
               onPressed: _isLoading ? null : _handleCreateClub,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 2,
-              ),
               child: _isLoading
-                  ? SizedBox(
-                      height: 20,
-                      width: 20,
+                  ? const SizedBox(
+                      height: 24,
+                      width: 24,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          Theme.of(context).colorScheme.onPrimary,
-                        ),
+                        color: Colors.white,
                       ),
                     )
-                  : const Text(
-                      'Create Club',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              '* Required fields',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                  : Text(t.createClubSubmitLabel),
             ),
           ],
         ),

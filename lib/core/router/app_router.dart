@@ -8,7 +8,6 @@ import 'package:ketabna/core/widgets/main_shell_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/home_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/onboarding_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_setup_screen.dart';
-import 'package:ketabna/features/auth/presentation/screens/profile_language_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_menu_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/phone_verification_screen.dart';
@@ -85,6 +84,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         if (isPublicRoute) return AppRoutes.onboarding;
         if (location == AppRoutes.home ||
             location.startsWith(AppRoutes.home) ||
+            location.startsWith(AppRoutes.bookDetailPath) ||
             location == AppRoutes.clubs ||
             location.startsWith(AppRoutes.clubDetailPath) ||
             location == AppRoutes.conversations ||
@@ -93,8 +93,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             location == AppRoutes.requestsHistory ||
             location.startsWith('${AppRoutes.swapRequestDetailPath}/') ||
             location == AppRoutes.profile ||
-            location == AppRoutes.profileMenu ||
-            location == AppRoutes.profileLanguage) {
+            location == AppRoutes.profileMenu) {
           return AppRoutes.onboarding;
         }
       }
@@ -132,7 +131,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           navigationShell: navigationShell,
         ),
         branches: [
-          // Branch 0: Home (Swap Feed) + Book detail
+          // Branch 0: Home (Swap Feed). Book detail is a root sibling route so it is not
+          // stacked twice in this branch (duplicate Page keys when opening from My Books).
           StatefulShellBranch(
             initialLocation: AppRoutes.home,
             routes: [
@@ -140,13 +140,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.home,
                 pageBuilder: (context, state) =>
                     _buildPage(const HomeScreen(), state),
-              ),
-              GoRoute(
-                path: '${AppRoutes.bookDetailPath}/:id',
-                pageBuilder: (context, state) {
-                  final id = state.pathParameters['id'] ?? '';
-                  return _buildPage(BookDetailScreen(bookId: id), state);
-                },
               ),
             ],
           ),
@@ -232,7 +225,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // Branch 4: Profile (+ menu/language as sibling routes, same pattern as /home + /book/:id)
+          // Branch 4: Profile + profile menu
           StatefulShellBranch(
             initialLocation: AppRoutes.profile,
             routes: [
@@ -245,11 +238,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.profileMenu,
                 pageBuilder: (context, state) =>
                     _buildPage(const ProfileMenuScreen(), state),
-              ),
-              GoRoute(
-                path: AppRoutes.profileLanguage,
-                pageBuilder: (context, state) =>
-                    _buildPage(const ProfileLanguageScreen(), state),
               ),
             ],
           ),
@@ -265,6 +253,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.myBooks,
         pageBuilder: (context, state) =>
             _buildPage(const MyBooksScreen(), state),
+      ),
+      GoRoute(
+        path: '${AppRoutes.bookDetailPath}/:id',
+        pageBuilder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return _buildPage(BookDetailScreen(bookId: id), state);
+        },
       ),
       GoRoute(
         path: '${AppRoutes.editBookPath}/:id',

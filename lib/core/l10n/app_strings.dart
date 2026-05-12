@@ -53,6 +53,13 @@ abstract class AppStrings {
   String get profileAddNewBook;
   /// Home: other users' books to swap (horizontal list).
   String get homeSwapRecommendationsSection;
+  /// Home top promo carousel (titles + short body per slide).
+  String get homeBannerSlide1Title;
+  String get homeBannerSlide1Body;
+  String get homeBannerSlide2Title;
+  String get homeBannerSlide2Body;
+  String get homeBannerSlide3Title;
+  String get homeBannerSlide3Body;
   String get couldNotOpenLink;
   String get city;
   String get neighborhood;
@@ -205,7 +212,6 @@ abstract class AppStrings {
   String get cancelSwap;
   String get cancelSwapConfirm;
   String get swapCancelledMessage;
-  String get tapToManageAccepted;
   /// e.g. "12 km" on request cards.
   String swapRequestDistanceKm(int km);
   String get youHaveConfirmed;
@@ -264,6 +270,19 @@ abstract class AppStrings {
   String get navTabClubs;
   /// Clubs list app bar: tap opens create club (premium gate same as FAB).
   String get createClubAppBar;
+  /// Create club flow: centered app bar title on [CreateClubScreen].
+  String get createClubScreenTitle;
+  /// Create club form: field labels (shown above inputs; required uses red *).
+  String get createClubFormClubNameLabel;
+  String get createClubFormDescriptionLabel;
+  String get createClubFormBookTitleLabel;
+  String get createClubFormClubFocusLabel;
+  String get createClubCoverHelper;
+  String get createClubHintClubName;
+  String get createClubHintDescription;
+  String get createClubHintBookTitle;
+  /// Create club form: primary submit button label.
+  String get createClubSubmitLabel;
   /// Centered app bar title on club detail screen.
   String get clubDetails;
   String get joinClub;
@@ -477,6 +496,21 @@ class _AppStringsEn extends AppStrings {
   @override
   String get homeSwapRecommendationsSection => 'Swap recommendations';
   @override
+  String get homeBannerSlide1Title => 'Swap books near you';
+  @override
+  String get homeBannerSlide1Body =>
+      'Discover readers in your area and trade your next read.';
+  @override
+  String get homeBannerSlide2Title => 'Join book clubs';
+  @override
+  String get homeBannerSlide2Body =>
+      'Meet readers and discuss your favorite titles together.';
+  @override
+  String get homeBannerSlide3Title => 'List your books';
+  @override
+  String get homeBannerSlide3Body =>
+      'Add books to your shelf to start swapping with others.';
+  @override
   String get couldNotOpenLink => 'Could not open link';
   @override
   String get city => 'City';
@@ -587,7 +621,7 @@ class _AppStringsEn extends AppStrings {
   @override
   String get addBook => 'Add Book';
   @override
-  String get bookTitle => 'Title';
+  String get bookTitle => 'Book title';
   @override
   String get author => 'Author';
   @override
@@ -622,7 +656,7 @@ class _AppStringsEn extends AppStrings {
   @override
   String get addBookGoogleSearchHint => 'e.g. Book title or author';
   @override
-  String get addBookTitleHint => 'Book title';
+  String get addBookTitleHint => 'As shown on the cover';
   @override
   String get addBookAuthorHint => 'Author name';
   @override
@@ -759,8 +793,6 @@ class _AppStringsEn extends AppStrings {
   @override
   String get swapCancelledMessage => 'Swap cancelled.';
   @override
-  String get tapToManageAccepted => 'Tap to complete or cancel';
-  @override
   String swapRequestDistanceKm(int km) => '${km.toStringAsFixed(0)} km';
   @override
   String get youHaveConfirmed => 'You\'ve confirmed';
@@ -881,6 +913,27 @@ class _AppStringsEn extends AppStrings {
   String get navTabClubs => 'Book clubs';
   @override
   String get createClubAppBar => 'Create';
+  @override
+  String get createClubScreenTitle => 'Create book club';
+  @override
+  String get createClubFormClubNameLabel => 'Club name';
+  @override
+  String get createClubFormDescriptionLabel => 'Description';
+  @override
+  String get createClubFormBookTitleLabel => 'Book title';
+  @override
+  String get createClubFormClubFocusLabel => 'Club focus';
+  @override
+  String get createClubCoverHelper => 'Cover image (optional)';
+  @override
+  String get createClubHintClubName => 'e.g., Mystery Lovers Club';
+  @override
+  String get createClubHintDescription =>
+      'Tell members what this club is about…';
+  @override
+  String get createClubHintBookTitle => 'e.g., Harry Potter';
+  @override
+  String get createClubSubmitLabel => 'Create club';
   @override
   String get clubDetails => 'Club details';
   @override
@@ -1175,6 +1228,21 @@ class _AppStringsAr extends AppStrings {
   @override
   String get homeSwapRecommendationsSection => 'توصيات التبديل';
   @override
+  String get homeBannerSlide1Title => 'بدّل الكتب قربك';
+  @override
+  String get homeBannerSlide1Body =>
+      'اكتشف القرّاء في منطقتك وتبادل كتابك القادم.';
+  @override
+  String get homeBannerSlide2Title => 'انضم لنوادي الكتب';
+  @override
+  String get homeBannerSlide2Body =>
+      'التقِ بالقرّاء وناقشوا معًا الكتب التي تحبونها.';
+  @override
+  String get homeBannerSlide3Title => 'اعرض كتبك';
+  @override
+  String get homeBannerSlide3Body =>
+      'أضف كتبًا إلى رفّك وابدأ التبديل مع الآخرين.';
+  @override
   String get couldNotOpenLink => 'تعذر فتح الرابط';
   @override
   String get city => 'المدينة';
@@ -1284,7 +1352,7 @@ class _AppStringsAr extends AppStrings {
   @override
   String get addBook => 'إضافة كتاب';
   @override
-  String get bookTitle => 'العنوان';
+  String get bookTitle => 'عنوان الكتاب';
   @override
   String get author => 'المؤلف';
   @override
@@ -1319,7 +1387,7 @@ class _AppStringsAr extends AppStrings {
   @override
   String get addBookGoogleSearchHint => 'مثال: عنوان الكتاب أو المؤلف';
   @override
-  String get addBookTitleHint => 'عنوان الكتاب';
+  String get addBookTitleHint => 'كما يظهر على الغلاف';
   @override
   String get addBookAuthorHint => 'اسم المؤلف';
   @override
@@ -1456,8 +1524,6 @@ class _AppStringsAr extends AppStrings {
   @override
   String get swapCancelledMessage => 'تم إلغاء التبديل.';
   @override
-  String get tapToManageAccepted => 'اضغط للإكمال أو الإلغاء';
-  @override
   String swapRequestDistanceKm(int km) => '${km.toStringAsFixed(0)} كم';
   @override
   String get youHaveConfirmed => 'لقد أكدت';
@@ -1577,6 +1643,27 @@ class _AppStringsAr extends AppStrings {
   String get navTabClubs => 'أندية الكتب';
   @override
   String get createClubAppBar => 'إنشاء';
+  @override
+  String get createClubScreenTitle => 'إنشاء نادي كتاب';
+  @override
+  String get createClubFormClubNameLabel => 'اسم النادي';
+  @override
+  String get createClubFormDescriptionLabel => 'الوصف';
+  @override
+  String get createClubFormBookTitleLabel => 'عنوان الكتاب';
+  @override
+  String get createClubFormClubFocusLabel => 'تركيز النادي';
+  @override
+  String get createClubCoverHelper => 'صورة الغلاف (اختياري)';
+  @override
+  String get createClubHintClubName => 'مثال: نادي عشاق الغموض';
+  @override
+  String get createClubHintDescription =>
+      'صف للأعضاء عن ماذا يتحدث هذا النادي…';
+  @override
+  String get createClubHintBookTitle => 'مثال: هاري بوتر';
+  @override
+  String get createClubSubmitLabel => 'إنشاء النادي';
   @override
   String get clubDetails => 'تفاصيل النادي';
   @override

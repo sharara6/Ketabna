@@ -10,6 +10,7 @@ import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/utils/image_compression.dart';
+import 'package:ketabna/core/widgets/form_image_upload_slot.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 
@@ -278,8 +279,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     }
 
     final existingPhotoUrl = userDataAsync.valueOrNull?.photoUrl;
-    final hasPhoto = _pickedImage != null ||
-        (existingPhotoUrl != null && existingPhotoUrl.isNotEmpty);
 
     return Scaffold(
       appBar: AppBar(
@@ -303,27 +302,26 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
               ),
               const SizedBox(height: 12),
               Center(
-                child: GestureDetector(
+                child: FormImageUploadSlot(
+                  width: 120,
+                  height: 120,
                   onTap: _isLoading ? null : _pickImage,
-                  child: CircleAvatar(
-                    radius: 56,
-                    backgroundColor:
-                        Theme.of(context).colorScheme.surfaceContainerHighest,
-                    backgroundImage: _pickedImage != null
-                        ? FileImage(_pickedImage!) as ImageProvider
-                        : (existingPhotoUrl != null &&
-                                existingPhotoUrl.isNotEmpty
-                            ? CachedNetworkImageProvider(existingPhotoUrl)
-                            : null),
-                    child: hasPhoto
-                        ? null
-                        : Icon(
-                            Icons.add_a_photo,
-                            size: 48,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                  ),
+                  enabled: !_isLoading,
+                  image: _pickedImage != null
+                      ? Image.file(
+                          _pickedImage!,
+                          fit: BoxFit.cover,
+                          width: 120,
+                          height: 120,
+                        )
+                      : (existingPhotoUrl != null && existingPhotoUrl.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: existingPhotoUrl,
+                              fit: BoxFit.cover,
+                              width: 120,
+                              height: 120,
+                            )
+                          : null),
                 ),
               ),
               const SizedBox(height: 32),

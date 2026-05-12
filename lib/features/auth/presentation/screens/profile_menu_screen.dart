@@ -5,6 +5,7 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/widgets/app_language_bottom_sheet.dart';
 import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
@@ -188,11 +189,7 @@ class ProfileMenuScreen extends ConsumerWidget {
           rowTile(
             icon: Icons.language_outlined,
             label: t.language,
-            onTap: () {
-              final router = GoRouter.of(context);
-              router.pop();
-              router.push(AppRoutes.profileLanguage);
-            },
+            onTap: () => showAppLanguageBottomSheet(context),
           ),
           const Divider(height: 24),
           ListTile(

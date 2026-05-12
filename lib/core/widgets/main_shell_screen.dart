@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ketabna/core/constants/app_brand_assets.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/constants/nav_bar_assets.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
@@ -10,6 +11,7 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
+import 'package:ketabna/core/widgets/detail_screen_app_bar.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/offline_banner.dart';
 import 'package:ketabna/core/widgets/premium_trial_modal.dart';
@@ -102,14 +104,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     ThemeData theme,
   ) {
     final topPad = MediaQuery.paddingOf(context).top;
-    final logoStyle = theme.textTheme.headlineSmall?.copyWith(
-      color: theme.colorScheme.primary,
-      fontWeight: FontWeight.w700,
-      fontSize: 24,
-      letterSpacing: -0.6,
-      height: 1.15,
-    );
-    const rowHeight = 48.0;
+    const rowHeight = 56.0;
     final barHeight =
         topPad + _homeLogoTopInset + rowHeight + _homeAppBarAfterLogo;
 
@@ -132,12 +127,17 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
-                  child: Text(
-                    t.appTitle,
-                    textAlign: TextAlign.start,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: logoStyle,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Semantics(
+                      label: t.appTitle,
+                      child: Image.asset(
+                        AppBrandAssets.logoRaster,
+                        height: 48,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                      ),
+                    ),
                   ),
                 ),
                 IconButton(
@@ -317,6 +317,20 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
         } else {
           appBar = null;
         }
+      case 2:
+        appBar = locationPath == AppRoutes.conversations
+            ? buildDetailScreenAppBar(
+                context,
+                title: subtitle,
+                onBackPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go(AppRoutes.home);
+                  }
+                },
+              )
+            : null;
       case 3:
         appBar = locationPath == AppRoutes.requests
             ? _buildSectionTitleAppBar(
@@ -357,9 +371,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
               )
             : null;
       default:
-        appBar = AppBar(
-          title: Text(subtitle),
-        );
+        appBar = null;
     }
 
     return MainShellScope(

@@ -67,27 +67,6 @@ const double _otpBoxGap = 10;
 /// Horizontal inset from screen edges for OTP screen content (scroll + footer).
 const double _otpContentHorizontalPadding = 24;
 
-const double _primaryButtonHeight = 54;
-const double _primaryButtonRadius = 30;
-
-/// Explicit style so pill shape is never overridden by global theme merge.
-ButtonStyle _phoneVerificationPrimaryButtonStyle() {
-  return ElevatedButton.styleFrom(
-    elevation: 0,
-    shadowColor: Colors.transparent,
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    backgroundColor: AppTheme.primaryColor,
-    foregroundColor: Colors.white,
-    disabledForegroundColor: Colors.white.withValues(alpha: 0.7),
-    disabledBackgroundColor: AppTheme.primaryColor.withValues(alpha: 0.45),
-    minimumSize: const Size(0, _primaryButtonHeight),
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(_primaryButtonRadius),
-    ),
-  );
-}
-
 ThemeData _phoneVerificationScreenTheme(ThemeData base) {
   return base.copyWith(
     colorScheme: base.colorScheme.copyWith(
@@ -683,9 +662,9 @@ class _PhoneVerificationScreenState
               ),
               child: SizedBox(
                 width: double.infinity,
-                height: _primaryButtonHeight,
+                height: AppTheme.primaryCtaButtonHeight,
                 child: ElevatedButton(
-                  style: _phoneVerificationPrimaryButtonStyle(),
+                  style: AppTheme.primaryCtaElevatedButtonStyle(),
                   onPressed: _isLoading ? null : _handleOtpSubmit,
                   child: _isLoading
                       ? SizedBox(
@@ -938,9 +917,9 @@ class _PhoneVerificationScreenState
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
-                      height: _primaryButtonHeight,
+                      height: AppTheme.primaryCtaButtonHeight,
                       child: ElevatedButton(
-                        style: _phoneVerificationPrimaryButtonStyle(),
+                        style: AppTheme.primaryCtaElevatedButtonStyle(),
                         onPressed:
                             _isLoading ? null : _handlePhoneSubmit,
                         child: _isLoading

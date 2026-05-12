@@ -364,8 +364,6 @@ class _ReceivedRequestCard extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
-              if (request.status == SwapRequestStatus.accepted)
-                _AcceptedActionHint(t: t, theme: theme),
             ],
           ),
         ),
@@ -414,50 +412,8 @@ class _SentRequestCard extends ConsumerWidget {
                 requestedCoverUrl: request.requestedBookCover,
                 offeredCoverUrl: request.offeredBookCover,
               ),
-              if (request.status == SwapRequestStatus.accepted)
-                _AcceptedActionHint(t: t, theme: theme),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Shown at the bottom of accepted-swap cards to let users know they should tap.
-class _AcceptedActionHint extends StatelessWidget {
-  const _AcceptedActionHint({required this.t, required this.theme});
-
-  final AppStrings t;
-  final ThemeData theme;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppTheme.clubsCreateActionColor.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.touch_app_outlined,
-              size: 14,
-              color: AppTheme.clubsCreateActionColor,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              t.tapToManageAccepted,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: AppTheme.clubsCreateActionColor,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
         ),
       ),
     );

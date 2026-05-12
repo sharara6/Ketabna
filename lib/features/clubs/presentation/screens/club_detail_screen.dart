@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/constants/club_detail_assets.dart';
 import 'package:ketabna/core/constants/discussion_assets.dart';
+import 'package:ketabna/core/widgets/detail_screen_app_bar.dart';
 import 'package:ketabna/core/widgets/discussion_overflow_menu_button.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
@@ -43,114 +44,59 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     super.dispose();
   }
 
-  /// Matches main shell section bars: status bar + 38px, white bar, 48px row, 12px below.
-  static const double _detailBarBelowStatusInset = 38;
-  static const double _detailBarRowHeight = 48;
-  static const double _detailBarBottomPad = 12;
-
   PreferredSizeWidget _buildClubDetailAppBar(
     BuildContext context,
-    AppStrings t,
-    IconData chevronBack, {
+    AppStrings t, {
     required bool showLeaveInMenu,
     VoidCallback? onLeaveClub,
   }) {
     final theme = Theme.of(context);
-    final topPad = MediaQuery.paddingOf(context).top;
-    final titleStyle = theme.textTheme.titleLarge?.copyWith(
-      fontSize: 18,
-      fontWeight: FontWeight.w600,
-      color: theme.colorScheme.onSurface,
-      height: 1.2,
-    );
-    final barHeight = topPad +
-        _detailBarBelowStatusInset +
-        _detailBarRowHeight +
-        _detailBarBottomPad;
-
-    return PreferredSize(
-      preferredSize: Size.fromHeight(barHeight),
-      child: Material(
-        color: AppTheme.surfaceColor,
-        elevation: 0,
-        shadowColor: Colors.transparent,
-        child: Padding(
-          padding: EdgeInsets.only(
-            top: topPad + _detailBarBelowStatusInset,
-            left: AppSpacing.screenHorizontal,
-            right: AppSpacing.screenHorizontal,
-            bottom: _detailBarBottomPad,
-          ),
-          child: SizedBox(
-            height: _detailBarRowHeight,
-            child: Row(
-              children: [
-                IconButton(
-                  icon: Icon(chevronBack),
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: () => context.pop(),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
+    return buildDetailScreenAppBar(
+      context,
+      title: t.clubDetails,
+      onBackPressed: () => context.pop(),
+      trailing: SizedBox(
+        width: 48,
+        height: 48,
+        child: showLeaveInMenu && onLeaveClub != null
+            ? PopupMenuButton<String>(
+                color: AppTheme.surfaceColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                Expanded(
-                  child: Text(
-                    t.clubDetails,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: titleStyle,
-                  ),
+                offset: const Offset(0, 8),
+                padding: EdgeInsets.zero,
+                icon: Icon(
+                  Icons.more_horiz,
+                  color: theme.colorScheme.onSurface,
                 ),
-                SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: showLeaveInMenu && onLeaveClub != null
-                      ? PopupMenuButton<String>(
-                          color: AppTheme.surfaceColor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
+                itemBuilder: (context) => [
+                  PopupMenuItem<String>(
+                    value: 'leave',
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.logout_rounded,
+                          size: 20,
+                          color: Color(0xFFF34747),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          t.leaveClub,
+                          style: const TextStyle(
+                            color: Color(0xFFF34747),
+                            fontWeight: FontWeight.w600,
                           ),
-                          offset: const Offset(0, 8),
-                          padding: EdgeInsets.zero,
-                          icon: Icon(
-                            Icons.more_horiz,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                          itemBuilder: (context) => [
-                            PopupMenuItem<String>(
-                              value: 'leave',
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.logout_rounded,
-                                    size: 20,
-                                    color: Color(0xFFF34747),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    t.leaveClub,
-                                    style: const TextStyle(
-                                      color: Color(0xFFF34747),
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                          onSelected: (value) {
-                            if (value == 'leave') onLeaveClub();
-                          },
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ),
-          ),
-        ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                onSelected: (value) {
+                  if (value == 'leave') onLeaveClub();
+                },
+              )
+            : const SizedBox.shrink(),
       ),
     );
   }
@@ -293,9 +239,6 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     final discussionsAsync = ref.watch(clubDiscussionsProvider(widget.clubId));
     final currentUser = ref.watch(currentUserProvider);
 
-    final chevronBack = Directionality.of(context) == TextDirection.rtl
-        ? Icons.chevron_right
-        : Icons.chevron_left;
     final clubForMenu = clubAsync.valueOrNull;
     final showLeaveInMenu = currentUser != null &&
         clubForMenu != null &&
@@ -306,7 +249,6 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
       appBar: _buildClubDetailAppBar(
         context,
         t,
-        chevronBack,
         showLeaveInMenu: showLeaveInMenu,
         onLeaveClub:
             showLeaveInMenu ? () => _handleJoinLeave(clubForMenu) : null,

@@ -16,244 +16,410 @@ import 'package:ketabna/features/swap_requests/presentation/providers/swap_reque
 import 'package:ketabna/features/swap_requests/presentation/widgets/swap_pair_avatars.dart';
 import 'package:ketabna/features/swap_requests/presentation/widgets/swap_request_status_chip.dart';
 
-class SwapRequestDetailScreen extends ConsumerWidget {
+class SwapRequestDetailScreen extends ConsumerStatefulWidget {
   const SwapRequestDetailScreen({super.key, required this.requestId});
 
   final String requestId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = AppStrings.get(ref.watch(localeProvider));
-    final locale = ref.watch(localeProvider);
-    final theme = Theme.of(context);
+  ConsumerState<SwapRequestDetailScreen> createState() =>
+      _SwapRequestDetailScreenState();
+}
+
+class _SwapRequestDetailScreenState extends ConsumerState<SwapRequestDetailScreen> {
+  bool _cancellingSwap = false;
+
+  Future<void> _runCancelSwap(SwapRequestModel request) async {
+    if (_cancellingSwap) return;
+    final t = AppStrings.get(ref.read(localeProvider));
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t.cancelSwap),
+        content: Text(t.cancelSwapConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            child: Text(t.cancelSwap),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _cancellingSwap = true);
+    try {
+      await ref.read(swapRequestsRepositoryProvider).cancelSwap(requestId: request.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.swapCancelledMessage)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _cancellingSwap = false);
+    }
+  }
+
+  PreferredSizeWidget _buildAppBar({
+    required AppStrings t,
+    required ThemeData theme,
+    SwapRequestModel? request,
+    String? uid,
+  }) {
+    final statusBar = MediaQuery.paddingOf(context).top;
+    const appBarTopGap = 38.0;
     final chevronBack = Directionality.of(context) == TextDirection.rtl
         ? Icons.chevron_right
         : Icons.chevron_left;
-    final asyncRequest = ref.watch(swapRequestProvider(requestId));
-    final uid = ref.watch(currentUserProvider)?.uid;
 
-    final statusBar = MediaQuery.paddingOf(context).top;
-    const appBarTopGap = 38.0;
+    final canAccess = request != null &&
+        uid != null &&
+        (uid == request.ownerId || uid == request.requesterId);
+    final accepted = canAccess && request.status == SwapRequestStatus.accepted;
+    final showOpenChat = accepted &&
+        request.conversationId != null &&
+        request.conversationId!.trim().isNotEmpty;
+    final showCancelSwap = accepted;
 
-    return Scaffold(
-      backgroundColor: AppTheme.homeScreenBackground,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(statusBar + appBarTopGap + kToolbarHeight),
-        child: Material(
-          color: theme.colorScheme.surface,
-          elevation: 0,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(height: statusBar),
-              const SizedBox(height: appBarTopGap),
-              SizedBox(
-                height: kToolbarHeight,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: IconButton(
-                        icon: Icon(chevronBack),
-                        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                        onPressed: () => context.pop(),
+    Widget? trailing;
+    if (canAccess && (showOpenChat || showCancelSwap)) {
+      trailing = _cancellingSwap
+          ? const Padding(
+              padding: EdgeInsetsDirectional.only(end: 8),
+              child: Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            )
+          : PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert),
+              onSelected: (value) {
+                if (value == 'chat' && showOpenChat) {
+                  context.push(AppRoutes.chat(request.conversationId!));
+                } else if (value == 'cancel') {
+                  _runCancelSwap(request);
+                }
+              },
+              itemBuilder: (ctx) {
+                final scheme = Theme.of(ctx).colorScheme;
+                return <PopupMenuEntry<String>>[
+                  if (showOpenChat)
+                    PopupMenuItem<String>(
+                      value: 'chat',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline,
+                            size: 20,
+                            color: scheme.onSurface,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(t.openChat)),
+                        ],
                       ),
                     ),
-                    Text(
-                      t.swapRequestDetails,
-                      style: theme.appBarTheme.titleTextStyle ??
-                          theme.textTheme.titleLarge?.copyWith(
-                            color: theme.colorScheme.onSurface,
+                  if (showCancelSwap)
+                    PopupMenuItem<String>(
+                      value: 'cancel',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.cancel_outlined,
+                            size: 20,
+                            color: scheme.error,
                           ),
-                      textAlign: TextAlign.center,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              t.cancelSwap,
+                              style: TextStyle(
+                                color: scheme.error,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      body: asyncRequest.when(
-        data: (request) {
-          if (request == null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Text(
-                  t.swapRequestNotFound,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
+                ];
+              },
             );
-          }
-          if (uid == null ||
-              (uid != request.ownerId && uid != request.requesterId)) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Text(
-                  t.swapRequestAccessDenied,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            );
-          }
-          final isOwner = uid == request.ownerId;
-          final partnerName = isOwner ? request.requesterName : request.ownerName;
-          final partnerPhoto = isOwner ? request.requesterPhoto : request.ownerPhoto;
-          final myPhoto = ref.watch(currentUserDataProvider).valueOrNull?.photoUrl;
-          final dateStr = DateFormat.yMMMd(locale.toString()).add_Hm().format(request.createdAt);
+    }
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenHorizontal,
-              AppSpacing.lg,
-              AppSpacing.screenHorizontal,
-              AppSpacing.xxl,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SwapPairAvatars(
-                      frontPhotoUrl: partnerPhoto,
-                      backPhotoUrl: myPhoto,
-                      backgroundColor: theme.colorScheme.primaryContainer,
+    return PreferredSize(
+      preferredSize: Size.fromHeight(statusBar + appBarTopGap + kToolbarHeight),
+      child: Material(
+        color: theme.colorScheme.surface,
+        elevation: 0,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(height: statusBar),
+            const SizedBox(height: appBarTopGap),
+            SizedBox(
+              height: kToolbarHeight,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: IconButton(
+                      icon: Icon(chevronBack),
+                      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                      onPressed: () => context.pop(),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        t.youAndPerson(partnerName),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          height: 1.25,
+                  ),
+                  Text(
+                    t.swapRequestDetails,
+                    style: theme.appBarTheme.titleTextStyle ??
+                        theme.textTheme.titleLarge?.copyWith(
                           color: theme.colorScheme.onSurface,
                         ),
-                      ),
-                    ),
-                    if (request.distance > 0) ...[
-                      Icon(
-                        Icons.location_on_outlined,
-                        size: 14,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${request.distance.toStringAsFixed(0)} km',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 12,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SwapRequestStatusChip(theme: theme, status: request.status, t: t),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        '${t.swapRequestedOn} · $dateStr',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.end,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                if (request.status == SwapRequestStatus.declined &&
-                    request.declineReason != null &&
-                    request.declineReason!.trim().isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    request.declineReason!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                    textAlign: TextAlign.center,
                   ),
+                  if (trailing != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: trailing,
+                    ),
                 ],
-                if (request.message.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    t.swapRequestNoteHeading,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    request.message,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.xl),
-                _DetailBookSection(
-                  label: t.requestedBookLabel,
-                  coverUrl: request.requestedBookCover,
-                  title: request.requestedBookTitle,
-                  bookId: request.requestedBookId,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                _DetailBookSection(
-                  label: t.offeredBookLabel,
-                  coverUrl: request.offeredBookCover,
-                  title: request.offeredBookTitle,
-                  bookId: request.offeredBookId,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                if (isOwner && request.status == SwapRequestStatus.pending)
-                  _ReceivedOwnerActions(request: request, t: t)
-                else if (request.status == SwapRequestStatus.accepted) ...[
-                  _SwapCompletionSection(
-                    request: request,
-                    currentUserId: uid,
-                    partnerName: partnerName,
-                    t: t,
-                  ),
-                  if (request.conversationId != null &&
-                      request.conversationId!.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push(AppRoutes.chat(request.conversationId!)),
-                      icon: const Icon(Icons.chat_bubble_outline, size: 20),
-                      label: Text(t.openChat),
-                    ),
-                  ],
-                ] else if (request.status == SwapRequestStatus.completed) ...[
-                  _CompletedBanner(t: t, theme: theme),
-                ] else if (request.status == SwapRequestStatus.cancelled) ...[
-                  _CancelledBanner(t: t, theme: theme),
-                ],
-              ],
+              ),
             ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppStrings.get(ref.watch(localeProvider));
+    final locale = ref.watch(localeProvider);
+    final theme = Theme.of(context);
+    final asyncRequest = ref.watch(swapRequestProvider(widget.requestId));
+    final uid = ref.watch(currentUserProvider)?.uid;
+
+    return asyncRequest.when(
+      data: (request) {
+        return Scaffold(
+          backgroundColor: AppTheme.homeScreenBackground,
+          appBar: _buildAppBar(t: t, theme: theme, request: request, uid: uid),
+          body: _buildBody(
+            request: request,
+            uid: uid,
+            t: t,
+            locale: locale,
+            theme: theme,
+          ),
+        );
+      },
+      loading: () => Scaffold(
+        backgroundColor: AppTheme.homeScreenBackground,
+        appBar: _buildAppBar(t: t, theme: theme, request: null, uid: uid),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (e, _) => Scaffold(
+        backgroundColor: AppTheme.homeScreenBackground,
+        appBar: _buildAppBar(t: t, theme: theme, request: null, uid: uid),
+        body: Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xl),
             child: Text(e.toString()),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildBody({
+    required SwapRequestModel? request,
+    required String? uid,
+    required AppStrings t,
+    required Locale locale,
+    required ThemeData theme,
+  }) {
+    if (request == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Text(
+            t.swapRequestNotFound,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
+    if (uid == null || (uid != request.ownerId && uid != request.requesterId)) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Text(
+            t.swapRequestAccessDenied,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final isOwner = uid == request.ownerId;
+    final partnerName = isOwner ? request.requesterName : request.ownerName;
+    final partnerPhoto = isOwner ? request.requesterPhoto : request.ownerPhoto;
+    final myPhoto = ref.watch(currentUserDataProvider).valueOrNull?.photoUrl;
+    final dateStr = DateFormat.yMMMd(locale.toString()).add_Hm().format(request.createdAt);
+
+    final hasBottomCta = request.status == SwapRequestStatus.accepted ||
+        (isOwner && request.status == SwapRequestStatus.pending);
+    final bottomScrollPadding =
+        hasBottomCta ? AppSpacing.xl : AppSpacing.xxl;
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.screenHorizontal,
+        AppSpacing.lg,
+        AppSpacing.screenHorizontal,
+        bottomScrollPadding,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwapPairAvatars(
+                frontPhotoUrl: partnerPhoto,
+                backPhotoUrl: myPhoto,
+                backgroundColor: theme.colorScheme.primaryContainer,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t.youAndPerson(partnerName),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      '${t.swapRequestedOn} · $dateStr',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              if (request.distance > 0) ...[
+                Icon(
+                  Icons.location_on_outlined,
+                  size: 14,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${request.distance.toStringAsFixed(0)} km',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 12,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SwapRequestStatusChip(theme: theme, status: request.status, t: t),
+            ],
+          ),
+          if (request.status == SwapRequestStatus.declined &&
+              request.declineReason != null &&
+              request.declineReason!.trim().isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              request.declineReason!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (request.message.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              t.swapRequestNoteHeading,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              request.message,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.xl),
+          _DetailBookSection(
+            label: t.requestedBookLabel,
+            coverUrl: request.requestedBookCover,
+            title: request.requestedBookTitle,
+            bookId: request.requestedBookId,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          _DetailBookSection(
+            label: t.offeredBookLabel,
+            coverUrl: request.offeredBookCover,
+            title: request.offeredBookTitle,
+            bookId: request.offeredBookId,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          if (isOwner && request.status == SwapRequestStatus.pending)
+            _ReceivedOwnerActions(request: request, t: t)
+          else if (request.status == SwapRequestStatus.accepted)
+            _SwapCompletionSection(
+              request: request,
+              currentUserId: uid,
+              partnerName: partnerName,
+              t: t,
+            )
+          else if (request.status == SwapRequestStatus.completed) ...[
+            _CompletedBanner(t: t, theme: theme),
+          ] else if (request.status == SwapRequestStatus.cancelled) ...[
+            _CancelledBanner(t: t, theme: theme),
+          ],
+        ],
       ),
     );
   }
@@ -449,7 +615,6 @@ class _SwapCompletionSection extends ConsumerStatefulWidget {
 
 class _SwapCompletionSectionState extends ConsumerState<_SwapCompletionSection> {
   bool _confirming = false;
-  bool _cancelling = false;
 
   bool get _isRequester => widget.currentUserId == widget.request.requesterId;
   bool get _iHaveConfirmed =>
@@ -458,7 +623,7 @@ class _SwapCompletionSectionState extends ConsumerState<_SwapCompletionSection> 
       _isRequester ? widget.request.completedByOwner : widget.request.completedByRequester;
 
   Future<void> _confirmCompletion() async {
-    if (_confirming || _cancelling) return;
+    if (_confirming) return;
     setState(() => _confirming = true);
     try {
       await ref.read(swapRequestsRepositoryProvider).confirmCompletionByUser(
@@ -482,145 +647,63 @@ class _SwapCompletionSectionState extends ConsumerState<_SwapCompletionSection> 
     }
   }
 
-  Future<void> _cancelSwap() async {
-    if (_cancelling || _confirming) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(widget.t.cancelSwap),
-        content: Text(widget.t.cancelSwapConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(widget.t.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.swapStatusCancelled,
-            ),
-            child: Text(widget.t.cancelSwap),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    setState(() => _cancelling = true);
-    try {
-      await ref
-          .read(swapRequestsRepositoryProvider)
-          .cancelSwap(requestId: widget.request.id);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.t.swapCancelledMessage)),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _cancelling = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final busy = _confirming || _cancelling;
+    final busy = _confirming;
 
-    // Already confirmed — show waiting banner + cancel option
     if (_iHaveConfirmed) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.hourglass_bottom, color: theme.colorScheme.primary, size: 24),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.t.youHaveConfirmed,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      if (!_partnerHasConfirmed) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.t.waitingForToConfirm(widget.partnerName),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(
-            onPressed: busy ? null : _cancelSwap,
-            icon: _cancelling
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.cancel_outlined, size: 20),
-            label: Text(widget.t.cancelSwap),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.swapStatusCancelled,
-              side: BorderSide(color: AppTheme.swapStatusCancelled.withValues(alpha: 0.6)),
-            ),
-          ),
-        ],
-      );
-    }
-
-    // Not yet confirmed — show both actions side by side
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+      return Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        ),
+        child: Row(
           children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: busy ? null : _confirmCompletion,
-                icon: _confirming
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.check_circle_outline, size: 20),
-                label: Text(widget.t.markAsComplete),
-              ),
-            ),
+            Icon(Icons.hourglass_bottom, color: theme.colorScheme.primary, size: 24),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: OutlinedButton.icon(
-                onPressed: busy ? null : _cancelSwap,
-                icon: _cancelling
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.cancel_outlined, size: 20),
-                label: Text(widget.t.cancelSwap),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.swapStatusCancelled,
-                  side: BorderSide(color: AppTheme.swapStatusCancelled.withValues(alpha: 0.6)),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.t.youHaveConfirmed,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  if (!_partnerHasConfirmed) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.t.waitingForToConfirm(widget.partnerName),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
         ),
-      ],
+      );
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: busy ? null : _confirmCompletion,
+        icon: _confirming
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.check_circle_outline, size: 20),
+        label: Text(widget.t.markAsComplete),
+      ),
     );
   }
 }

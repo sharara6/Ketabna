@@ -60,11 +60,8 @@ key.properties
 *.xcworkspace
 !default.xcworkspace
 
-# Firebase
-**/google-services.json
+# Firebase (iOS plist still local if not committed)
 **/GoogleService-Info.plist
-firebase_options.dart
-lib/firebase_options.dart
 
 # Firebase (web - optional, if generated in your setup)
 web/firebase-config.js
