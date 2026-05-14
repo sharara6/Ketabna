@@ -296,7 +296,7 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
               children: [
                 Expanded(
                   child: FilterChip(
-                    label: const Text('Genre-based'),
+                    label: Text(t.createClubFocusGenreBased),
                     selected: _clubType == 'genre',
                     onSelected: (selected) {
                       setState(() {
@@ -310,7 +310,7 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilterChip(
-                    label: const Text('Book-specific'),
+                    label: Text(t.createClubFocusBookSpecific),
                     selected: _clubType == 'book',
                     onSelected: (selected) {
                       setState(() {
@@ -400,11 +400,11 @@ class _CreateClubScreenState extends ConsumerState<CreateClubScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: SwitchListTile(
-                title: const Text('Private Club'),
+                title: Text(t.createClubPrivateLabel),
                 subtitle: Text(
                   _isPrivate
-                      ? 'Only invited members can join'
-                      : 'Anyone can find and join this club',
+                      ? t.createClubPrivateSubtitle
+                      : t.createClubPublicSubtitle,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 value: _isPrivate,

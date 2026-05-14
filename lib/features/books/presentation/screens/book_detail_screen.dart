@@ -7,6 +7,7 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
+import 'package:ketabna/core/utils/app_icons.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/premium_upgrade_modal.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
@@ -107,15 +108,11 @@ class BookDetailScreen extends ConsumerWidget {
     final t = AppStrings.get(locale);
     final bookAsync = ref.watch(bookDetailProvider(bookId));
     final currentUser = ref.watch(currentUserProvider);
-    final chevronBack = Directionality.of(context) == TextDirection.rtl
-        ? Icons.chevron_right
-        : Icons.chevron_left;
-
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
         leading: IconButton(
-          icon: Icon(chevronBack),
+          icon: const Icon(AppIcons.back),
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: () => context.pop(),
         ),

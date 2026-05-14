@@ -288,6 +288,13 @@ abstract class AppStrings {
   String get createClubFormDescriptionLabel;
   String get createClubFormBookTitleLabel;
   String get createClubFormClubFocusLabel;
+  /// Create club: genre vs book-specific focus chips.
+  String get createClubFocusGenreBased;
+  String get createClubFocusBookSpecific;
+  /// Create club: private club toggle.
+  String get createClubPrivateLabel;
+  String get createClubPrivateSubtitle;
+  String get createClubPublicSubtitle;
   String get createClubCoverHelper;
   String get createClubHintClubName;
   String get createClubHintDescription;
@@ -956,6 +963,16 @@ class _AppStringsEn extends AppStrings {
   String get createClubFormBookTitleLabel => 'Book title';
   @override
   String get createClubFormClubFocusLabel => 'Club focus';
+  @override
+  String get createClubFocusGenreBased => 'Genre-based';
+  @override
+  String get createClubFocusBookSpecific => 'Book-specific';
+  @override
+  String get createClubPrivateLabel => 'Private club';
+  @override
+  String get createClubPrivateSubtitle => 'Only invited members can join';
+  @override
+  String get createClubPublicSubtitle => 'Anyone can find and join this club';
   @override
   String get createClubCoverHelper => 'Cover image (optional)';
   @override
@@ -1709,6 +1726,17 @@ class _AppStringsAr extends AppStrings {
   @override
   String get createClubFormClubFocusLabel => 'تركيز النادي';
   @override
+  String get createClubFocusGenreBased => 'حسب النوع الأدبي';
+  @override
+  String get createClubFocusBookSpecific => 'حسب الكتاب المحدد';
+  @override
+  String get createClubPrivateLabel => 'نادي خاص';
+  @override
+  String get createClubPrivateSubtitle => 'يمكن للأعضاء المدعوين فقط الانضمام';
+  @override
+  String get createClubPublicSubtitle =>
+      'يمكن لأي شخص العثور على النادي والانضمام إليه';
+  @override
   String get createClubCoverHelper => 'صورة الغلاف (اختياري)';
   @override
   String get createClubHintClubName => 'مثال: نادي عشاق الغموض';
@@ -1818,7 +1846,7 @@ class _AppStringsAr extends AppStrings {
   @override
   String get maybeLater => 'لاحقاً';
   @override
-  String get premiumBadge => 'Premium';
+  String get premiumBadge => 'مميّز';
   @override
   String get subscription => 'الاشتراك';
   @override
@@ -1871,7 +1899,7 @@ class _AppStringsAr extends AppStrings {
   @override
   String get premiumBenefitPriorityFeed => 'أولوية في موجز التبديل';
   @override
-  String get premiumTrialBadgeLabel => 'Premium (تجريبي)';
+  String get premiumTrialBadgeLabel => 'مميّز (تجريبي)';
   @override
   String trialDaysLeftLabel(int days) => 'تجريبي • متبقي $days يوم';
   @override

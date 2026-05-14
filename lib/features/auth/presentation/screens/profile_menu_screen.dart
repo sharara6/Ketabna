@@ -9,75 +9,13 @@ import 'package:ketabna/core/widgets/app_language_bottom_sheet.dart';
 import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
+import 'package:ketabna/core/utils/app_icons.dart';
+import 'package:ketabna/core/widgets/detail_screen_app_bar.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Logout row accent (matches phone verification error red).
 const Color _logoutActionColor = Color(0xFFF34747);
-
-/// Same geometry as the book club detail app bar: status bar + 38px, 48px row, 12px below.
-PreferredSizeWidget _profileMenuAppBar(BuildContext context, AppStrings t) {
-  const belowStatusInset = 38.0;
-  const rowHeight = 48.0;
-  const bottomPad = 12.0;
-
-  final theme = Theme.of(context);
-  final topPad = MediaQuery.paddingOf(context).top;
-  final chevronBack = Directionality.of(context) == TextDirection.rtl
-      ? Icons.chevron_right
-      : Icons.chevron_left;
-  final titleStyle = theme.textTheme.titleLarge?.copyWith(
-    fontSize: 18,
-    fontWeight: FontWeight.w600,
-    color: theme.colorScheme.onSurface,
-    height: 1.2,
-  );
-  final barHeight = topPad + belowStatusInset + rowHeight + bottomPad;
-
-  return PreferredSize(
-    preferredSize: Size.fromHeight(barHeight),
-    child: Material(
-      color: AppTheme.surfaceColor,
-      elevation: 0,
-      shadowColor: Colors.transparent,
-      child: Padding(
-        padding: EdgeInsets.only(
-          top: topPad + belowStatusInset,
-          left: AppSpacing.screenHorizontal,
-          right: AppSpacing.screenHorizontal,
-          bottom: bottomPad,
-        ),
-        child: SizedBox(
-          height: rowHeight,
-          child: Row(
-            children: [
-              IconButton(
-                icon: Icon(chevronBack),
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: () => context.pop(),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: 48,
-                  minHeight: 48,
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  t.profileMenuTitle,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: titleStyle,
-                ),
-              ),
-              const SizedBox(width: 48, height: 48),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
 
 /// Profile tab overflow (⋯): shortcuts and settings.
 class ProfileMenuScreen extends ConsumerWidget {
@@ -88,9 +26,6 @@ class ProfileMenuScreen extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
     final t = AppStrings.get(locale);
     final theme = Theme.of(context);
-    final chevronForward = Directionality.of(context) == TextDirection.rtl
-        ? Icons.chevron_left
-        : Icons.chevron_right;
     final chevronColor = theme.colorScheme.onSurfaceVariant;
     final userData = ref.watch(currentUserDataProvider).valueOrNull;
 
@@ -102,14 +37,18 @@ class ProfileMenuScreen extends ConsumerWidget {
       return ListTile(
         leading: Icon(icon),
         title: Text(label),
-        trailing: Icon(chevronForward, color: chevronColor),
+        trailing: Icon(AppIcons.forward, color: chevronColor),
         onTap: onTap,
       );
     }
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
-      appBar: _profileMenuAppBar(context, t),
+      appBar: buildDetailScreenAppBar(
+        context,
+        title: t.profileMenuTitle,
+        onBackPressed: () => context.pop(),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.screenHorizontal,

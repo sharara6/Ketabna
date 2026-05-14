@@ -9,6 +9,7 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
+import 'package:ketabna/core/utils/app_icons.dart';
 import 'package:ketabna/core/utils/timeago_format.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
@@ -228,10 +229,6 @@ class RequestsHistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppStrings.get(ref.watch(localeProvider));
     final theme = Theme.of(context);
-    final chevronBack = Directionality.of(context) == TextDirection.rtl
-        ? Icons.chevron_right
-        : Icons.chevron_left;
-
     return Scaffold(
       backgroundColor: AppTheme.homeScreenBackground,
       appBar: AppBar(
@@ -239,7 +236,7 @@ class RequestsHistoryScreen extends ConsumerWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(chevronBack),
+          icon: const Icon(AppIcons.back),
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: () => context.pop(),
         ),
