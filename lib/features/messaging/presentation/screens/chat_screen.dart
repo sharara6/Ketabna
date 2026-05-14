@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/utils/app_icons.dart';
 import 'package:ketabna/core/utils/timeago_format.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
@@ -220,11 +221,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: IconButton(
-          icon: Icon(
-            Directionality.of(context) == TextDirection.rtl
-                ? Icons.chevron_right
-                : Icons.chevron_left,
-          ),
+          icon: const Icon(AppIcons.back),
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: () {
             if (context.canPop()) {

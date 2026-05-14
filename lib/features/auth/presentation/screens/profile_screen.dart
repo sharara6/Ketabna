@@ -9,6 +9,7 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/utils/app_icons.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/premium_avatar.dart';
 import 'package:ketabna/core/widgets/premium_trial_modal.dart';
@@ -23,12 +24,12 @@ const String _kProfileMarkerAsset = 'android/app/assets/marker.svg';
 const String _kProfileLanguageAsset = 'android/app/assets/langauge (1).svg';
 const String _kProfileSwapAsset = 'android/app/assets/Swap.svg';
 
-String? _formatProfileAddress(UserModel user) {
+String? _formatProfileAddress(UserModel user, AppStrings t) {
   final parts = <String>[];
   final n = user.neighborhood?.trim();
   final c = user.city?.trim();
-  if (n != null && n.isNotEmpty) parts.add(n);
-  if (c != null && c.isNotEmpty) parts.add(c);
+  if (n != null && n.isNotEmpty) parts.add(t.neighborhoodOptionLabel(n));
+  if (c != null && c.isNotEmpty) parts.add(t.cityOptionLabel(c));
   if (parts.isEmpty) return null;
   return parts.join(', ');
 }
@@ -52,7 +53,7 @@ class ProfileScreen extends ConsumerWidget {
                 if (userData == null) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                final profileAddressLine = _formatProfileAddress(userData);
+                final profileAddressLine = _formatProfileAddress(userData, t);
                 return SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,6 +114,15 @@ class ProfileScreen extends ConsumerWidget {
                               const SizedBox(height: 6),
                               Text(
                                 t.premiumTrialBadgeLabel,
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Theme.of(context).colorScheme.tertiary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ] else if (userData.isPremium) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                t.premiumBadge,
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: Theme.of(context).colorScheme.tertiary,
                                       fontWeight: FontWeight.w700,
@@ -428,9 +438,7 @@ class _ProfileMyCollectionSection extends ConsumerWidget {
                   ),
                 ),
                 Icon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? Icons.chevron_left
-                      : Icons.chevron_right,
+                  AppIcons.forward,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ],

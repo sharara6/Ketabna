@@ -9,6 +9,7 @@ import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
+import 'package:ketabna/core/utils/app_icons.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
@@ -82,9 +83,6 @@ class _SwapRequestDetailScreenState extends ConsumerState<SwapRequestDetailScree
   }) {
     final statusBar = MediaQuery.paddingOf(context).top;
     const appBarTopGap = 38.0;
-    final chevronBack = Directionality.of(context) == TextDirection.rtl
-        ? Icons.chevron_right
-        : Icons.chevron_left;
 
     final canAccess = request != null &&
         uid != null &&
@@ -181,7 +179,7 @@ class _SwapRequestDetailScreenState extends ConsumerState<SwapRequestDetailScree
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: IconButton(
-                      icon: Icon(chevronBack),
+                      icon: const Icon(AppIcons.back),
                       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                       onPressed: () => context.pop(),
                     ),

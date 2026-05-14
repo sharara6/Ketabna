@@ -9,6 +9,7 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/services/premium_trial_service.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/utils/app_icons.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/premium_trial_modal.dart';
 import 'package:ketabna/core/widgets/skeleton_loader.dart';
@@ -380,9 +381,7 @@ class _HomeHorizontalBooksSection extends StatelessWidget {
         ),
         if (onHeaderTap != null)
           Icon(
-            Directionality.of(context) == TextDirection.rtl
-                ? Icons.chevron_left
-                : Icons.chevron_right,
+            AppIcons.forward,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
       ],

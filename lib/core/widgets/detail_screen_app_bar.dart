@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
+import 'package:ketabna/core/utils/app_icons.dart';
 
 /// Matches [ClubDetailScreen] detail header: status bar + 38px inset, 48px row, 12px below;
-/// RTL chevron, centered title (18 / w600 / onSurface), [AppTheme.surfaceColor] bar.
+/// centered title (18 / w600 / onSurface), [AppTheme.surfaceColor] bar.
 PreferredSizeWidget buildDetailScreenAppBar(
   BuildContext context, {
   required String title,
@@ -16,10 +17,6 @@ PreferredSizeWidget buildDetailScreenAppBar(
   const rowHeight = 48.0;
   const bottomPad = 12.0;
   final barHeight = topPad + belowStatusInset + rowHeight + bottomPad;
-
-  final chevronBack = Directionality.of(context) == TextDirection.rtl
-      ? Icons.chevron_right
-      : Icons.chevron_left;
 
   final titleStyle = theme.textTheme.titleLarge?.copyWith(
     fontSize: 18,
@@ -35,27 +32,32 @@ PreferredSizeWidget buildDetailScreenAppBar(
       elevation: 0,
       shadowColor: Colors.transparent,
       child: Padding(
-        padding: EdgeInsets.only(
+        padding: EdgeInsetsDirectional.only(
           top: topPad + belowStatusInset,
-          left: AppSpacing.screenHorizontal,
-          right: AppSpacing.screenHorizontal,
+          start: AppSpacing.screenHorizontal,
+          end: AppSpacing.screenHorizontal,
           bottom: bottomPad,
         ),
         child: SizedBox(
           height: rowHeight,
-          child: Row(
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              IconButton(
-                icon: Icon(chevronBack),
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: onBackPressed,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: 48,
-                  minHeight: 48,
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: IconButton(
+                  icon: const Icon(AppIcons.back),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: onBackPressed,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
                 ),
               ),
-              Expanded(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 48),
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
@@ -64,11 +66,14 @@ PreferredSizeWidget buildDetailScreenAppBar(
                   style: titleStyle,
                 ),
               ),
-              trailing ??
-                  const SizedBox(
-                    width: 48,
-                    height: 48,
-                  ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: trailing ??
+                    const SizedBox(
+                      width: 48,
+                      height: 48,
+                    ),
+              ),
             ],
           ),
         ),
