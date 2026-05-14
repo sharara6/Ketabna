@@ -16,7 +16,7 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: AppTheme.lightTheme,
-            home: const Scaffold(
+            home: Scaffold(
               body: LanguageSwitcher(forAppBar: false),
             ),
           ),
@@ -34,7 +34,7 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: AppTheme.lightTheme,
-            home: const Scaffold(
+            home: Scaffold(
               body: LanguageSwitcher(forAppBar: false),
             ),
           ),

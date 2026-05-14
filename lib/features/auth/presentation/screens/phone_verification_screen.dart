@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ketabna/core/widgets/app_brand_logo.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
@@ -535,23 +536,32 @@ class _PhoneVerificationScreenState
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SizedBox(height: 48),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: IconButton(
-                          onPressed: _goBackToPhoneEntry,
-                          iconSize: 44,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 48,
-                            height: 48,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          IconButton(
+                            onPressed: _goBackToPhoneEntry,
+                            iconSize: 44,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 48,
+                              height: 48,
+                            ),
+                            style: IconButton.styleFrom(
+                              foregroundColor: colorScheme.onSurface,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            icon: const Icon(Icons.chevron_left),
                           ),
-                          style: IconButton.styleFrom(
-                            foregroundColor: colorScheme.onSurface,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
+                          Expanded(
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: AppBrandLogo(semanticsLabel: t.appTitle),
+                            ),
                           ),
-                          icon: const Icon(Icons.chevron_left),
-                        ),
+                          LanguageSwitcher(forAppBar: false),
+                        ],
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       Text(
@@ -716,22 +726,10 @@ class _PhoneVerificationScreenState
                             Expanded(
                               child: Align(
                                 alignment: AlignmentDirectional.centerStart,
-                                child: Text(
-                                  t.appTitle,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineLarge
-                                      ?.copyWith(
-                                        color: AppTheme.primaryColor,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 32,
-                                        letterSpacing: -0.6,
-                                        height: 1.15,
-                                      ),
-                                ),
+                                child: AppBrandLogo(semanticsLabel: t.appTitle),
                               ),
                             ),
-                            const LanguageSwitcher(forAppBar: false),
+                            LanguageSwitcher(forAppBar: false),
                           ],
                         ),
                       ),

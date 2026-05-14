@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
+import 'package:ketabna/core/constants/app_onboarding_assets.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
@@ -17,6 +19,10 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  final PageController _introPageController = PageController();
+  int _introPageIndex = 0;
+  bool _showIntroSlides = true;
+
   final _nameController = TextEditingController();
   String? _selectedCity;
   String? _selectedNeighborhood;
@@ -127,6 +133,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   void dispose() {
+    _introPageController.dispose();
     _nameController.dispose();
     super.dispose();
   }
@@ -221,17 +228,207 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return count;
   }
 
+  Future<void> _onIntroPrimaryPressed(AppStrings t) async {
+    if (_introPageIndex < AppOnboardingAssets.slides.length - 1) {
+      await _introPageController.nextPage(
+        duration: AppSpacing.durationMedium,
+        curve: AppSpacing.curveEnter,
+      );
+    } else if (mounted) {
+      setState(() => _showIntroSlides = false);
+    }
+  }
+
+  Widget _buildIntroCarousel(AppStrings t) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          // Full-screen pager (image fills entire screen)
+          PageView(
+            controller: _introPageController,
+            onPageChanged: (i) => setState(() => _introPageIndex = i),
+            children: [
+              _OnboardingSlidePage(
+                assetPath: AppOnboardingAssets.slide1,
+                title: t.onboardingSlide1Title,
+                subtitle: t.onboardingSlide1Subtitle,
+              ),
+              _OnboardingSlidePage(
+                assetPath: AppOnboardingAssets.slide3,
+                title: t.onboardingSlide2Title,
+                subtitle: t.onboardingSlide2Subtitle,
+              ),
+              _OnboardingSlidePage(
+                assetPath: AppOnboardingAssets.slide2,
+                title: t.onboardingSlide3Title,
+                subtitle: t.onboardingSlide3Subtitle,
+              ),
+            ],
+          ),
+          // Bottom overlay: black fade + dots + white CTA
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.94),
+                    Colors.black.withValues(alpha: 0.72),
+                    Colors.black.withValues(alpha: 0.35),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.38, 0.72, 1.0],
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    40,
+                    AppSpacing.xl,
+                    AppSpacing.lg,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(
+                            AppOnboardingAssets.slides.length, (i) {
+                          final active = _introPageIndex == i;
+                          return Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 4),
+                            child: AnimatedContainer(
+                              duration: AppSpacing.durationFast,
+                              width: active ? 22 : 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(4),
+                                color: active
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.45),
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      SizedBox(
+                        width: double.infinity,
+                        height: AppTheme.primaryCtaButtonHeight,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            elevation: 0,
+                            shadowColor: Colors.transparent,
+                            surfaceTintColor: Colors.transparent,
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.black,
+                            disabledBackgroundColor:
+                                Colors.white.withValues(alpha: 0.55),
+                            disabledForegroundColor:
+                                Colors.black.withValues(alpha: 0.45),
+                            minimumSize: const Size(
+                              double.infinity,
+                              AppTheme.primaryCtaButtonHeight,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.xl,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.primaryCtaButtonRadius,
+                              ),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          onPressed: () => _onIntroPrimaryPressed(t),
+                          child: Text(
+                            _introPageIndex <
+                                    AppOnboardingAssets.slides.length - 1
+                                ? t.onboardingNext
+                                : t.onboardingGetStarted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // White logo top-left (all intro pages)
+          Positioned(
+            top: 0,
+            left: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.xl,
+                  top: AppSpacing.sm,
+                ),
+                child: Semantics(
+                  label: t.appTitle,
+                  child: Image.asset(
+                    AppOnboardingAssets.whiteLogo,
+                    height: 36,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Language switcher top-right
+          Positioned(
+            top: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  right: AppSpacing.xl,
+                  top: AppSpacing.sm,
+                ),
+                child: LanguageSwitcher(
+                  forAppBar: false,
+                  outlineOnDark: true,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
     final t = AppStrings.get(locale);
     final colorScheme = Theme.of(context).colorScheme;
 
+    if (_showIntroSlides) {
+      return _buildIntroCarousel(t);
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(t.setUpProfile),
         automaticallyImplyLeading: false,
-        actions: const [LanguageSwitcher()],
+        actions: [LanguageSwitcher()],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -525,6 +722,81 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _OnboardingSlidePage extends StatelessWidget {
+  const _OnboardingSlidePage({
+    required this.assetPath,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final String assetPath;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Full-screen image
+        Image.asset(
+          assetPath,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+          filterQuality: FilterQuality.high,
+        ),
+        // Dark gradient at the bottom so text is always readable
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0.4, 1.0],
+              colors: [
+                Colors.transparent,
+                Colors.black.withValues(alpha: 0.72),
+              ],
+            ),
+          ),
+        ),
+        // Text anchored above the bottom controls
+        Positioned(
+          left: AppSpacing.xl,
+          right: AppSpacing.xl,
+          // Leave room for dots + button (~160px)
+          bottom: 160,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      height: 1.22,
+                      fontSize: 28,
+                      color: Colors.white,
+                    ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontSize: 18,
+                      color: Colors.white.withValues(alpha: 0.88),
+                      fontWeight: FontWeight.w400,
+                      height: 1.45,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

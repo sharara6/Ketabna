@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/constants/app_brand_assets.dart';
+import 'package:ketabna/core/widgets/app_brand_logo.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
@@ -23,8 +24,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final t = AppStrings.get(locale);
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        actions: const [LanguageSwitcher()],
+        backgroundColor: Colors.white,
+        actions: [LanguageSwitcher()],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -33,15 +36,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 24),
-              Semantics(
-                label: t.appTitle,
-                child: Center(
-                  child: Image.asset(
-                    AppBrandAssets.logoRaster,
-                    height: 56,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                  ),
+              Center(
+                child: AppBrandLogo(
+                  semanticsLabel: t.appTitle,
+                  height: AppBrandAssets.logoHeightAuthCentered,
                 ),
               ),
               const SizedBox(height: 8),

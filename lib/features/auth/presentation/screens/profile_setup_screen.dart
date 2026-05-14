@@ -287,7 +287,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
-        actions: const [LanguageSwitcher()],
+        actions: [LanguageSwitcher()],
       ),
       body: SafeArea(
         child: SingleChildScrollView(

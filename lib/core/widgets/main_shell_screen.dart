@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ketabna/core/constants/app_brand_assets.dart';
+import 'package:ketabna/core/widgets/app_brand_logo.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/constants/nav_bar_assets.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
@@ -129,15 +129,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
                 Expanded(
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: Semantics(
-                      label: t.appTitle,
-                      child: Image.asset(
-                        AppBrandAssets.logoRaster,
-                        height: 48,
-                        fit: BoxFit.contain,
-                        filterQuality: FilterQuality.high,
-                      ),
-                    ),
+                    child: AppBrandLogo(semanticsLabel: t.appTitle),
                   ),
                 ),
                 IconButton(
