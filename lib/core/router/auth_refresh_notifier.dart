@@ -10,9 +10,25 @@ class AuthRefreshNotifier extends ChangeNotifier {
   /// True = onboarding done (has genres + languages), false = not done, null = still loading user data.
   bool? _onboardingComplete;
 
+  /// Route to open after sign-in (e.g. club invite while logged out).
+  String? _pendingRoute;
+
   User? get currentUser => _user;
   bool get isLoading => _isLoading;
   bool? get isOnboardingComplete => _onboardingComplete;
+  String? get pendingRoute => _pendingRoute;
+
+  void setPendingRoute(String? route) {
+    if (_pendingRoute == route) return;
+    _pendingRoute = route;
+    notifyListeners();
+  }
+
+  String? takePendingRoute() {
+    final route = _pendingRoute;
+    _pendingRoute = null;
+    return route;
+  }
 
   void setUser(User? user) {
     if (_user == user) return;

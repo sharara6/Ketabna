@@ -46,6 +46,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_svg: ^2.0.10
   url_launcher: ^6.3.2
+  share_plus: ^13.1.0
 
 dev_dependencies:
   flutter_test:

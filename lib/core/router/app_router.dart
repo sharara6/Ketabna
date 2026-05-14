@@ -59,10 +59,51 @@ CustomTransitionPage<void> _buildPage(Widget child, GoRouterState state) {
 final goRouterProvider = Provider<GoRouter>((ref) {
   final notifier = ref.watch(authRefreshNotifierProvider);
   return GoRouter(
-    initialLocation: AppRoutes.onboarding,
+    initialLocation: AppRoutes.root,
     refreshListenable: notifier,
-    // TODO: TEMP — always show onboarding for preview. Restore redirect below when done.
-    redirect: (BuildContext context, GoRouterState state) => null,
+    redirect: (BuildContext context, GoRouterState state) {
+      if (notifier.isLoading) return null;
+      final user = notifier.currentUser;
+      final location = state.matchedLocation;
+      final isPublicRoute = location == AppRoutes.login ||
+          location == AppRoutes.phoneVerification ||
+          location == AppRoutes.root;
+      final isOnboardingRoute = location == AppRoutes.onboarding;
+      final onboardingComplete = notifier.isOnboardingComplete;
+
+      if (user == null) {
+        if (location.startsWith('${AppRoutes.clubDetailPath}/')) {
+          notifier.setPendingRoute(location);
+        }
+        if (isPublicRoute) return null;
+        return AppRoutes.phoneVerification;
+      }
+      if (onboardingComplete == true) {
+        final pending = notifier.takePendingRoute();
+        if (pending != null) return pending;
+        if (isPublicRoute) return AppRoutes.home;
+        if (isOnboardingRoute) return AppRoutes.home;
+        return null;
+      }
+      if (onboardingComplete == false) {
+        if (isPublicRoute) return AppRoutes.onboarding;
+        if (location == AppRoutes.home ||
+            location.startsWith(AppRoutes.home) ||
+            location.startsWith(AppRoutes.bookDetailPath) ||
+            location == AppRoutes.clubs ||
+            location.startsWith(AppRoutes.clubDetailPath) ||
+            location == AppRoutes.conversations ||
+            location.startsWith(AppRoutes.chatPath) ||
+            location == AppRoutes.requests ||
+            location == AppRoutes.requestsHistory ||
+            location.startsWith('${AppRoutes.swapRequestDetailPath}/') ||
+            location == AppRoutes.profile ||
+            location == AppRoutes.profileMenu) {
+          return AppRoutes.onboarding;
+        }
+      }
+      return null;
+    },
     routes: [
       GoRoute(
         path: AppRoutes.root,

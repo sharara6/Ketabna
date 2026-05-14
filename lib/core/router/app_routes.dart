@@ -23,6 +23,7 @@ abstract class AppRoutes {
 
   /// Book clubs routes
   static const String clubs = '/clubs';
+  static String clubsWithTab(String tab) => '$clubs?tab=$tab';
   
   /// Club detail path; use clubDetail(id) for full path.
   static const String clubDetailPath = '/club';

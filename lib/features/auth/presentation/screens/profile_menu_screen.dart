@@ -81,7 +81,7 @@ class ProfileMenuScreen extends ConsumerWidget {
             onTap: () {
               final router = GoRouter.of(context);
               router.pop();
-              router.push(AppRoutes.myClubs);
+              router.go(AppRoutes.clubsWithTab('my'));
             },
           ),
           ListTile(

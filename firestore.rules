@@ -49,9 +49,11 @@ service cloud.firestore {
     
     // Book Clubs collection
     match /bookClubs/{clubId} {
-      // Anyone authenticated can read public clubs; members can read private clubs they belong to
-      // Treat missing isPrivate as public so old docs don't cause permission-denied
-      allow read: if isSignedIn()
+      // Direct fetch by ID (invite links): any signed-in user can open a club page.
+      allow get: if isSignedIn();
+
+      // List queries: public clubs for everyone; private clubs only for members.
+      allow list: if isSignedIn()
                   && (!('isPrivate' in resource.data) || resource.data.isPrivate == false
                       || (resource.data.isPrivate == true
                           && 'memberIds' in resource.data
