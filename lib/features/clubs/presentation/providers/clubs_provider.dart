@@ -72,13 +72,19 @@ final publicClubsProvider = StreamProvider<List<BookClub>>((ref) {
   );
 
   return clubsStream.map((clubs) {
-    if (filters.searchQuery.isEmpty) return clubs;
-    final query = filters.searchQuery.toLowerCase();
-    return clubs.where((club) {
-      return club.name.toLowerCase().contains(query) ||
-          club.description.toLowerCase().contains(query) ||
-          (club.bookTitle?.toLowerCase().contains(query) ?? false);
-    }).toList();
+    var result =
+        clubs.where((club) => !club.memberIds.contains(user.uid)).toList();
+
+    if (filters.searchQuery.isNotEmpty) {
+      final query = filters.searchQuery.toLowerCase();
+      result = result.where((club) {
+        return club.name.toLowerCase().contains(query) ||
+            club.description.toLowerCase().contains(query) ||
+            (club.bookTitle?.toLowerCase().contains(query) ?? false);
+      }).toList();
+    }
+
+    return result;
   });
 });
 

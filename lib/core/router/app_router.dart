@@ -72,10 +72,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       final onboardingComplete = notifier.isOnboardingComplete;
 
       if (user == null) {
+        if (location.startsWith('${AppRoutes.clubDetailPath}/')) {
+          notifier.setPendingRoute(location);
+        }
         if (isPublicRoute) return null;
         return AppRoutes.phoneVerification;
       }
       if (onboardingComplete == true) {
+        final pending = notifier.takePendingRoute();
+        if (pending != null) return pending;
         if (isPublicRoute) return AppRoutes.home;
         if (isOnboardingRoute) return AppRoutes.home;
         return null;
@@ -149,8 +154,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.clubs,
-                pageBuilder: (context, state) =>
-                    _buildPage(const ClubsListScreen(), state),
+                pageBuilder: (context, state) {
+                  final tab = state.uri.queryParameters['tab'];
+                  final initialTab = tab == 'my' ? 1 : 0;
+                  return _buildPage(
+                    ClubsListScreen(initialTabIndex: initialTab),
+                    state,
+                  );
+                },
               ),
               GoRoute(
                 path: '${AppRoutes.clubDetailPath}/:id',

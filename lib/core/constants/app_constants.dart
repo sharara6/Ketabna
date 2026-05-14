@@ -168,4 +168,36 @@ class AppConstants {
 
   /// Public privacy policy URL (open from profile menu). Replace with your live page.
   static const String privacyPolicyUrl = 'https://ketabna.app/privacy';
+
+  /// HTTPS invite links (clickable in chat apps). Hosted on Firebase; opens the app.
+  static const String clubInviteWebHost = 'ketabna-53a81.web.app';
+  static const String clubInviteScheme = 'ketabna';
+  static const String clubInviteHost = 'ketabna.app';
+  static const String clubInvitePathPrefix = '/club';
+
+  /// Shareable https URL — tappable in WhatsApp, SMS, etc.
+  static String clubInviteUrl(String clubId) =>
+      'https://$clubInviteWebHost$clubInvitePathPrefix/$clubId';
+
+  /// In-app / redirect target used by the hosting page.
+  static String clubInviteAppUrl(String clubId) =>
+      '$clubInviteScheme://$clubInviteHost$clubInvitePathPrefix/$clubId';
+
+  /// Parses a club id from [uri] (`ketabna://…/club/{id}` or legacy `https://…/club/{id}`).
+  static String? parseClubIdFromInviteUri(Uri uri) {
+    final path = uri.path;
+    const prefix = '$clubInvitePathPrefix/';
+    if (path.startsWith(prefix) && path.length > prefix.length) {
+      return path.substring(prefix.length).split('/').first;
+    }
+    return null;
+  }
+
+  static String? parseClubIdFromInviteLink(String link) {
+    try {
+      return parseClubIdFromInviteUri(Uri.parse(link.trim()));
+    } catch (_) {
+      return null;
+    }
+  }
 }

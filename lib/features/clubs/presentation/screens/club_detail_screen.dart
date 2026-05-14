@@ -23,6 +23,7 @@ import 'package:ketabna/features/clubs/data/repositories/clubs_repository.dart';
 import 'package:ketabna/features/clubs/domain/models/book_club_model.dart';
 import 'package:ketabna/features/clubs/domain/models/discussion_model.dart';
 import 'package:ketabna/features/clubs/presentation/providers/clubs_provider.dart';
+import 'package:ketabna/features/clubs/presentation/utils/club_invite_share.dart';
 import 'package:ketabna/core/utils/timeago_format.dart';
 
 class ClubDetailScreen extends ConsumerStatefulWidget {
@@ -47,10 +48,18 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
   PreferredSizeWidget _buildClubDetailAppBar(
     BuildContext context,
     AppStrings t, {
+    required BookClub? club,
+    required String? currentUserId,
     required bool showLeaveInMenu,
     VoidCallback? onLeaveClub,
+    VoidCallback? onShareInvite,
   }) {
     final theme = Theme.of(context);
+    final showShare = club != null &&
+        onShareInvite != null &&
+        canShareClubInvite(club, currentUserId);
+    final showMenu = showShare || (showLeaveInMenu && onLeaveClub != null);
+
     return buildDetailScreenAppBar(
       context,
       title: t.clubDetails,
@@ -58,7 +67,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
       trailing: SizedBox(
         width: 48,
         height: 48,
-        child: showLeaveInMenu && onLeaveClub != null
+        child: showMenu
             ? PopupMenuButton<String>(
                 color: AppTheme.surfaceColor,
                 shape: RoundedRectangleBorder(
@@ -71,34 +80,75 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                   color: theme.colorScheme.onSurface,
                 ),
                 itemBuilder: (context) => [
-                  PopupMenuItem<String>(
-                    value: 'leave',
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.logout_rounded,
-                          size: 20,
-                          color: Color(0xFFF34747),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          t.leaveClub,
-                          style: const TextStyle(
-                            color: Color(0xFFF34747),
-                            fontWeight: FontWeight.w600,
+                  if (showShare)
+                    PopupMenuItem<String>(
+                      value: 'share',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.ios_share_rounded,
+                            size: 20,
+                            color: theme.colorScheme.onSurface,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 10),
+                          Text(
+                            t.shareClubInvite,
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                  if (showLeaveInMenu && onLeaveClub != null)
+                    PopupMenuItem<String>(
+                      value: 'leave',
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.logout_rounded,
+                            size: 20,
+                            color: Color(0xFFF34747),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            t.leaveClub,
+                            style: const TextStyle(
+                              color: Color(0xFFF34747),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
                 onSelected: (value) {
-                  if (value == 'leave') onLeaveClub();
+                  if (value == 'share') {
+                    onShareInvite?.call();
+                  } else if (value == 'leave') {
+                    onLeaveClub?.call();
+                  }
                 },
               )
             : const SizedBox.shrink(),
       ),
     );
+  }
+
+  Future<void> _shareClubInvite(BookClub club) async {
+    final t = AppStrings.get(ref.read(localeProvider));
+    try {
+      await shareClubInvite(club: club, strings: t);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
   }
 
   Future<void> _handleJoinLeave(BookClub club) async {
@@ -243,15 +293,20 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     final showLeaveInMenu = currentUser != null &&
         clubForMenu != null &&
         clubForMenu.memberIds.contains(currentUser.uid);
+    final canShare = clubForMenu != null &&
+        canShareClubInvite(clubForMenu, currentUser?.uid);
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: _buildClubDetailAppBar(
         context,
         t,
+        club: clubForMenu,
+        currentUserId: currentUser?.uid,
         showLeaveInMenu: showLeaveInMenu,
         onLeaveClub:
             showLeaveInMenu ? () => _handleJoinLeave(clubForMenu) : null,
+        onShareInvite: canShare ? () => _shareClubInvite(clubForMenu) : null,
       ),
       body: clubAsync.when(
         data: (BookClub? club) {
@@ -294,33 +349,68 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               _ClubHeader(club: club, t: t),
-                              if (!isMember)
+                              if (canShareClubInvite(club, currentUser?.uid) ||
+                                  !isMember)
                                 Padding(
                                   padding: AppSpacing.screenPage,
-                                  child: ElevatedButton.icon(
-                                    onPressed: () => _handleJoinLeave(club),
-                                    icon: const Icon(Icons.group_add),
-                                    label: Text(
-                                      t.joinClub,
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    style: ElevatedButton.styleFrom(
-                                      padding:
-                                          const EdgeInsets.symmetric(vertical: 16),
-                                      backgroundColor: Theme.of(context)
-                                          .colorScheme
-                                          .primaryContainer,
-                                      foregroundColor: Theme.of(context)
-                                          .colorScheme
-                                          .onPrimaryContainer,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      elevation: 2,
-                                    ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (!isMember)
+                                        ElevatedButton.icon(
+                                          onPressed: () =>
+                                              _handleJoinLeave(club),
+                                          icon: const Icon(Icons.group_add),
+                                          label: Text(
+                                            t.joinClub,
+                                            style: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          style: ElevatedButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 16,
+                                            ),
+                                            backgroundColor: Theme.of(context)
+                                                .colorScheme
+                                                .primaryContainer,
+                                            foregroundColor: Theme.of(context)
+                                                .colorScheme
+                                                .onPrimaryContainer,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            elevation: 2,
+                                          ),
+                                        ),
+                                      if (canShareClubInvite(
+                                        club,
+                                        currentUser?.uid,
+                                      )) ...[
+                                        if (!isMember)
+                                          const SizedBox(height: 8),
+                                        OutlinedButton.icon(
+                                          onPressed: () =>
+                                              _shareClubInvite(club),
+                                          icon: const Icon(
+                                            Icons.ios_share_rounded,
+                                          ),
+                                          label: Text(t.shareClubInvite),
+                                          style: OutlinedButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 16,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
                               const Divider(height: 1),

@@ -253,6 +253,10 @@ abstract class AppStrings {
   String get joinFirstBookClub;
   String get browseBooks;
   String get exploreClubs;
+  String get clubsJoined;
+  String get clubsCreated;
+  String get searchClubs;
+  String get noClubsAvailable;
   String get imageUploadFailedRetry;
   String get noMyBooks;
   String get listYourFirstBook;
@@ -294,6 +298,9 @@ abstract class AppStrings {
   String get clubDetails;
   String get joinClub;
   String get leaveClub;
+  String get shareClubInvite;
+  String get clubInviteShareSubject;
+  String clubInviteShareMessage(String clubName, String inviteLink);
   /// Generic delete action (e.g. discussion overflow menu).
   String get delete;
   String get deleteDiscussionTitle;
@@ -892,6 +899,14 @@ class _AppStringsEn extends AppStrings {
   @override
   String get exploreClubs => 'Explore Clubs';
   @override
+  String get clubsJoined => 'Joined';
+  @override
+  String get clubsCreated => 'Created';
+  @override
+  String get searchClubs => 'Search clubs…';
+  @override
+  String get noClubsAvailable => 'No clubs available';
+  @override
   String get imageUploadFailedRetry => 'Image upload failed. Tap to retry.';
   @override
   String get noMyBooks => 'You haven\'t listed any books yet';
@@ -957,6 +972,13 @@ class _AppStringsEn extends AppStrings {
   String get joinClub => 'Join club';
   @override
   String get leaveClub => 'Leave club';
+  @override
+  String get shareClubInvite => 'Share invite';
+  @override
+  String get clubInviteShareSubject => 'Join my book club on Ketabna';
+  @override
+  String clubInviteShareMessage(String clubName, String inviteLink) =>
+      'Join "$clubName" on Ketabna!\n$inviteLink';
   @override
   String get delete => 'Delete';
   @override
@@ -1632,6 +1654,14 @@ class _AppStringsAr extends AppStrings {
   @override
   String get exploreClubs => 'استكشف النوادي';
   @override
+  String get clubsJoined => 'منضم إليها';
+  @override
+  String get clubsCreated => 'أنشأتها';
+  @override
+  String get searchClubs => 'ابحث عن النوادي…';
+  @override
+  String get noClubsAvailable => 'لا توجد نوادٍ متاحة';
+  @override
   String get imageUploadFailedRetry => 'فشل رفع الصورة. انقر لإعادة المحاولة.';
   @override
   String get noMyBooks => 'لم تقم بإضافة أي كتب بعد';
@@ -1698,6 +1728,13 @@ class _AppStringsAr extends AppStrings {
   String get joinClub => 'انضم للنادي';
   @override
   String get leaveClub => 'مغادرة النادي';
+  @override
+  String get shareClubInvite => 'مشاركة الدعوة';
+  @override
+  String get clubInviteShareSubject => 'انضم إلى نادي الكتاب على كتابنا';
+  @override
+  String clubInviteShareMessage(String clubName, String inviteLink) =>
+      'انضم إلى "$clubName" على كتابنا!\n$inviteLink';
   @override
   String get delete => 'حذف';
   @override
