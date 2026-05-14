@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/router/auth_refresh_notifier.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/widgets/main_shell_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/home_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/onboarding_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_setup_screen.dart';
+import 'package:ketabna/features/auth/presentation/screens/profile_menu_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/profile_screen.dart';
 import 'package:ketabna/features/auth/presentation/screens/phone_verification_screen.dart';
 import 'package:ketabna/features/books/presentation/screens/add_book_screen.dart';
@@ -18,14 +21,45 @@ import 'package:ketabna/features/clubs/presentation/screens/club_detail_screen.d
 import 'package:ketabna/features/clubs/presentation/screens/create_club_screen.dart';
 import 'package:ketabna/features/clubs/presentation/screens/discussion_thread_screen.dart';
 import 'package:ketabna/features/clubs/presentation/screens/my_clubs_screen.dart';
+import 'package:ketabna/features/messaging/presentation/screens/conversations_list_screen.dart';
+import 'package:ketabna/features/messaging/presentation/screens/chat_screen.dart';
+import 'package:ketabna/features/swap_requests/presentation/screens/requests_screen.dart';
+import 'package:ketabna/features/swap_requests/presentation/screens/swap_request_detail_screen.dart';
 
 final authRefreshNotifierProvider =
     ChangeNotifierProvider<AuthRefreshNotifier>((ref) => AuthRefreshNotifier());
 
+/// Shared page transition: smooth fade + slide up
+CustomTransitionPage<void> _buildPage(Widget child, GoRouterState state) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: AppSpacing.durationMedium,
+    reverseTransitionDuration: AppSpacing.durationFast,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curve = CurvedAnimation(
+        parent: animation,
+        curve: AppSpacing.curveEnter,
+        reverseCurve: AppSpacing.curveExit,
+      );
+      return FadeTransition(
+        opacity: curve,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(curve),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 final goRouterProvider = Provider<GoRouter>((ref) {
   final notifier = ref.watch(authRefreshNotifierProvider);
   return GoRouter(
-    initialLocation: AppRoutes.root, // Open to sign up (root shows PhoneVerificationScreen)
+    initialLocation: AppRoutes.root,
     refreshListenable: notifier,
     redirect: (BuildContext context, GoRouterState state) {
       if (notifier.isLoading) return null;
@@ -37,104 +71,201 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       final isOnboardingRoute = location == AppRoutes.onboarding;
       final onboardingComplete = notifier.isOnboardingComplete;
 
-      // Not logged in: always show sign up (phone verification), never onboarding
       if (user == null) {
-        if (isPublicRoute) return null; // already on root/login/phone-verification
+        if (isPublicRoute) return null;
         return AppRoutes.phoneVerification;
       }
-      // Logged in and onboarding done → home (and leave public/onboarding)
       if (onboardingComplete == true) {
         if (isPublicRoute) return AppRoutes.home;
         if (isOnboardingRoute) return AppRoutes.home;
         return null;
       }
-      // Logged in but onboarding not done: only redirect when we know it's incomplete.
-      // When onboardingComplete is null we're still loading user data — don't send to onboarding yet.
       if (onboardingComplete == false) {
         if (isPublicRoute) return AppRoutes.onboarding;
-        if (state.matchedLocation == AppRoutes.home) return AppRoutes.onboarding;
+        if (location == AppRoutes.home ||
+            location.startsWith(AppRoutes.home) ||
+            location.startsWith(AppRoutes.bookDetailPath) ||
+            location == AppRoutes.clubs ||
+            location.startsWith(AppRoutes.clubDetailPath) ||
+            location == AppRoutes.conversations ||
+            location.startsWith(AppRoutes.chatPath) ||
+            location == AppRoutes.requests ||
+            location == AppRoutes.requestsHistory ||
+            location.startsWith('${AppRoutes.swapRequestDetailPath}/') ||
+            location == AppRoutes.profile ||
+            location == AppRoutes.profileMenu) {
+          return AppRoutes.onboarding;
+        }
       }
       return null;
     },
     routes: [
       GoRoute(
         path: AppRoutes.root,
-        builder: (context, state) => const PhoneVerificationScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const PhoneVerificationScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const PhoneVerificationScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const PhoneVerificationScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.phoneVerification,
-        builder: (context, state) => const PhoneVerificationScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) => const HomeScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const PhoneVerificationScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => const OnboardingScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const OnboardingScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.profileSetup,
-        builder: (context, state) => const ProfileSetupScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const ProfileSetupScreen(), state),
       ),
-      GoRoute(
-        path: AppRoutes.profile,
-        builder: (context, state) => const ProfileScreen(),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) => MainShellScreen(
+          state: state,
+          navigationShell: navigationShell,
+        ),
+        branches: [
+          // Branch 0: Home (Swap Feed). Book detail is a root sibling route so it is not
+          // stacked twice in this branch (duplicate Page keys when opening from My Books).
+          StatefulShellBranch(
+            initialLocation: AppRoutes.home,
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                pageBuilder: (context, state) =>
+                    _buildPage(const HomeScreen(), state),
+              ),
+            ],
+          ),
+          // Branch 1: Clubs + Club detail, Create club, My clubs, Discussion
+          StatefulShellBranch(
+            initialLocation: AppRoutes.clubs,
+            routes: [
+              GoRoute(
+                path: AppRoutes.clubs,
+                pageBuilder: (context, state) =>
+                    _buildPage(const ClubsListScreen(), state),
+              ),
+              GoRoute(
+                path: '${AppRoutes.clubDetailPath}/:id',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['id'] ?? '';
+                  return _buildPage(ClubDetailScreen(clubId: id), state);
+                },
+              ),
+              GoRoute(
+                path: AppRoutes.createClub,
+                pageBuilder: (context, state) =>
+                    _buildPage(const CreateClubScreen(), state),
+              ),
+              GoRoute(
+                path: AppRoutes.myClubs,
+                pageBuilder: (context, state) =>
+                    _buildPage(const MyClubsScreen(), state),
+              ),
+              GoRoute(
+                path: '${AppRoutes.discussionThreadPath}/:clubId/:discussionId',
+                pageBuilder: (context, state) {
+                  final clubId = state.pathParameters['clubId'] ?? '';
+                  final discussionId =
+                      state.pathParameters['discussionId'] ?? '';
+                  return _buildPage(
+                    DiscussionThreadScreen(
+                        clubId: clubId, discussionId: discussionId),
+                    state,
+                  );
+                },
+              ),
+            ],
+          ),
+          // Branch 2: Messages + Chat
+          StatefulShellBranch(
+            initialLocation: AppRoutes.conversations,
+            routes: [
+              GoRoute(
+                path: AppRoutes.conversations,
+                pageBuilder: (context, state) =>
+                    _buildPage(const ConversationsListScreen(), state),
+              ),
+              GoRoute(
+                path: '${AppRoutes.chatPath}/:id',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['id'] ?? '';
+                  return _buildPage(ChatScreen(conversationId: id), state);
+                },
+              ),
+            ],
+          ),
+          // Branch 3: Requests (Received / Sent) + history sub-route
+          StatefulShellBranch(
+            initialLocation: AppRoutes.requests,
+            routes: [
+              GoRoute(
+                path: AppRoutes.requests,
+                pageBuilder: (context, state) =>
+                    _buildPage(const RequestsScreen(), state),
+              ),
+              GoRoute(
+                path: AppRoutes.requestsHistory,
+                pageBuilder: (context, state) =>
+                    _buildPage(const RequestsHistoryScreen(), state),
+              ),
+              GoRoute(
+                path: '${AppRoutes.swapRequestDetailPath}/:requestId',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['requestId'] ?? '';
+                  return _buildPage(SwapRequestDetailScreen(requestId: id), state);
+                },
+              ),
+            ],
+          ),
+          // Branch 4: Profile + profile menu
+          StatefulShellBranch(
+            initialLocation: AppRoutes.profile,
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                pageBuilder: (context, state) =>
+                    _buildPage(const ProfileScreen(), state),
+              ),
+              GoRoute(
+                path: AppRoutes.profileMenu,
+                pageBuilder: (context, state) =>
+                    _buildPage(const ProfileMenuScreen(), state),
+              ),
+            ],
+          ),
+        ],
       ),
+      // Pushed on top of shell (full-screen)
       GoRoute(
         path: AppRoutes.addBook,
-        builder: (context, state) => const AddBookScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const AddBookScreen(), state),
       ),
       GoRoute(
         path: AppRoutes.myBooks,
-        builder: (context, state) => const MyBooksScreen(),
+        pageBuilder: (context, state) =>
+            _buildPage(const MyBooksScreen(), state),
       ),
       GoRoute(
         path: '${AppRoutes.bookDetailPath}/:id',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          return BookDetailScreen(bookId: id);
+          return _buildPage(BookDetailScreen(bookId: id), state);
         },
       ),
       GoRoute(
         path: '${AppRoutes.editBookPath}/:id',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final book = state.extra as BookModel;
-          return EditBookScreen(book: book);
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.clubs,
-        builder: (context, state) => const ClubsListScreen(),
-      ),
-      GoRoute(
-        path: '${AppRoutes.clubDetailPath}/:id',
-        builder: (context, state) {
-          final id = state.pathParameters['id'] ?? '';
-          return ClubDetailScreen(clubId: id);
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.createClub,
-        builder: (context, state) => const CreateClubScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.myClubs,
-        builder: (context, state) => const MyClubsScreen(),
-      ),
-      GoRoute(
-        path: '${AppRoutes.discussionThreadPath}/:clubId/:discussionId',
-        builder: (context, state) {
-          final clubId = state.pathParameters['clubId'] ?? '';
-          final discussionId = state.pathParameters['discussionId'] ?? '';
-          return DiscussionThreadScreen(
-            clubId: clubId,
-            discussionId: discussionId,
-          );
+          return _buildPage(EditBookScreen(book: book), state);
         },
       ),
     ],

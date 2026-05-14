@@ -11,7 +11,8 @@ plugins {
 android {
     namespace = "com.ketabna.ketabna"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // Avoid CXX1101 when Flutter’s default NDK path exists but install is incomplete (no source.properties).
+    ndkVersion = "27.0.12077973"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

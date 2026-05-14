@@ -139,6 +139,18 @@ class AppConstants {
   /// Free users can list up to this many books.
   static const int freeUserBookLimit = 5;
 
+  /// Free users can join up to this many clubs.
+  static const int freeUserClubLimit = 3;
+
+  /// Free users can start this many new conversations per month.
+  static const int freeUserChatLimitPerMonth = 10;
+
+  /// Free users can have this many active (pending) swap requests at once.
+  static const int freeUserActiveSwapRequestLimit = 5;
+
+  /// Free users can send this many new swap requests per month.
+  static const int freeUserNewRequestsPerMonth = 10;
+
   /// Neighborhoods for a given city (Cairo, Giza, Alexandria get lists; others get [Other]).
   static List<String> neighborhoodsForCity(String? city) {
     if (city == null || city.isEmpty) return ['Other'];
@@ -153,4 +165,7 @@ class AppConstants {
         return ['Other'];
     }
   }
+
+  /// Public privacy policy URL (open from profile menu). Replace with your live page.
+  static const String privacyPolicyUrl = 'https://ketabna.app/privacy';
 }

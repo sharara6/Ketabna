@@ -10,8 +10,14 @@ import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
+import 'package:ketabna/core/services/premium_trial_service.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/utils/image_compression.dart';
-import 'package:ketabna/core/widgets/language_switcher.dart';
+import 'package:ketabna/core/widgets/detail_screen_app_bar.dart';
+import 'package:ketabna/core/widgets/form_field_label.dart';
+import 'package:ketabna/core/widgets/form_image_upload_slot.dart';
+import 'package:ketabna/core/widgets/form_section_header.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/books/data/services/google_books_service.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
@@ -45,7 +51,6 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   String? _customGenreName;
   String? _customLanguageName;
   bool _isLoading = false;
-  bool _isSearchingGoogle = false;
   List<GoogleBookResult> _googleResults = [];
 
   @override
@@ -84,8 +89,8 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           content: TextField(
             controller: controller,
             decoration: InputDecoration(
-              labelText: 'City name',
-              hintText: 'e.g. Mansoura, Tanta',
+              labelText: t.addBookCityNameLabel,
+              hintText: t.addBookCityNameHint,
             ),
             autofocus: true,
             textCapitalization: TextCapitalization.words,
@@ -154,8 +159,8 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           content: TextField(
             controller: controller,
             decoration: InputDecoration(
-              labelText: 'Genre name',
-              hintText: 'e.g. Children\'s Books, Cookbooks',
+              labelText: t.addBookGenreNameLabel,
+              hintText: t.addBookGenreNameHint,
             ),
             autofocus: true,
             textCapitalization: TextCapitalization.words,
@@ -189,8 +194,8 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           content: TextField(
             controller: controller,
             decoration: InputDecoration(
-              labelText: 'Language name',
-              hintText: 'e.g. French, Spanish',
+              labelText: t.addBookLanguageNameLabel,
+              hintText: t.addBookLanguageNameHint,
             ),
             autofocus: true,
             textCapitalization: TextCapitalization.words,
@@ -214,20 +219,25 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   }
 
   Future<void> _pickCoverImage() async {
+    final t = AppStrings.get(ref.read(localeProvider));
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Gallery'),
+              title: Text(t.imagePickerGallery),
               onTap: () => Navigator.pop(context, ImageSource.gallery),
             ),
             ListTile(
               leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text('Camera'),
+              title: Text(t.imagePickerCamera),
               onTap: () => Navigator.pop(context, ImageSource.camera),
             ),
           ],
@@ -252,18 +262,14 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   Future<void> _searchGoogleBooks() async {
     final query = _googleSearchController.text.trim();
     if (query.isEmpty) return;
-    setState(() => _isSearchingGoogle = true);
     try {
       final results = await _googleBooksService.search(query);
       if (mounted) {
-        setState(() {
-          _googleResults = results;
-          _isSearchingGoogle = false;
-        });
+        setState(() => _googleResults = results);
         _showGoogleBooksResults();
       }
     } catch (_) {
-      if (mounted) setState(() => _isSearchingGoogle = false);
+      // Ignore; user can retry submit.
     }
   }
 
@@ -280,7 +286,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
         builder: (context, scrollController) => Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: AppSpacing.screenPage,
               child: Text(
                 t.searchGoogleBooks,
                 style: Theme.of(context).textTheme.titleMedium,
@@ -290,7 +296,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
               child: _googleResults.isEmpty
                   ? Center(
                       child: Text(
-                        'No results',
+                        t.googleBooksNoResults,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -385,7 +391,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Could not process image. Try another photo.'),
+                content: Text(t.imageUploadFailedRetry),
                 backgroundColor: Theme.of(context).colorScheme.error,
               ),
             );
@@ -451,7 +457,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
       final book = BookModel(
         id: bookId,
         ownerId: user.uid,
-        ownerName: userData.displayName ?? userData.email,
+        ownerName: userData.displayName ?? user.phoneNumber ?? 'User',
         ownerPhotoURL: userData.photoUrl,
         title: _titleController.text.trim(),
         author: _authorController.text.trim(),
@@ -465,11 +471,18 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
         location: BookLocation(city: city, neighborhood: neighborhood),
         isAvailable: true,
         createdAt: DateTime.now(),
+        ownerIsPremium: userData.isPremium,
       );
 
       final repo = ref.read(booksRepositoryProvider);
       await repo.addBook(book);
       await repo.incrementUserBooksCount(user.uid);
+      if (userData.isTrial && userData.trialActivatedAt != null) {
+        await ref.read(premiumTrialServiceProvider).logTrialFeatureUsed(
+              feature: 'unlimited_books',
+              activatedAt: userData.trialActivatedAt!,
+            );
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -507,16 +520,12 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadUserLocation());
     }
 
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.addBook),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: _isLoading ? null : () => context.pop(),
-        ),
-        actions: const [LanguageSwitcher()],
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: buildDetailScreenAppBar(
+        context,
+        title: t.addBook,
+        onBackPressed: _isLoading ? null : () => context.pop(),
       ),
       body: SafeArea(
         child: Form(
@@ -526,340 +535,359 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Cover (required)
-                Text(
-                  t.bookPhotoRequired,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                GestureDetector(
-                  onTap: _isLoading ? null : _pickCoverImage,
-                  child: Container(
-                    height: 160,
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: _hasCover
-                            ? colorScheme.primary
-                            : colorScheme.outline.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: _coverFile != null
-                        ? Image.file(
-                            _coverFile!,
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                          )
-                        : (_coverUrlFromGoogle != null &&
-                                _coverUrlFromGoogle!.isNotEmpty)
-                            ? CachedNetworkImage(
-                                imageUrl: _coverUrlFromGoogle!,
-                                fit: BoxFit.cover,
-                                width: double.infinity,
-                              )
-                            : Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.add_photo_alternate_outlined,
-                                      size: 48,
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      'Tap to add photo',
-                                      style: TextStyle(
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Optional: Search Google Books
-                TextField(
-                  controller: _googleSearchController,
-                  decoration: InputDecoration(
-                    labelText: t.searchGoogleBooks,
-                    hintText: 'e.g. Book title or author',
-                    suffixIcon: IconButton(
-                      icon: _isSearchingGoogle
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                LabeledFormField(
+                  label: t.addBookSectionBookCover,
+                  isRequired: true,
+                  child: Center(
+                    child: FormImageUploadSlot(
+                      onTap: _isLoading ? null : _pickCoverImage,
+                      enabled: !_isLoading,
+                      image: _coverFile != null
+                          ? Image.file(
+                              _coverFile!,
+                              fit: BoxFit.cover,
+                              width: FormImageUploadSlot.defaultWidth,
+                              height: FormImageUploadSlot.defaultHeight,
                             )
-                          : const Icon(Icons.search),
-                      onPressed: _isSearchingGoogle ? null : _searchGoogleBooks,
+                          : (_coverUrlFromGoogle != null &&
+                                  _coverUrlFromGoogle!.isNotEmpty)
+                              ? CachedNetworkImage(
+                                  imageUrl: _coverUrlFromGoogle!,
+                                  fit: BoxFit.cover,
+                                  width: FormImageUploadSlot.defaultWidth,
+                                  height: FormImageUploadSlot.defaultHeight,
+                                )
+                              : null,
                     ),
                   ),
-                  onSubmitted: (_) => _searchGoogleBooks(),
                 ),
-                const SizedBox(height: 24),
 
-                // Title
-                TextFormField(
-                  controller: _titleController,
-                  decoration: InputDecoration(
-                    labelText: t.bookTitle,
-                    hintText: 'Book title',
+                // Book Details section
+                FormSectionHeader(title: t.addBookSectionBookDetails),
+                LabeledFormField(
+                  label: t.bookTitle,
+                  isRequired: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        controller: _titleController,
+                        decoration: InputDecoration(
+                          hintText: t.addBookTitleHint,
+                          border: const OutlineInputBorder(),
+                        ),
+                        textCapitalization: TextCapitalization.words,
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? t.addBookTitleRequired
+                            : null,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      TextField(
+                        controller: _googleSearchController,
+                        decoration: InputDecoration(
+                          hintText: t.addBookGoogleSearchHint,
+                          border: const OutlineInputBorder(),
+                        ),
+                        onSubmitted: (_) => _searchGoogleBooks(),
+                      ),
+                    ],
                   ),
-                  textCapitalization: TextCapitalization.words,
-                  validator: (v) => v == null || v.trim().isEmpty
-                      ? '${t.bookTitle} is required'
-                      : null,
                 ),
                 const SizedBox(height: 16),
 
                 // Author
-                TextFormField(
-                  controller: _authorController,
-                  decoration: InputDecoration(
-                    labelText: t.author,
-                    hintText: 'Author name',
-                  ),
-                  textCapitalization: TextCapitalization.words,
-                  validator: (v) => v == null || v.trim().isEmpty
-                      ? '${t.author} is required'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-
-                // Genre
-                DropdownButtonFormField<String>(
-                  value: _selectedGenre,
-                  decoration: InputDecoration(
-                    labelText: t.genres,
-                  ),
-                  items: AppConstants.bookGenres.map((g) {
-                    return DropdownMenuItem(
-                      value: g,
-                      child: Text(t.genreOptionLabel(g)),
-                    );
-                  }).toList(),
-                  onChanged: (v) async {
-                    if (v == 'Other') {
-                      await _promptCustomGenre();
-                      if (_customGenreName != null && _customGenreName!.trim().isNotEmpty) {
-                        setState(() => _selectedGenre = v);
-                      } else {
-                        // User cancelled or entered empty, don't change selection
-                        return;
-                      }
-                    } else {
-                      setState(() {
-                        _selectedGenre = v;
-                        _customGenreName = null;
-                      });
-                    }
-                  },
-                  validator: (v) {
-                    if (v == null) return '${t.genres} is required';
-                    if (v == 'Other' && (_customGenreName == null || _customGenreName!.trim().isEmpty)) {
-                      return 'Please enter genre name';
-                    }
-                    return null;
-                  },
-                ),
-                if (_selectedGenre == 'Other' && _customGenreName != null && _customGenreName!.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8.0),
-                    child: Text(
-                      'Genre: $_customGenreName',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
+                LabeledFormField(
+                  label: t.author,
+                  isRequired: true,
+                  child: TextFormField(
+                    controller: _authorController,
+                    decoration: InputDecoration(
+                      hintText: t.addBookAuthorHint,
+                      border: const OutlineInputBorder(),
                     ),
+                    textCapitalization: TextCapitalization.words,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? t.addBookAuthorRequired
+                        : null,
                   ),
+                ),
+
+                // Classification section
+                FormSectionHeader(title: t.addBookSectionClassification),
+                // Genre
+                LabeledFormField(
+                  label: t.genres,
+                  isRequired: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        value: _selectedGenre,
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                        ),
+                        items: AppConstants.bookGenres.map((g) {
+                          return DropdownMenuItem(
+                            value: g,
+                            child: Text(t.genreOptionLabel(g)),
+                          );
+                        }).toList(),
+                        onChanged: (v) async {
+                          if (v == 'Other') {
+                            await _promptCustomGenre();
+                            if (_customGenreName != null && _customGenreName!.trim().isNotEmpty) {
+                              setState(() => _selectedGenre = v);
+                            } else {
+                              // User cancelled or entered empty, don't change selection
+                              return;
+                            }
+                          } else {
+                            setState(() {
+                              _selectedGenre = v;
+                              _customGenreName = null;
+                            });
+                          }
+                        },
+                        validator: (v) {
+                          if (v == null) return t.addBookGenreRequired;
+                          if (v == 'Other' && (_customGenreName == null || _customGenreName!.trim().isEmpty)) {
+                            return t.addBookPleaseEnterGenreName;
+                          }
+                          return null;
+                        },
+                      ),
+                      if (_selectedGenre == 'Other' && _customGenreName != null && _customGenreName!.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(
+                            t.addBookGenreSummary(_customGenreName!),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 16),
 
                 // Language (book)
-                DropdownButtonFormField<String>(
-                  value: _selectedLanguage,
-                  decoration: InputDecoration(
-                    labelText: t.bookLanguageLabel,
-                  ),
-                  items: AppConstants.bookLanguages.map((lang) {
-                    return DropdownMenuItem(
-                      value: lang,
-                      child: Text(t.bookLanguageOptionLabel(lang)),
-                    );
-                  }).toList(),
-                  onChanged: (v) async {
-                    if (v == 'Other') {
-                      await _promptCustomLanguage();
-                      if (_customLanguageName != null && _customLanguageName!.trim().isNotEmpty) {
-                        setState(() => _selectedLanguage = v);
-                      } else {
-                        // User cancelled or entered empty, don't change selection
-                        return;
-                      }
-                    } else {
-                      setState(() {
-                        _selectedLanguage = v;
-                        _customLanguageName = null;
-                      });
-                    }
-                  },
-                  validator: (v) {
-                    if (v == null) return '${t.bookLanguageLabel} is required';
-                    if (v == 'Other' && (_customLanguageName == null || _customLanguageName!.trim().isEmpty)) {
-                      return 'Please enter language name';
-                    }
-                    return null;
-                  },
-                ),
-                if (_selectedLanguage == 'Other' && _customLanguageName != null && _customLanguageName!.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8.0),
-                    child: Text(
-                      'Language: $_customLanguageName',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w500,
+                LabeledFormField(
+                  label: t.bookLanguageLabel,
+                  isRequired: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        value: _selectedLanguage,
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                        ),
+                        items: AppConstants.bookLanguages.map((lang) {
+                          return DropdownMenuItem(
+                            value: lang,
+                            child: Text(t.bookLanguageOptionLabel(lang)),
+                          );
+                        }).toList(),
+                        onChanged: (v) async {
+                          if (v == 'Other') {
+                            await _promptCustomLanguage();
+                            if (_customLanguageName != null && _customLanguageName!.trim().isNotEmpty) {
+                              setState(() => _selectedLanguage = v);
+                            } else {
+                              // User cancelled or entered empty, don't change selection
+                              return;
+                            }
+                          } else {
+                            setState(() {
+                              _selectedLanguage = v;
+                              _customLanguageName = null;
+                            });
+                          }
+                        },
+                        validator: (v) {
+                          if (v == null) return t.addBookBookLanguageRequired;
+                          if (v == 'Other' && (_customLanguageName == null || _customLanguageName!.trim().isEmpty)) {
+                            return t.addBookPleaseEnterLanguageName;
+                          }
+                          return null;
+                        },
                       ),
-                    ),
+                      if (_selectedLanguage == 'Other' && _customLanguageName != null && _customLanguageName!.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(
+                            t.addBookLanguageSummary(_customLanguageName!),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
                 const SizedBox(height: 16),
 
                 // Condition
-                DropdownButtonFormField<String>(
-                  value: _selectedCondition,
-                  decoration: InputDecoration(
-                    labelText: t.conditionLabel,
-                  ),
-                  items: AppConstants.bookConditions.map((c) {
-                    return DropdownMenuItem(
-                      value: c,
-                      child: Text(t.bookConditionOptionLabel(c)),
-                    );
-                  }).toList(),
-                  onChanged: (v) => setState(() => _selectedCondition = v),
-                  validator: (v) =>
-                      v == null ? '${t.conditionLabel} is required' : null,
-                ),
-                const SizedBox(height: 16),
-
-                // Description (optional)
-                TextFormField(
-                  controller: _descriptionController,
-                  decoration: InputDecoration(
-                    labelText: t.descriptionOptional,
-                    hintText: 'Short description',
-                  ),
-                  maxLines: 3,
-                  textCapitalization: TextCapitalization.sentences,
-                ),
-                const SizedBox(height: 16),
-
-                // City
-                DropdownButtonFormField<String>(
-                  value: _selectedCity,
-                  decoration: InputDecoration(
-                    labelText: t.city,
-                  ),
-                  items: AppConstants.egyptianCities.map((city) {
-                    return DropdownMenuItem(
-                      value: city,
-                      child: Text(t.cityOptionLabel(city)),
-                    );
-                  }).toList(),
-                  onChanged: (v) async {
-                    if (v == 'Other') {
-                      await _promptCustomCity();
-                      if (_customCityName != null && _customCityName!.trim().isNotEmpty) {
-                        setState(() {
-                          _selectedCity = v;
-                          _selectedNeighborhood = null;
-                          _customNeighborhoodName = null;
-                        });
-                      } else {
-                        // User cancelled or entered empty, don't change selection
-                        return;
-                      }
-                    } else {
-                      setState(() {
-                        _selectedCity = v;
-                        _selectedNeighborhood = null;
-                        _customCityName = null;
-                      });
-                    }
-                  },
-                  validator: (v) {
-                    if (v == null) return '${t.city} is required';
-                    if (v == 'Other' && (_customCityName == null || _customCityName!.trim().isEmpty)) {
-                      return 'Please enter city name';
-                    }
-                    return null;
-                  },
-                ),
-                if (_selectedCity == 'Other' && _customCityName != null && _customCityName!.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8.0),
-                    child: Text(
-                      'City: $_customCityName',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
+                LabeledFormField(
+                  label: t.conditionLabel,
+                  isRequired: true,
+                  child: DropdownButtonFormField<String>(
+                    value: _selectedCondition,
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
                     ),
+                    items: AppConstants.bookConditions.map((c) {
+                      return DropdownMenuItem(
+                        value: c,
+                        child: Text(t.bookConditionOptionLabel(c)),
+                      );
+                    }).toList(),
+                    onChanged: (v) => setState(() => _selectedCondition = v),
+                    validator: (v) =>
+                        v == null ? t.addBookConditionRequired : null,
                   ),
+                ),
+
+                // Description section
+                FormSectionHeader(title: t.addBookSectionDescription),
+                // Description (optional)
+                LabeledFormField(
+                  label: t.descriptionOptional,
+                  child: TextFormField(
+                    controller: _descriptionController,
+                    decoration: InputDecoration(
+                      hintText: t.addBookDescriptionHint,
+                      border: const OutlineInputBorder(),
+                    ),
+                    maxLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                  ),
+                ),
+
+                // Location section
+                FormSectionHeader(title: t.addBookSectionLocation),
+                // City
+                LabeledFormField(
+                  label: t.city,
+                  isRequired: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        value: _selectedCity,
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                        ),
+                        items: AppConstants.egyptianCities.map((city) {
+                          return DropdownMenuItem(
+                            value: city,
+                            child: Text(t.cityOptionLabel(city)),
+                          );
+                        }).toList(),
+                        onChanged: (v) async {
+                          if (v == 'Other') {
+                            await _promptCustomCity();
+                            if (_customCityName != null && _customCityName!.trim().isNotEmpty) {
+                              setState(() {
+                                _selectedCity = v;
+                                _selectedNeighborhood = null;
+                                _customNeighborhoodName = null;
+                              });
+                            } else {
+                              // User cancelled or entered empty, don't change selection
+                              return;
+                            }
+                          } else {
+                            setState(() {
+                              _selectedCity = v;
+                              _selectedNeighborhood = null;
+                              _customCityName = null;
+                            });
+                          }
+                        },
+                        validator: (v) {
+                          if (v == null) return t.addBookCityRequired;
+                          if (v == 'Other' && (_customCityName == null || _customCityName!.trim().isEmpty)) {
+                            return t.addBookPleaseEnterCityName;
+                          }
+                          return null;
+                        },
+                      ),
+                      if (_selectedCity == 'Other' && _customCityName != null && _customCityName!.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(
+                            t.addBookCitySummary(_customCityName!),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 16),
 
                 // Neighborhood
                 if (_selectedCity != null && _selectedCity!.isNotEmpty)
-                  DropdownButtonFormField<String>(
-                    value: _selectedNeighborhood,
-                    decoration: InputDecoration(
-                      labelText: t.neighborhood,
-                    ),
-                    items: AppConstants.neighborhoodsForCity(_selectedCity)
-                        .map((n) {
-                      return DropdownMenuItem(
-                        value: n,
-                        child: Text(t.neighborhoodOptionLabel(n)),
-                      );
-                    }).toList(),
-                    onChanged: (v) async {
-                      if (v == 'Other') {
-                        await _promptCustomNeighborhood();
-                        if (_customNeighborhoodName != null && _customNeighborhoodName!.trim().isNotEmpty) {
-                          setState(() => _selectedNeighborhood = v);
-                        } else {
-                          // User cancelled or entered empty, don't change selection
-                          return;
-                        }
-                      } else {
-                        setState(() {
-                          _selectedNeighborhood = v;
-                          _customNeighborhoodName = null;
-                        });
-                      }
-                    },
-                    validator: (v) {
-                      if (v == null) return '${t.neighborhood} is required';
-                      if (v == 'Other' && (_customNeighborhoodName == null || _customNeighborhoodName!.trim().isEmpty)) {
-                        return 'Please enter neighborhood name';
-                      }
-                      return null;
-                    },
-                  ),
-                if (_selectedNeighborhood == 'Other' && _customNeighborhoodName != null && _customNeighborhoodName!.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8.0),
-                    child: Text(
-                      'Neighborhood: $_customNeighborhoodName',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
+                  LabeledFormField(
+                    label: t.neighborhood,
+                    isRequired: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        DropdownButtonFormField<String>(
+                          value: _selectedNeighborhood,
+                          decoration: const InputDecoration(
+                            border: OutlineInputBorder(),
+                          ),
+                          items: AppConstants.neighborhoodsForCity(_selectedCity!)
+                              .map((n) {
+                            return DropdownMenuItem(
+                              value: n,
+                              child: Text(t.neighborhoodOptionLabel(n)),
+                            );
+                          }).toList(),
+                          onChanged: (v) async {
+                            if (v == 'Other') {
+                              await _promptCustomNeighborhood();
+                              if (_customNeighborhoodName != null && _customNeighborhoodName!.trim().isNotEmpty) {
+                                setState(() => _selectedNeighborhood = v);
+                              } else {
+                                // User cancelled or entered empty, don't change selection
+                                return;
+                              }
+                            } else {
+                              setState(() {
+                                _selectedNeighborhood = v;
+                                _customNeighborhoodName = null;
+                              });
+                            }
+                          },
+                          validator: (v) {
+                            if (v == null) return t.addBookNeighborhoodRequired;
+                            if (v == 'Other' && (_customNeighborhoodName == null || _customNeighborhoodName!.trim().isEmpty)) {
+                              return t.addBookPleaseEnterNeighborhoodName;
+                            }
+                            return null;
+                          },
+                        ),
+                        if (_selectedNeighborhood == 'Other' && _customNeighborhoodName != null && _customNeighborhoodName!.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8.0),
+                            child: Text(
+                              t.addBookNeighborhoodSummary(_customNeighborhoodName!),
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 const SizedBox(height: 32),

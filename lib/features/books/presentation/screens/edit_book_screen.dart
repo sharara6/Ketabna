@@ -8,8 +8,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/utils/image_compression.dart';
-import 'package:ketabna/core/widgets/language_switcher.dart';
+import 'package:ketabna/core/widgets/detail_screen_app_bar.dart';
+import 'package:ketabna/core/widgets/form_field_label.dart';
+import 'package:ketabna/core/widgets/form_image_upload_slot.dart';
+import 'package:ketabna/core/widgets/form_section_header.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
 
@@ -59,6 +63,10 @@ class _EditBookScreenState extends ConsumerState<EditBookScreen> {
   Future<void> _pickNewCover() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -175,152 +183,153 @@ class _EditBookScreenState extends ConsumerState<EditBookScreen> {
     final t = AppStrings.get(locale);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.edit),
-        actions: const [LanguageSwitcher()],
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: buildDetailScreenAppBar(
+        context,
+        title: t.edit,
+        onBackPressed: _isLoading ? null : () => context.pop(),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(24.0),
           children: [
-            // Cover photo
-            Center(
-              child: Stack(
-                children: [
-                  Container(
-                    width: 160,
-                    height: 240,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outline,
-                      ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: _newCoverFile != null
-                          ? Image.file(_newCoverFile!, fit: BoxFit.cover)
-                          : widget.book.coverImageURL.isNotEmpty
-                              ? CachedNetworkImage(
-                                  imageUrl: widget.book.coverImageURL,
-                                  fit: BoxFit.cover,
-                                  placeholder: (_, __) => const Center(
-                                    child: CircularProgressIndicator(),
-                                  ),
-                                  errorWidget: (_, __, ___) => _coverPlaceholder(),
-                                )
-                              : _coverPlaceholder(),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 8,
-                    right: 8,
-                    child: FloatingActionButton.small(
-                      onPressed: _pickNewCover,
-                      child: const Icon(Icons.camera_alt),
-                    ),
-                  ),
-                ],
+            LabeledFormField(
+              label: t.addBookSectionBookCover,
+              isRequired: true,
+              child: Center(
+                child: FormImageUploadSlot(
+                  onTap: _pickNewCover,
+                  enabled: !_isLoading,
+                  image: _newCoverFile != null
+                      ? Image.file(
+                          _newCoverFile!,
+                          fit: BoxFit.cover,
+                          width: FormImageUploadSlot.defaultWidth,
+                          height: FormImageUploadSlot.defaultHeight,
+                        )
+                      : widget.book.coverImageURL.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: widget.book.coverImageURL,
+                              fit: BoxFit.cover,
+                              width: FormImageUploadSlot.defaultWidth,
+                              height: FormImageUploadSlot.defaultHeight,
+                              placeholder: (_, __) => const Center(
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                              errorWidget: (_, __, ___) => const Center(
+                                child: Icon(Icons.broken_image_outlined, size: 40),
+                              ),
+                            )
+                          : null,
+                ),
               ),
             ),
-            const SizedBox(height: 32),
-
+            FormSectionHeader(title: t.addBookSectionBookDetails),
             // Title
-            TextFormField(
-              controller: _titleController,
-              decoration: InputDecoration(
-                labelText: t.bookTitle,
-                prefixIcon: const Icon(Icons.book_outlined),
-                border: const OutlineInputBorder(),
+            LabeledFormField(
+              label: t.bookTitle,
+              isRequired: true,
+              child: TextFormField(
+                controller: _titleController,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? t.addBookTitleRequired : null,
+                textCapitalization: TextCapitalization.words,
               ),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? t.bookTitle : null,
-              textCapitalization: TextCapitalization.words,
             ),
             const SizedBox(height: 16),
 
             // Author
-            TextFormField(
-              controller: _authorController,
-              decoration: InputDecoration(
-                labelText: t.author,
-                prefixIcon: const Icon(Icons.person_outline),
-                border: const OutlineInputBorder(),
+            LabeledFormField(
+              label: t.author,
+              isRequired: true,
+              child: TextFormField(
+                controller: _authorController,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? t.addBookAuthorRequired : null,
+                textCapitalization: TextCapitalization.words,
               ),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? t.author : null,
-              textCapitalization: TextCapitalization.words,
             ),
-            const SizedBox(height: 16),
-
+            FormSectionHeader(title: t.addBookSectionClassification),
             // Genre
-            DropdownButtonFormField<String>(
-              value: _selectedGenre,
-              decoration: InputDecoration(
-                labelText: t.genres,
-                prefixIcon: const Icon(Icons.category_outlined),
-                border: const OutlineInputBorder(),
+            LabeledFormField(
+              label: t.genres,
+              isRequired: true,
+              child: DropdownButtonFormField<String>(
+                value: _selectedGenre,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                ),
+                items: AppConstants.bookGenres
+                    .map((g) => DropdownMenuItem(
+                          value: g,
+                          child: Text(t.genreOptionLabel(g)),
+                        ))
+                    .toList(),
+                onChanged: (v) => setState(() => _selectedGenre = v),
+                validator: (v) => v == null ? t.genres : null,
               ),
-              items: AppConstants.bookGenres
-                  .map((g) => DropdownMenuItem(
-                        value: g,
-                        child: Text(t.genreOptionLabel(g)),
-                      ))
-                  .toList(),
-              onChanged: (v) => setState(() => _selectedGenre = v),
-              validator: (v) => v == null ? t.genres : null,
             ),
             const SizedBox(height: 16),
 
             // Language
-            DropdownButtonFormField<String>(
-              value: _selectedLanguage,
-              decoration: InputDecoration(
-                labelText: t.bookLanguageLabel,
-                prefixIcon: const Icon(Icons.language_outlined),
-                border: const OutlineInputBorder(),
+            LabeledFormField(
+              label: t.bookLanguageLabel,
+              isRequired: true,
+              child: DropdownButtonFormField<String>(
+                value: _selectedLanguage,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                ),
+                items: AppConstants.bookLanguages
+                    .map((l) => DropdownMenuItem(
+                          value: l,
+                          child: Text(t.bookLanguageOptionLabel(l)),
+                        ))
+                    .toList(),
+                onChanged: (v) => setState(() => _selectedLanguage = v),
+                validator: (v) => v == null ? t.bookLanguageLabel : null,
               ),
-              items: AppConstants.bookLanguages
-                  .map((l) => DropdownMenuItem(
-                        value: l,
-                        child: Text(t.bookLanguageOptionLabel(l)),
-                      ))
-                  .toList(),
-              onChanged: (v) => setState(() => _selectedLanguage = v),
-              validator: (v) => v == null ? t.bookLanguageLabel : null,
             ),
             const SizedBox(height: 16),
 
             // Condition
-            DropdownButtonFormField<String>(
-              value: _selectedCondition,
-              decoration: InputDecoration(
-                labelText: t.conditionLabel,
-                prefixIcon: const Icon(Icons.star_outline),
-                border: const OutlineInputBorder(),
+            LabeledFormField(
+              label: t.conditionLabel,
+              isRequired: true,
+              child: DropdownButtonFormField<String>(
+                value: _selectedCondition,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                ),
+                items: AppConstants.bookConditions
+                    .map((c) => DropdownMenuItem(
+                          value: c,
+                          child: Text(t.bookConditionOptionLabel(c)),
+                        ))
+                    .toList(),
+                onChanged: (v) => setState(() => _selectedCondition = v),
+                validator: (v) => v == null ? t.conditionLabel : null,
               ),
-              items: AppConstants.bookConditions
-                  .map((c) => DropdownMenuItem(
-                        value: c,
-                        child: Text(t.bookConditionOptionLabel(c)),
-                      ))
-                  .toList(),
-              onChanged: (v) => setState(() => _selectedCondition = v),
-              validator: (v) => v == null ? t.conditionLabel : null,
             ),
-            const SizedBox(height: 16),
-
+            FormSectionHeader(title: t.addBookSectionDescription),
             // Description
-            TextFormField(
-              controller: _descriptionController,
-              decoration: InputDecoration(
-                labelText: t.descriptionOptional,
-                prefixIcon: const Icon(Icons.notes_outlined),
-                border: const OutlineInputBorder(),
+            LabeledFormField(
+              label: t.descriptionOptional,
+              child: TextFormField(
+                controller: _descriptionController,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 4,
+                textCapitalization: TextCapitalization.sentences,
               ),
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
             ),
             const SizedBox(height: 32),
 
@@ -329,26 +338,16 @@ class _EditBookScreenState extends ConsumerState<EditBookScreen> {
               onPressed: _isLoading ? null : _save,
               child: _isLoading
                   ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      height: 24,
+                      width: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
                   : Text(t.save),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _coverPlaceholder() {
-    return Container(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Center(
-        child: Icon(
-          Icons.menu_book,
-          size: 48,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );

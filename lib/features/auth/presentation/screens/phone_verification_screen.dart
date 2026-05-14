@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
+import 'package:ketabna/core/theme/app_spacing.dart';
+import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/router/app_router.dart';
-import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 
 /// Phone Verification Screen - Firebase Phone Auth Implementation
 ///
 /// FLOW:
-/// 1. User enters phone number (+20 pre-filled)
+/// 1. User enters 11-digit Egyptian mobile (e.g. 01xxxxxxxxx), sent as +20…
 /// 2. Request OTP via SMS
 /// 3. Receive verification ID from Firebase
 /// 4. Display OTP input field
@@ -51,43 +52,257 @@ class PhoneVerificationScreen extends ConsumerStatefulWidget {
       _PhoneVerificationScreenState();
 }
 
+/// Validation message + error border for fields on this screen.
+const Color _phoneFieldErrorColor = Color(0xFFF34747);
+
+/// Phone auth description line (login subtitle).
+const Color _phoneAuthDescriptionColor = Color(0xFF898989);
+
+/// OTP digit box idle border.
+const Color _otpBoxBorderColor = Color(0xFFE0E0E0);
+
+const int _otpCodeLength = 6;
+const double _otpBoxHeight = 50;
+const double _otpBoxGap = 10;
+/// Horizontal inset from screen edges for OTP screen content (scroll + footer).
+const double _otpContentHorizontalPadding = 24;
+
+ThemeData _phoneVerificationScreenTheme(ThemeData base) {
+  return base.copyWith(
+    colorScheme: base.colorScheme.copyWith(
+      primary: AppTheme.primaryColor,
+      onPrimary: Colors.white,
+    ),
+    appBarTheme: base.appBarTheme.copyWith(
+      foregroundColor: AppTheme.primaryColor,
+      iconTheme: const IconThemeData(color: AppTheme.primaryColor),
+    ),
+    iconTheme: const IconThemeData(color: AppTheme.primaryColor),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: AppTheme.primaryColor)
+          .merge(base.textButtonTheme.style),
+    ),
+  );
+}
+
 class _PhoneVerificationScreenState
-    extends ConsumerState<PhoneVerificationScreen>
-    with SingleTickerProviderStateMixin {
+    extends ConsumerState<PhoneVerificationScreen> {
+  static const int _mobileDigitCount = 11;
+  static const String _dialCode = '+20';
+
   final _phoneFormKey = GlobalKey<FormState>();
   final _otpFormKey = GlobalKey<FormState>();
-  final _phoneController = TextEditingController();
-  final _otpController = TextEditingController();
+  final _mobilePhoneController = TextEditingController();
   final _phoneFocusNode = FocusNode();
+
+  /// Initialized at declaration so hot reload never leaves these uninitialized
+  /// (late + initState-only init breaks after reload on a living State).
+  final List<TextEditingController> _otpDigitControllers =
+      List.generate(_otpCodeLength, (_) => TextEditingController());
+  final List<FocusNode> _otpFocusNodes =
+      List.generate(_otpCodeLength, (_) => FocusNode());
 
   bool _isLoading = false;
   String? _verificationId;
   bool _showOtpInput = false;
-  late TabController _tabController;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 1, vsync: this);
     if (widget.initialPhoneNumber != null) {
-      _phoneController.text = widget.initialPhoneNumber!;
-    } else {
-      // Pre-fill with +20 for Egypt
-      _phoneController.text = '+20';
+      _applyInitialMobileDigits(widget.initialPhoneNumber!);
     }
-    // Focus phone field when screen loads so user can type immediately
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_showOtpInput) _phoneFocusNode.requestFocus();
     });
   }
 
+  /// Normalizes stored digits to 11-char local form (0 + 10 national) when possible.
+  void _applyInitialMobileDigits(String raw) {
+    var digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('20') && digits.length >= 12) {
+      digits = digits.substring(2);
+    }
+    if (digits.length == 10 && digits.startsWith('1')) {
+      _mobilePhoneController.text = '0$digits';
+    } else if (digits.length <= _mobileDigitCount) {
+      _mobilePhoneController.text = digits;
+    }
+  }
+
   @override
   void dispose() {
-    _phoneController.dispose();
-    _otpController.dispose();
+    _mobilePhoneController.dispose();
+    for (final c in _otpDigitControllers) {
+      c.dispose();
+    }
+    for (final n in _otpFocusNodes) {
+      n.dispose();
+    }
     _phoneFocusNode.dispose();
-    _tabController.dispose();
     super.dispose();
+  }
+
+  String _otpCombinedCode() =>
+      _otpDigitControllers.map((c) => c.text).join();
+
+  void _clearOtpDigits() {
+    for (final c in _otpDigitControllers) {
+      c.clear();
+    }
+  }
+
+  void _syncOtpDigit(int index, String raw, FormFieldState<String> field) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.length > 1) {
+      for (var i = 0; i < _otpCodeLength; i++) {
+        _otpDigitControllers[i].clear();
+      }
+      for (var k = 0; k < digits.length && k < _otpCodeLength; k++) {
+        _otpDigitControllers[k].text = digits[k];
+      }
+      field.didChange(_otpCombinedCode());
+      final nextFocus = digits.length >= _otpCodeLength
+          ? _otpCodeLength - 1
+          : digits.length;
+      _otpFocusNodes[nextFocus].requestFocus();
+      return;
+    }
+    final ch = digits;
+    _otpDigitControllers[index].value = TextEditingValue(
+      text: ch,
+      selection: TextSelection.collapsed(offset: ch.length),
+    );
+    field.didChange(_otpCombinedCode());
+    if (ch.isNotEmpty && index < _otpCodeLength - 1) {
+      _otpFocusNodes[index + 1].requestFocus();
+    }
+  }
+
+  KeyEventResult _onOtpKey(
+    FocusNode node,
+    KeyEvent event,
+    int index,
+    FormFieldState<String> field,
+  ) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event.logicalKey != LogicalKeyboardKey.backspace) {
+      return KeyEventResult.ignored;
+    }
+    if (_otpDigitControllers[index].text.isNotEmpty) {
+      return KeyEventResult.ignored;
+    }
+    if (index <= 0) return KeyEventResult.ignored;
+    _otpDigitControllers[index - 1].clear();
+    field.didChange(_otpCombinedCode());
+    _otpFocusNodes[index - 1].requestFocus();
+    return KeyEventResult.handled;
+  }
+
+  Widget _otpDigitBox(int index, FormFieldState<String> field) {
+    final radius = BorderRadius.circular(AppSpacing.radiusSm);
+    return SizedBox(
+      width: double.infinity,
+      height: _otpBoxHeight,
+      child: Focus(
+        onKeyEvent: (node, event) => _onOtpKey(node, event, index, field),
+        child: ListenableBuilder(
+          listenable: _otpFocusNodes[index],
+          builder: (context, _) {
+            final focused = _otpFocusNodes[index].hasFocus && !_isLoading;
+            final borderColor =
+                focused ? AppTheme.primaryColor : _otpBoxBorderColor;
+            final borderWidth = focused ? 2.0 : 1.5;
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: radius,
+                border: Border.all(color: borderColor, width: borderWidth),
+              ),
+              child: Center(
+                child: TextField(
+                  controller: _otpDigitControllers[index],
+                  focusNode: _otpFocusNodes[index],
+                  enabled: !_isLoading,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  textAlignVertical: TextAlignVertical.center,
+                  maxLines: 1,
+                  maxLength: 1,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 22,
+                        height: 1.0,
+                      ),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                    filled: false,
+                    counterText: '',
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 4),
+                  ),
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: (v) => _syncOtpDigit(index, v, field),
+                  onSubmitted: (_) {
+                    if (index == _otpCodeLength - 1) {
+                      _handleOtpSubmit();
+                    }
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  String _mobileDigitsOnly() =>
+      _mobilePhoneController.text.replaceAll(RegExp(r'\D'), '');
+
+  bool _isValidEgMobile11(String digits) {
+    if (digits.length != _mobileDigitCount) return false;
+    // Egyptian mobile: 010 / 011 / 012 / 015 + 8 digits
+    return RegExp(r'^01[0125]\d{8}$').hasMatch(digits);
+  }
+
+  /// E.164 for Firebase: +20 + 10 digits (strip leading 0 from local 11-digit).
+  String _fullPhoneNumber() {
+    final d = _mobileDigitsOnly();
+    if (d.length == _mobileDigitCount && d.startsWith('0')) {
+      return '$_dialCode${d.substring(1)}';
+    }
+    return '$_dialCode$d';
+  }
+
+  /// E.164 Egyptian mobile with middle digits hidden, e.g. +2011 **** 6789
+  String _maskedDisplayPhone() {
+    final d = _fullPhoneNumber().replaceAll(RegExp(r'\D'), '');
+    if (d.startsWith('20') && d.length == 12) {
+      final n = d.substring(2);
+      if (n.length == 10) {
+        return '+20${n.substring(0, 2)} **** ${n.substring(6)}';
+      }
+    }
+    if (d.length >= 8) {
+      final last4 = d.substring(d.length - 4);
+      final keep = d.length - 6;
+      if (keep >= 1 && keep < d.length - 4) {
+        return '+${d.substring(0, keep)} **** $last4';
+      }
+    }
+    return _fullPhoneNumber();
+  }
+
+  void _goBackToPhoneEntry() {
+    if (_isLoading) return;
+    setState(() => _showOtpInput = false);
+    _clearOtpDigits();
   }
 
   /// STEP 1: Request SMS code
@@ -112,12 +327,7 @@ class _PhoneVerificationScreenState
 
     try {
       final authRepository = ref.read(authRepositoryProvider);
-      String phoneNumber = _phoneController.text.trim();
-
-      // Ensure phone number starts with +
-      if (!phoneNumber.startsWith('+')) {
-        phoneNumber = '+$phoneNumber';
-      }
+      final phoneNumber = _fullPhoneNumber();
 
       await authRepository.verifyPhoneNumber(
         phoneNumber: phoneNumber,
@@ -127,12 +337,17 @@ class _PhoneVerificationScreenState
               _showOtpInput = true;
               _verificationId = credential.verificationId;
             });
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _otpFocusNodes.isNotEmpty) {
+                _otpFocusNodes[0].requestFocus();
+              }
+            });
 
             final t = AppStrings.get(ref.read(localeProvider));
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(t.otpCodeSent),
-                backgroundColor: Colors.green,
+                backgroundColor: Theme.of(context).colorScheme.tertiary,
               ),
             );
           }
@@ -237,7 +452,7 @@ class _PhoneVerificationScreenState
       final authRepository = ref.read(authRepositoryProvider);
       final credential = await authRepository.signInWithPhoneNumber(
         verificationId: _verificationId!,
-        smsCode: _otpController.text.trim(),
+        smsCode: _otpCombinedCode(),
       );
 
       if (mounted) {
@@ -276,291 +491,465 @@ class _PhoneVerificationScreenState
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  OutlineInputBorder _fieldOutlineBorder(
+    ColorScheme colorScheme, {
+    bool focused = false,
+    bool error = false,
+  }) {
+    final color = error
+        ? _phoneFieldErrorColor
+        : focused
+            ? colorScheme.primary
+            : colorScheme.outline;
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      borderSide: BorderSide(
+        color: color,
+        width: focused || error ? 1.2 : 1,
+      ),
+    );
+  }
+
+  Widget _buildOtpView() {
     final locale = ref.watch(localeProvider);
     final t = AppStrings.get(locale);
-
-    if (_showOtpInput) {
-      final colorScheme = Theme.of(context).colorScheme;
-      return Scaffold(
-        appBar: AppBar(
-          title: Text(t.enterOtp),
-          actions: const [LanguageSwitcher()],
-        ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: _otpFormKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 24),
-                  Text(
-                    t.otpCodeSent,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.4,
-                        ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 28),
-                  TextFormField(
-                    controller: _otpController,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          letterSpacing: 8,
-                          fontWeight: FontWeight.w600,
-                        ),
-                    decoration: InputDecoration(
-                      labelText: t.enterOtp,
-                      prefixIcon: Icon(
-                        Icons.sms_outlined,
-                        color: colorScheme.primary.withValues(alpha: 0.8),
-                      ),
-                      counterText: '',
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'OTP is required';
-                      }
-                      if (value.length != 6) {
-                        return 'OTP must be 6 digits';
-                      }
-                      return null;
-                    },
-                    textInputAction: TextInputAction.done,
-                    onFieldSubmitted: (_) => _handleOtpSubmit(),
-                  ),
-                  const SizedBox(height: 32),
-                  ElevatedButton(
-                    onPressed: _isLoading ? null : _handleOtpSubmit,
-                    child: SizedBox(
-                      height: 22,
-                      child: _isLoading
-                          ? CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                  colorScheme.onPrimary),
-                            )
-                          : Text(t.continueButton),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  TextButton(
-                    onPressed: _isLoading
-                        ? null
-                        : () {
-                            setState(() => _showOtpInput = false);
-                            _otpController.clear();
-                          },
-                    child: Text(t.phoneNumber),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     final colorScheme = Theme.of(context).colorScheme;
-    final primary = colorScheme.primary;
 
-    return DefaultTabController(
-      length: 1,
-      initialIndex: 0,
-      child: Scaffold(
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                primary.withValues(alpha: 0.08),
-                colorScheme.surface,
-                colorScheme.surfaceContainerHighest,
-              ],
-              stops: const [0.0, 0.35, 1.0],
-            ),
-          ),
-          child: SafeArea(
-            child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: const [LanguageSwitcher(forAppBar: false)],
-                    ),
-                  ),
+    final maskedPhone = _maskedDisplayPhone();
+
+    return Scaffold(
+      key: const ValueKey(true),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _otpContentHorizontalPadding,
                 ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 32),
-                        Icon(
-                          Icons.menu_book_rounded,
-                          size: 64,
-                          color: primary.withValues(alpha: 0.9),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          t.appTitle,
-                          style: Theme.of(context)
-                              .textTheme
-                              .displaySmall
-                              ?.copyWith(
-                                color: primary,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.5,
-                              ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          t.appSubtitle,
-                          style:
-                              Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          t.landingTagline,
-                          style:
-                              Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                    color: colorScheme.onSurfaceVariant
-                                        .withValues(alpha: 0.9),
-                                    height: 1.4,
-                                  ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 40),
-                        Card(
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                            side: BorderSide(
-                              color: colorScheme.outline.withValues(alpha: 0.2),
-                              width: 1,
-                            ),
+                child: Form(
+                  key: _otpFormKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 48),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: IconButton(
+                          onPressed: _goBackToPhoneEntry,
+                          iconSize: 44,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 48,
+                            height: 48,
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                TabBar(
-                                  controller: _tabController,
-                                  tabs: [
-                                    Tab(text: t.phoneNumber),
-                                  ],
-                                ),
-                                const SizedBox(height: 24),
-                                SizedBox(
-                                  height: 240,
-                                  child: TabBarView(
-                                    controller: _tabController,
-                                    children: [
-                                      // Phone Sign In Tab
-                                      Form(
-                                        key: _phoneFormKey,
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              t.enterPhoneNumber,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .titleMedium
-                                                  ?.copyWith(
-                                                    color:
-                                                        colorScheme.onSurface,
-                                                  ),
-                                            ),
-                                            const SizedBox(height: 16),
-                                            TextFormField(
-                                              controller: _phoneController,
-                                              focusNode: _phoneFocusNode,
-                                              keyboardType: TextInputType.phone,
-                                              enabled: !_isLoading,
-                                              autofocus: true,
-                                              decoration: InputDecoration(
-                                                labelText: t.phoneNumber,
-                                                prefixIcon: Icon(
-                                                  Icons.phone_android_rounded,
-                                                  color: primary.withValues(
-                                                      alpha: 0.8),
-                                                ),
-                                                hintText: '+201XXXXXXXXX',
-                                              ),
-                                              validator: (value) {
-                                                if (value == null ||
-                                                    value.isEmpty) {
-                                                  return '${t.phoneNumber} is required';
-                                                }
-                                                final digits = value.replaceAll(
-                                                    RegExp(r'\D'), '');
-                                                if (digits.length < 10) {
-                                                  return 'Please enter a valid phone number';
-                                                }
-                                                return null;
-                                              },
-                                              textInputAction:
-                                                  TextInputAction.done,
-                                              onFieldSubmitted: (_) =>
-                                                  _handlePhoneSubmit(),
-                                            ),
-                                            const SizedBox(height: 24),
-                                            ElevatedButton(
-                                              onPressed: _isLoading
-                                                  ? null
-                                                  : _handlePhoneSubmit,
-                                              child: SizedBox(
-                                                height: 22,
-                                                child: _isLoading
-                                                    ? CircularProgressIndicator(
-                                                        strokeWidth: 2,
-                                                        valueColor:
-                                                            AlwaysStoppedAnimation<
-                                                                    Color>(
-                                                                colorScheme
-                                                                    .onPrimary),
-                                                      )
-                                                    : Text(t.continueButton),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                          style: IconButton.styleFrom(
+                            foregroundColor: colorScheme.onSurface,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(Icons.chevron_left),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        t.otpVerificationTitle,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(
+                              color: colorScheme.onSurface,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              height: 1.25,
+                            ),
+                        textAlign: TextAlign.start,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        t.otpEnterCodeSentToLead,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyLarge
+                            ?.copyWith(
+                              color: _phoneAuthDescriptionColor,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w400,
+                              height: 1.4,
+                            ),
+                        textAlign: TextAlign.start,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        maskedPhone,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyLarge
+                            ?.copyWith(
+                              color: _phoneAuthDescriptionColor,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              height: 1.35,
+                            ),
+                        textAlign: TextAlign.start,
+                      ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      FormField<String>(
+                        initialValue: '',
+                        builder: (field) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: SizedBox(
+                                height: _otpBoxHeight,
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (var i = 0; i < _otpCodeLength; i++) ...[
+                                      if (i > 0)
+                                        const SizedBox(width: _otpBoxGap),
+                                      Expanded(
+                                        child: _otpDigitBox(i, field),
                                       ),
                                     ],
-                                  ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
+                            if (field.hasError)
+                              Padding(
+                                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                                child: Text(
+                                  field.errorText ?? '',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: _phoneFieldErrorColor,
+                                        height: 1.25,
+                                      ),
+                                ),
+                              ),
+                          ],
                         ),
-                      ],
-                    ),
+                        validator: (_) {
+                          final s = _otpCombinedCode();
+                          if (s.isEmpty) {
+                            return t.otpCodeRequired;
+                          }
+                          if (s.length != _otpCodeLength ||
+                              !RegExp(r'^\d{6}$').hasMatch(s)) {
+                            return t.otpCodeMustBeSixDigits;
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                _otpContentHorizontalPadding,
+                0,
+                _otpContentHorizontalPadding,
+                32,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                height: AppTheme.primaryCtaButtonHeight,
+                child: ElevatedButton(
+                  style: AppTheme.primaryCtaElevatedButtonStyle(),
+                  onPressed: _isLoading ? null : _handleOtpSubmit,
+                  child: _isLoading
+                      ? SizedBox(
+                          width: 26,
+                          height: 26,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              colorScheme.onPrimary,
+                            ),
+                          ),
+                        )
+                      : Text(t.continueButton),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget _buildPhoneView() {
+    final locale = ref.watch(localeProvider);
+    final t = AppStrings.get(locale);
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      key: const ValueKey(false),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.xl,
+                          48,
+                          AppSpacing.xl,
+                          0,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                  t.appTitle,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineLarge
+                                      ?.copyWith(
+                                        color: AppTheme.primaryColor,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 32,
+                                        letterSpacing: -0.6,
+                                        height: 1.15,
+                                      ),
+                                ),
+                              ),
+                            ),
+                            const LanguageSwitcher(forAppBar: false),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xl,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 44),
+                            Text(
+                              t.phoneAuthHeadline,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(
+                                    color: colorScheme.onSurface,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.25,
+                                  ),
+                              textAlign: TextAlign.start,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              t.phoneAuthOtpNotice,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyLarge
+                                  ?.copyWith(
+                                    color: _phoneAuthDescriptionColor,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w400,
+                                    height: 1.4,
+                                  ),
+                              textAlign: TextAlign.start,
+                            ),
+                            const SizedBox(height: AppSpacing.xxl),
+                            Form(
+                              key: _phoneFormKey,
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.stretch,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    t.mobileNumber,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          color: colorScheme.onSurface,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Directionality(
+                                    textDirection: TextDirection.ltr,
+                                    child: TextFormField(
+                                      controller: _mobilePhoneController,
+                                      focusNode: _phoneFocusNode,
+                                      keyboardType: TextInputType.phone,
+                                      enabled: !_isLoading,
+                                      autofocus: true,
+                                      maxLines: 1,
+                                      minLines: 1,
+                                      autovalidateMode:
+                                          AutovalidateMode.onUserInteraction,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                        LengthLimitingTextInputFormatter(
+                                          _mobileDigitCount,
+                                        ),
+                                      ],
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyLarge
+                                          ?.copyWith(
+                                            color: colorScheme.onSurface,
+                                          ),
+                                      decoration: InputDecoration(
+                                        hintText: t.phoneDigitsHint,
+                                        isDense: true,
+                                        filled: true,
+                                        fillColor: colorScheme.surface,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.md,
+                                          vertical: 14,
+                                        ),
+                                        errorStyle: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: _phoneFieldErrorColor,
+                                              height: 1.25,
+                                            ),
+                                        border: _fieldOutlineBorder(
+                                          colorScheme,
+                                        ),
+                                        enabledBorder: _fieldOutlineBorder(
+                                          colorScheme,
+                                        ),
+                                        focusedBorder: _fieldOutlineBorder(
+                                          colorScheme,
+                                          focused: true,
+                                        ),
+                                        errorBorder: _fieldOutlineBorder(
+                                          colorScheme,
+                                          error: true,
+                                        ),
+                                        focusedErrorBorder:
+                                            _fieldOutlineBorder(
+                                          colorScheme,
+                                          focused: true,
+                                          error: true,
+                                        ),
+                                      ),
+                                      validator: (value) {
+                                        final digits = (value ?? '')
+                                            .replaceAll(RegExp(r'\D'), '');
+                                        if (digits.isEmpty) {
+                                          return '${t.phoneNumber} is required';
+                                        }
+                                        if (!_isValidEgMobile11(digits)) {
+                                          return t.phoneNumberInvalid;
+                                        }
+                                        return null;
+                                      },
+                                      textInputAction: TextInputAction.done,
+                                      onFieldSubmitted: (_) =>
+                                          _handlePhoneSubmit(),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  0,
+                  AppSpacing.xl,
+                  32,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              height: 1.35,
+                            ),
+                        children: [
+                          TextSpan(text: t.phonePrivacyAgreementLead),
+                          TextSpan(
+                            text: t.phonePrivacyPolicyLabel,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: AppTheme.primaryColor,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.35,
+                                ),
+                          ),
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: AppTheme.primaryCtaButtonHeight,
+                      child: ElevatedButton(
+                        style: AppTheme.primaryCtaElevatedButtonStyle(),
+                        onPressed:
+                            _isLoading ? null : _handlePhoneSubmit,
+                        child: _isLoading
+                            ? SizedBox(
+                                width: 26,
+                                height: 26,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    colorScheme.onPrimary,
+                                  ),
+                                ),
+                              )
+                            : Text(t.continueButton),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: _phoneVerificationScreenTheme(Theme.of(context)),
+      child: _showOtpInput ? _buildOtpView() : _buildPhoneView(),
     );
   }
 }

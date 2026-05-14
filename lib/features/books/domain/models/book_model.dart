@@ -38,6 +38,7 @@ class BookModel {
   final bool isAvailable;
   final DateTime createdAt;
   final DateTime? swappedAt;
+  final bool ownerIsPremium;
 
   BookModel({
     required this.id,
@@ -56,6 +57,7 @@ class BookModel {
     this.isAvailable = true,
     required this.createdAt,
     this.swappedAt,
+    this.ownerIsPremium = false,
   });
 
   Map<String, dynamic> toMap() {
@@ -76,6 +78,7 @@ class BookModel {
       'isAvailable': isAvailable,
       'createdAt': Timestamp.fromDate(createdAt),
       'swappedAt': swappedAt != null ? Timestamp.fromDate(swappedAt!) : null,
+      'ownerIsPremium': ownerIsPremium,
     };
   }
 
@@ -107,6 +110,7 @@ class BookModel {
           : swappedAt != null
               ? DateTime.tryParse(swappedAt.toString())
               : null,
+      ownerIsPremium: map['ownerIsPremium'] ?? false,
     );
   }
 }

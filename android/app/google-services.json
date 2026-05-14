@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "359144279904",
+    "project_id": "ketabna-53a81",
+    "storage_bucket": "ketabna-53a81.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:359144279904:android:df623af418763cdbeed805",
+        "android_client_info": {
+          "package_name": "com.ketabna.ketabna"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "359144279904-9k4eat6kr3h218rvo4msofklcdt19uik.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ketabna.ketabna",
+            "certificate_hash": "831e8b033067011f24b7acbb369680f94aa23294"
+          }
+        },
+        {
+          "client_id": "359144279904-bcdsmql4jprnerdmobivuv9nnuvqdd8e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUMONKLXfhDnDW3Kp_0TDLGbgciIx9Mik"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "359144279904-bcdsmql4jprnerdmobivuv9nnuvqdd8e.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "359144279904-iuadmg071ghn2gtlvmpnshdvmdf4p3km.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.ketabna.ketabna"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

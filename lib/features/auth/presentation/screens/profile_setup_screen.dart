@@ -10,6 +10,7 @@ import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/utils/image_compression.dart';
+import 'package:ketabna/core/widgets/form_image_upload_slot.dart';
 import 'package:ketabna/core/widgets/language_switcher.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 
@@ -34,6 +35,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   // Profile fields
   String? _selectedCity;
   String? _selectedNeighborhood;
+  String? _customCityName;
   String? _customNeighborhoodName;
   final List<String> _selectedGenres = [];
   final List<String> _selectedLanguages = [];
@@ -41,6 +43,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   List<String> get _neighborhoods =>
       AppConstants.neighborhoodsForCity(_selectedCity);
 
+  /// City as stored: custom name when "Other", else selected.
+  String? get _cityToSave {
+    if (_selectedCity == 'Other' &&
+        _customCityName != null &&
+        _customCityName!.trim().isNotEmpty) {
+      return _customCityName!.trim();
+    }
+    return _selectedCity;
+  }
+
+  /// Neighborhood as stored: custom name when "Other", else selected.
   String? get _neighborhoodToSave {
     if (_selectedNeighborhood == 'Other' &&
         _customNeighborhoodName != null &&
@@ -65,8 +78,23 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       final userData = await authRepository.getUserData(user.uid);
       if (userData != null && mounted) {
         _bioController.text = userData.bio ?? '';
-        _selectedCity = userData.city;
-        _selectedNeighborhood = userData.neighborhood;
+        if (AppConstants.egyptianCities.contains(userData.city)) {
+          _selectedCity = userData.city;
+        } else {
+          _selectedCity = AppConstants.egyptianCities.contains('Other') ? 'Other' : null;
+          if (userData.city != null && userData.city!.isNotEmpty) {
+            _customCityName = userData.city;
+          }
+        }
+        final neighborhoods = AppConstants.neighborhoodsForCity(_selectedCity);
+        if (neighborhoods.contains(userData.neighborhood)) {
+          _selectedNeighborhood = userData.neighborhood;
+        } else {
+          _selectedNeighborhood = neighborhoods.contains('Other') ? 'Other' : null;
+          if (userData.neighborhood != null && userData.neighborhood!.isNotEmpty) {
+            _customNeighborhoodName = userData.neighborhood;
+          }
+        }
         _selectedGenres.addAll(userData.favoriteGenres);
         _selectedLanguages.addAll(userData.languages);
         setState(() => _initialLoadDone = true);
@@ -87,6 +115,45 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     );
     if (xFile != null && mounted) {
       setState(() => _pickedImage = File(xFile.path));
+    }
+  }
+
+  Future<void> _promptCustomCity() async {
+    final t = AppStrings.get(ref.read(localeProvider));
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        final controller = TextEditingController(text: _customCityName);
+        return AlertDialog(
+          title: Text(t.city),
+          content: TextField(
+            controller: controller,
+            decoration: const InputDecoration(
+              labelText: 'City name',
+              hintText: 'e.g. Aswan, Port Said',
+            ),
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(t.cancel),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, controller.text.trim()),
+              child: Text(t.ok),
+            ),
+          ],
+        );
+      },
+    );
+    if (name != null && mounted) {
+      setState(() {
+        _customCityName = name.isEmpty ? null : name;
+        _selectedNeighborhood = null;
+        _customNeighborhoodName = null;
+      });
     }
   }
 
@@ -165,7 +232,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         uid: user.uid,
         photoUrl: photoUrl,
         bio: bioText.isEmpty ? null : bioText,
-        city: _selectedCity,
+        city: _cityToSave,
         neighborhood: _neighborhoodToSave,
         favoriteGenres: _selectedGenres,
         languages: _selectedLanguages,
@@ -175,7 +242,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(t.saveSuccess),
-            backgroundColor: Colors.green,
+            backgroundColor: Theme.of(context).colorScheme.tertiary,
           ),
         );
         context.pop();
@@ -212,8 +279,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     }
 
     final existingPhotoUrl = userDataAsync.valueOrNull?.photoUrl;
-    final hasPhoto = _pickedImage != null ||
-        (existingPhotoUrl != null && existingPhotoUrl.isNotEmpty);
 
     return Scaffold(
       appBar: AppBar(
@@ -237,27 +302,26 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
               ),
               const SizedBox(height: 12),
               Center(
-                child: GestureDetector(
+                child: FormImageUploadSlot(
+                  width: 120,
+                  height: 120,
                   onTap: _isLoading ? null : _pickImage,
-                  child: CircleAvatar(
-                    radius: 56,
-                    backgroundColor:
-                        Theme.of(context).colorScheme.surfaceContainerHighest,
-                    backgroundImage: _pickedImage != null
-                        ? FileImage(_pickedImage!) as ImageProvider
-                        : (existingPhotoUrl != null &&
-                                existingPhotoUrl.isNotEmpty
-                            ? CachedNetworkImageProvider(existingPhotoUrl)
-                            : null),
-                    child: hasPhoto
-                        ? null
-                        : Icon(
-                            Icons.add_a_photo,
-                            size: 48,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                  ),
+                  enabled: !_isLoading,
+                  image: _pickedImage != null
+                      ? Image.file(
+                          _pickedImage!,
+                          fit: BoxFit.cover,
+                          width: 120,
+                          height: 120,
+                        )
+                      : (existingPhotoUrl != null && existingPhotoUrl.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: existingPhotoUrl,
+                              fit: BoxFit.cover,
+                              width: 120,
+                              height: 120,
+                            )
+                          : null),
                 ),
               ),
               const SizedBox(height: 32),
@@ -270,7 +334,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
               const SizedBox(height: 8),
               DropdownButton<String>(
                 isExpanded: true,
-                value: _selectedCity,
+                value: _selectedCity != null &&
+                        AppConstants.egyptianCities.contains(_selectedCity)
+                    ? _selectedCity
+                    : null,
                 hint: Text(t.city),
                 items: AppConstants.egyptianCities.map((city) {
                   return DropdownMenuItem(
@@ -283,9 +350,22 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     _selectedCity = value;
                     _selectedNeighborhood = null;
                     _customNeighborhoodName = null;
+                    if (value != 'Other') _customCityName = null;
                   });
+                  if (value == 'Other') _promptCustomCity();
                 },
               ),
+              if (_selectedCity == 'Other' &&
+                  _customCityName != null &&
+                  _customCityName!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8.0),
+                  child: Text(
+                    '${t.city}: $_customCityName',
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary),
+                  ),
+                ),
               const SizedBox(height: 24),
 
               // Neighborhood Section
@@ -300,7 +380,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     const SizedBox(height: 8),
                     DropdownButton<String>(
                       isExpanded: true,
-                      value: _selectedNeighborhood,
+                      value: _neighborhoods.contains(_selectedNeighborhood)
+                          ? _selectedNeighborhood
+                          : null,
                       hint: Text(t.neighborhood),
                       items: _neighborhoods.map((neighborhood) {
                         return DropdownMenuItem(

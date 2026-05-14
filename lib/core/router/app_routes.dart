@@ -8,6 +8,8 @@ abstract class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String profileSetup = '/profile-setup';
   static const String profile = '/profile';
+  /// Full-screen profile overflow: my books, edit profile, language, privacy, etc.
+  static const String profileMenu = '/profile/menu';
   static const String addBook = '/add-book';
   static const String myBooks = '/my-books';
 
@@ -36,4 +38,19 @@ abstract class AppRoutes {
   static const String discussionThreadPath = '/discussion';
   static String discussionThread(String clubId, String discussionId) =>
       '$discussionThreadPath/$clubId/$discussionId';
+
+  /// Messaging routes
+  static const String conversations = '/conversations';
+
+  /// Swap requests screen (Received / Sent tabs; history is a separate route).
+  static const String requests = '/requests';
+  static const String requestsHistory = '/requests/history';
+
+  /// Single swap request detail; use [swapRequestDetail] for full path.
+  static const String swapRequestDetailPath = '/requests/request';
+  static String swapRequestDetail(String requestId) => '$swapRequestDetailPath/$requestId';
+
+  /// Chat screen path; use chat(id) for full path.
+  static const String chatPath = '/chat';
+  static String chat(String conversationId) => '$chatPath/$conversationId';
 }

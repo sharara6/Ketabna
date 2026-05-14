@@ -44,7 +44,7 @@ class _PasswordRecoveryScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Recovery instructions sent to $email'),
-          backgroundColor: Colors.green,
+          backgroundColor: Theme.of(context).colorScheme.tertiary,
         ),
       );
 

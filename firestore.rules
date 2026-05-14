@@ -18,7 +18,13 @@ service cloud.firestore {
     // Users collection: users can read/write their own document
     match /users/{userId} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null
+                    && (request.auth.uid == userId
+                        // Swap completion: allow another user to increment this user's swapsCount by 1 only
+                        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['swapsCount'])
+                            && request.resource.data.swapsCount == resource.data.swapsCount + 1));
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
     // Books collection: books for swapping
@@ -26,23 +32,30 @@ service cloud.firestore {
       // Anyone authenticated can read books (for feed/detail)
       allow read: if request.auth != null;
       
-      // Only owner can create/update/delete their own books
+      // Only owner can create their own books
       allow create: if request.auth != null 
         && request.resource.data.ownerId == request.auth.uid;
       
-      allow update, delete: if request.auth != null 
+      // Owner can update/delete; or any user can set isAvailable=false and swappedAt (swap completion)
+      allow update: if request.auth != null
+                    && (resource.data.ownerId == request.auth.uid
+                        || (request.resource.data.diff(resource.data).affectedKeys()
+                               .hasOnly(['isAvailable', 'swappedAt'])
+                            && request.resource.data.isAvailable == false));
+      
+      allow delete: if request.auth != null 
         && resource.data.ownerId == request.auth.uid;
     }
     
     // Book Clubs collection
     match /bookClubs/{clubId} {
-      // Anyone authenticated can read public clubs
-      allow read: if isSignedIn() && resource.data.isPrivate == false;
-      
-      // Members can read private clubs they belong to
-      allow read: if isSignedIn() 
-                  && resource.data.isPrivate == true 
-                  && request.auth.uid in resource.data.memberIds;
+      // Anyone authenticated can read public clubs; members can read private clubs they belong to
+      // Treat missing isPrivate as public so old docs don't cause permission-denied
+      allow read: if isSignedIn()
+                  && (!('isPrivate' in resource.data) || resource.data.isPrivate == false
+                      || (resource.data.isPrivate == true
+                          && 'memberIds' in resource.data
+                          && request.auth.uid in resource.data.memberIds));
       
       // Only premium users can create clubs
       allow create: if isPremium()
@@ -106,6 +119,63 @@ service cloud.firestore {
       // Only author can update or delete their reply
       allow update, delete: if isSignedIn() 
                             && resource.data.authorId == request.auth.uid;
+    }
+    
+    // Conversations collection
+    match /conversations/{conversationId} {
+      // Only participants can read their conversations
+      allow read: if isSignedIn()
+                  && request.auth.uid in resource.data.participantIds;
+      
+      // Authenticated users can create conversations
+      allow create: if isSignedIn()
+                    && request.auth.uid in request.resource.data.participantIds
+                    && request.resource.data.participantIds.size() == 2;
+      
+      // Only participants can update conversation (for unread counts, last message)
+      allow update: if isSignedIn()
+                    && request.auth.uid in resource.data.participantIds;
+      
+      // No one can delete conversations (for data integrity)
+      allow delete: if false;
+    }
+    
+    // Swap Requests collection: book swap requests (requester → owner)
+    match /swapRequests/{requestId} {
+      // Requester can read their sent requests; owner can read received requests
+      allow read: if isSignedIn()
+                  && (request.auth.uid == resource.data.requesterId
+                      || request.auth.uid == resource.data.ownerId);
+      // Only requester can create (and must set themselves as requesterId)
+      allow create: if isSignedIn()
+                    && request.resource.data.requesterId == request.auth.uid;
+      // Owner can update (accept/decline); requester and owner can update (confirm completion)
+      allow update: if isSignedIn()
+                    && (request.auth.uid == resource.data.requesterId
+                        || request.auth.uid == resource.data.ownerId);
+      allow delete: if false;
+    }
+
+    // Messages collection
+    match /messages/{messageId} {
+      // Participants of the conversation can read its messages.
+      // Uses get() to verify the querying user is in the conversation's participantIds.
+      allow read: if isSignedIn()
+                  && request.auth.uid in 
+                     get(/databases/$(database)/documents/conversations/$(resource.data.conversationId)).data.participantIds;
+      
+      // Authenticated users can create messages
+      allow create: if isSignedIn()
+                    && request.resource.data.senderId == request.auth.uid;
+      
+      // Only receiver can update (mark as read)
+      allow update: if isSignedIn()
+                    && request.auth.uid == resource.data.receiverId
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+      
+      // Sender can delete their own messages
+      allow delete: if isSignedIn()
+                    && resource.data.senderId == request.auth.uid;
     }
   }
 }
