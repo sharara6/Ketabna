@@ -6,7 +6,6 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
-import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/clubs/domain/models/book_club_model.dart';
 import 'package:ketabna/features/clubs/presentation/providers/clubs_provider.dart';
@@ -35,31 +34,64 @@ class ClubsMyClubsTab extends ConsumerWidget {
           final joined =
               clubs.where((club) => club.creatorId != userId).toList();
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(myClubsProvider);
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final sectionHeight = (constraints.maxHeight - 1) / 2;
+              return Column(
+                children: [
+                  SizedBox(
+                    height: sectionHeight,
+                    child: _MyClubsHorizontalSection(
+                      title: t.clubsCreated,
+                      clubs: created,
+                      emptyLabel: t.noClubsYet,
+                    ),
+                  ),
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .outlineVariant
+                        .withValues(alpha: 0.5),
+                  ),
+                  SizedBox(
+                    height: sectionHeight,
+                    child: _MyClubsHorizontalSection(
+                      title: t.clubsJoined,
+                      clubs: joined,
+                      emptyLabel: t.joinFirstBookClub,
+                    ),
+                  ),
+                ],
+              );
             },
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                if (created.isNotEmpty) ...[
-                  SliverToBoxAdapter(child: _SectionHeader(title: t.clubsCreated)),
-                  _ClubsSliverList(clubs: created),
-                ],
-                if (joined.isNotEmpty) ...[
-                  SliverToBoxAdapter(child: _SectionHeader(title: t.clubsJoined)),
-                  _ClubsSliverList(clubs: joined),
-                ],
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
-              ],
-            ),
           );
         },
-        loading: () => ListView.builder(
-          padding: AppSpacing.screenPage,
-          itemCount: 5,
-          itemBuilder: (context, index) =>
-              const ClubListCardSkeleton(showModerator: false),
+        loading: () => LayoutBuilder(
+          builder: (context, constraints) {
+            final sectionHeight = (constraints.maxHeight - 1) / 2;
+            return Column(
+              children: [
+                SizedBox(
+                  height: sectionHeight,
+                  child: _MyClubsHorizontalSectionSkeleton(title: t.clubsCreated),
+                ),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Theme.of(context)
+                      .colorScheme
+                      .outlineVariant
+                      .withValues(alpha: 0.5),
+                ),
+                SizedBox(
+                  height: sectionHeight,
+                  child: _MyClubsHorizontalSectionSkeleton(title: t.clubsJoined),
+                ),
+              ],
+            );
+          },
         ),
         error: (error, stack) {
           final isNetwork = error.toString().contains('SocketException') ||
@@ -103,53 +135,119 @@ class ClubsMyClubsTab extends ConsumerWidget {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
+class _MyClubsHorizontalSection extends StatelessWidget {
+  const _MyClubsHorizontalSection({
+    required this.title,
+    required this.clubs,
+    required this.emptyLabel,
+  });
+
+  final String title;
+  final List<BookClub> clubs;
+  final String emptyLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenHorizontal,
+            14,
+            AppSpacing.screenHorizontal,
+            10,
+          ),
+          child: Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+        ),
+        Expanded(
+          child: clubs.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenHorizontal,
+                    ),
+                    child: Text(
+                      emptyLabel,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.screenHorizontal,
+                    0,
+                    AppSpacing.screenHorizontal,
+                    14,
+                  ),
+                  clipBehavior: Clip.none,
+                  itemCount: clubs.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    return ClubStripCard(club: clubs[index]);
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MyClubsHorizontalSectionSkeleton extends StatelessWidget {
+  const _MyClubsHorizontalSectionSkeleton({required this.title});
 
   final String title;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenHorizontal,
-        16,
-        AppSpacing.screenHorizontal,
-        8,
-      ),
-      child: Text(
-        title,
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: theme.colorScheme.onSurfaceVariant,
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenHorizontal,
+            14,
+            AppSpacing.screenHorizontal,
+            10,
+          ),
+          child: Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class _ClubsSliverList extends StatelessWidget {
-  const _ClubsSliverList({required this.clubs});
-
-  final List<BookClub> clubs;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal),
-      sliver: SliverList(
-        delegate: SliverChildBuilderDelegate(
-          (context, index) {
-            final club = clubs[index];
-            return AnimatedListItem(
-              index: index,
-              child: ClubListCard(club: club, showModerator: false),
-            );
-          },
-          childCount: clubs.length,
+        Expanded(
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.screenHorizontal,
+              0,
+              AppSpacing.screenHorizontal,
+              14,
+            ),
+            clipBehavior: Clip.none,
+            itemCount: 4,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (_, __) => const ClubStripCardSkeleton(),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -161,61 +259,50 @@ class _EmptyMyClubs extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(myClubsProvider);
-      },
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.55,
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.groups_outlined,
-                  size: 80,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurfaceVariant
-                      .withValues(alpha: 0.5),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  t.noClubsYet,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.screenHorizontal,
-                  ),
-                  child: Text(
-                    t.joinFirstBookClub,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                ),
-                const SizedBox(height: 32),
-                FilledButton.icon(
-                  onPressed: () => context.go(AppRoutes.clubs),
-                  icon: const Icon(Icons.explore_outlined),
-                  label: Text(t.exploreClubs),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 16,
-                    ),
-                  ),
-                ),
-              ],
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.screenHorizontal,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.groups_outlined,
+              size: 80,
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurfaceVariant
+                  .withValues(alpha: 0.5),
             ),
-          ),
+            const SizedBox(height: 24),
+            Text(
+              t.noClubsYet,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              t.joinFirstBookClub,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: 32),
+            FilledButton.icon(
+              onPressed: () => context.go(AppRoutes.clubs),
+              icon: const Icon(Icons.explore_outlined),
+              label: Text(t.exploreClubs),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 32,
+                  vertical: 16,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

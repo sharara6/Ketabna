@@ -255,6 +255,153 @@ class _ClubCoverSide extends StatelessWidget {
   }
 }
 
+/// Compact club card for horizontal strips (My Clubs tab).
+class ClubStripCard extends StatelessWidget {
+  const ClubStripCard({super.key, required this.club});
+
+  final BookClub club;
+
+  static const double stripWidth = 112;
+  static const double coverHeight = 148;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => context.push(AppRoutes.clubDetail(club.id)),
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: stripWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  height: coverHeight,
+                  width: stripWidth,
+                  child: club.coverImageURL != null &&
+                          club.coverImageURL!.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: club.coverImageURL!,
+                          fit: BoxFit.cover,
+                          placeholder: (_, __) => SkeletonLoader(
+                            child: Container(
+                              color: theme.colorScheme.surfaceContainerHighest,
+                            ),
+                          ),
+                          errorWidget: (_, __, ___) =>
+                              _stripCoverPlaceholder(context),
+                        )
+                      : _stripCoverPlaceholder(context),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                club.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(
+                    Icons.groups_outlined,
+                    size: 14,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      '${club.memberCount}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Widget _stripCoverPlaceholder(BuildContext context) {
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: Icon(
+          Icons.menu_book_rounded,
+          size: 28,
+          color: Theme.of(context)
+              .colorScheme
+              .onSurfaceVariant
+              .withValues(alpha: 0.6),
+        ),
+      ),
+    );
+  }
+}
+
+class ClubStripCardSkeleton extends StatelessWidget {
+  const ClubStripCardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surfaceContainerHighest;
+    return SizedBox(
+      width: ClubStripCard.stripWidth,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SkeletonLoader(
+            child: Container(
+              height: ClubStripCard.coverHeight,
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SkeletonLoader(
+            child: Container(
+              height: 14,
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          SkeletonLoader(
+            child: Container(
+              height: 12,
+              width: 48,
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Placeholder row matching [ClubListCard] geometry (discover list loading state).
 class ClubListCardSkeleton extends StatelessWidget {
   const ClubListCardSkeleton({
