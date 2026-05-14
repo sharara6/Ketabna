@@ -7,10 +7,17 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 /// Pill control with globe: switches English ↔ Arabic.
 /// When UI is English, shows **عربي** (Cairo). When Arabic, shows **ENG english**.
 /// [forAppBar] uses slightly tighter padding in app bars.
+/// Set [outlineOnDark] on dark full-bleed backgrounds: white border and text, no fill.
 class LanguageSwitcher extends ConsumerWidget {
-  const LanguageSwitcher({super.key, this.forAppBar = true});
+  // ignore: prefer_const_constructors_in_immutables -- non-const allows hot reload after field changes.
+  LanguageSwitcher({
+    super.key,
+    this.forAppBar = true,
+    this.outlineOnDark = false,
+  });
 
   final bool forAppBar;
+  final bool outlineOnDark;
 
   static const double _iconSize = 20;
 
@@ -20,6 +27,9 @@ class LanguageSwitcher extends ConsumerWidget {
     final t = AppStrings.get(locale);
     final isAr = locale.languageCode == 'ar';
     final primary = Theme.of(context).colorScheme.primary;
+    final borderColor = outlineOnDark ? Colors.white : primary;
+    final foreground = outlineOnDark ? Colors.white : primary;
+    final fillColor = outlineOnDark ? Colors.transparent : Colors.white;
 
     final hPad = forAppBar ? 14.0 : 16.0;
     final vPad = forAppBar ? 8.0 : 10.0;
@@ -29,11 +39,16 @@ class LanguageSwitcher extends ConsumerWidget {
       child: InkWell(
         onTap: () => ref.read(localeProvider.notifier).toggleLocale(),
         borderRadius: BorderRadius.circular(999),
+        splashColor: outlineOnDark ? Colors.white24 : null,
+        highlightColor: outlineOnDark ? Colors.white10 : null,
         child: Ink(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: fillColor,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: primary),
+            border: Border.all(
+              color: borderColor,
+              width: outlineOnDark ? 1.5 : 1,
+            ),
           ),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: hPad, vertical: vPad),
@@ -44,7 +59,7 @@ class LanguageSwitcher extends ConsumerWidget {
                   Text(
                     t.languagePillSwitchToEnglish,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: primary,
+                          color: foreground,
                           fontWeight: FontWeight.w600,
                           fontSize: 15,
                         ),
@@ -53,13 +68,13 @@ class LanguageSwitcher extends ConsumerWidget {
                   Text(
                     t.languagePillSwitchToArabic,
                     style: GoogleFonts.cairo(
-                      color: primary,
+                      color: foreground,
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
                     ),
                   ),
                 const SizedBox(width: 8),
-                Icon(Icons.public_rounded, size: _iconSize, color: primary),
+                Icon(Icons.public_rounded, size: _iconSize, color: foreground),
               ],
             ),
           ),

@@ -89,7 +89,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(t.verifyEmailTitle),
-        actions: const [LanguageSwitcher()],
+        actions: [LanguageSwitcher()],
       ),
       body: SafeArea(
         child: SingleChildScrollView(

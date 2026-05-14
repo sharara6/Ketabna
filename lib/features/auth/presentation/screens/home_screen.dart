@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/constants/app_brand_assets.dart';
+import 'package:ketabna/core/widgets/app_brand_logo.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
@@ -224,14 +225,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Semantics(
-          label: t.appTitle,
-          child: Image.asset(
-            AppBrandAssets.logoRaster,
-            height: 36,
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.high,
-          ),
+        title: AppBrandLogo(
+          semanticsLabel: t.appTitle,
+          height: AppBrandAssets.logoHeightStandaloneHomeAppBar,
         ),
         centerTitle: true,
       ),

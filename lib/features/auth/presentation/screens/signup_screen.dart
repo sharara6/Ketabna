@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ketabna/core/constants/app_brand_assets.dart';
+import 'package:ketabna/core/widgets/app_brand_logo.dart';
 import 'package:ketabna/core/l10n/app_strings.dart';
 import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
@@ -25,38 +26,22 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              colorScheme.primary.withValues(alpha: 0.06),
-              colorScheme.surface,
-              colorScheme.surfaceContainerHighest,
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
-                  children: [const LanguageSwitcher(forAppBar: false)],
+                  children: [LanguageSwitcher(forAppBar: false)],
                 ),
                 const SizedBox(height: 40),
-                Semantics(
-                  label: t.appTitle,
-                  child: Center(
-                    child: Image.asset(
-                      AppBrandAssets.logoRaster,
-                      height: 56,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.high,
-                    ),
+                Center(
+                  child: AppBrandLogo(
+                    semanticsLabel: t.appTitle,
+                    height: AppBrandAssets.logoHeightAuthCentered,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -110,7 +95,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 }

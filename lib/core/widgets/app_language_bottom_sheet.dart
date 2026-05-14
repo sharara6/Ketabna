@@ -41,7 +41,7 @@ Future<void> showAppLanguageBottomSheet(BuildContext context) {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                const LanguageSwitcher(forAppBar: false),
+                LanguageSwitcher(forAppBar: false),
               ],
             ),
           );

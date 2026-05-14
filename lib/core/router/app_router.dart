@@ -154,14 +154,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.clubs,
-                pageBuilder: (context, state) {
-                  final tab = state.uri.queryParameters['tab'];
-                  final initialTab = tab == 'my' ? 1 : 0;
-                  return _buildPage(
-                    ClubsListScreen(initialTabIndex: initialTab),
-                    state,
-                  );
-                },
+                pageBuilder: (context, state) =>
+                    _buildPage(const ClubsListScreen(), state),
               ),
               GoRoute(
                 path: '${AppRoutes.clubDetailPath}/:id',

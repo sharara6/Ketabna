@@ -75,7 +75,7 @@ class _PasswordRecoveryScreenState
     return Scaffold(
       appBar: AppBar(
         title: const Text('Password Recovery'),
-        actions: const [LanguageSwitcher()],
+        actions: [LanguageSwitcher()],
       ),
       body: SafeArea(
         child: SingleChildScrollView(

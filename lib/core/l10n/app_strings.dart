@@ -115,6 +115,17 @@ abstract class AppStrings {
   String get orContinueWith;
   String get landingTagline;
 
+  /// Pre–profile-setup carousel (swap, clubs, chat).
+  String get onboardingSlide1Title;
+  String get onboardingSlide1Subtitle;
+  String get onboardingSlide2Title;
+  String get onboardingSlide2Subtitle;
+  String get onboardingSlide3Title;
+  String get onboardingSlide3Subtitle;
+  String get onboardingNext;
+  String get onboardingGetStarted;
+  String get onboardingSkip;
+
   // Add Book
   String get addBook;
   String get bookTitle;
@@ -630,6 +641,28 @@ class _AppStringsEn extends AppStrings {
   String get orContinueWith => 'Or continue with';
   @override
   String get landingTagline => 'Swap books with readers near you';
+
+  @override
+  String get onboardingSlide1Title => 'Swap books near you';
+  @override
+  String get onboardingSlide1Subtitle =>
+      'List what you\'ve read, discover what others offer, and trade real copies.';
+  @override
+  String get onboardingSlide2Title => 'Join book clubs';
+  @override
+  String get onboardingSlide2Subtitle =>
+      'Find circles that match your taste and read together at your pace.';
+  @override
+  String get onboardingSlide3Title => 'Chat to coordinate';
+  @override
+  String get onboardingSlide3Subtitle =>
+      'Message readers to arrange swaps and stay in touch with your club.';
+  @override
+  String get onboardingNext => 'Next';
+  @override
+  String get onboardingGetStarted => 'Get started';
+  @override
+  String get onboardingSkip => 'Skip';
 
   // Add Book
   @override
@@ -1386,6 +1419,28 @@ class _AppStringsAr extends AppStrings {
   String get orContinueWith => 'أو متابعة عبر';
   @override
   String get landingTagline => 'بدل كتبك مع القراء من حولك';
+
+  @override
+  String get onboardingSlide1Title => 'بدّل كتبك مع قارئين حواليك';
+  @override
+  String get onboardingSlide1Subtitle =>
+      'اعرض كتبك، اكتشف العروض، وتبادل نسخ ورقية بسهولة.';
+  @override
+  String get onboardingSlide2Title => 'انضم لنوادي الكتاب';
+  @override
+  String get onboardingSlide2Subtitle =>
+      'دور على مجموعات تناسب ذوقك، واقرأوا سوا بطريقتكم.';
+  @override
+  String get onboardingSlide3Title => 'راسِل القرّاء بسهولة';
+  @override
+  String get onboardingSlide3Subtitle =>
+      'نسّق التبديل واللقاءات، وخليك على تواصل مع ناديك.';
+  @override
+  String get onboardingNext => 'التالي';
+  @override
+  String get onboardingGetStarted => 'ابدأ';
+  @override
+  String get onboardingSkip => 'تخطي';
 
   // Add Book
   @override
