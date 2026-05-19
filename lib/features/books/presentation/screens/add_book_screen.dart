@@ -35,7 +35,6 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   final _titleController = TextEditingController();
   final _authorController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _googleSearchController = TextEditingController();
   final _googleBooksService = GoogleBooksService();
   final _picker = ImagePicker();
 
@@ -58,7 +57,6 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
     _titleController.dispose();
     _authorController.dispose();
     _descriptionController.dispose();
-    _googleSearchController.dispose();
     super.dispose();
   }
 
@@ -260,7 +258,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   }
 
   Future<void> _searchGoogleBooks() async {
-    final query = _googleSearchController.text.trim();
+    final query = _titleController.text.trim();
     if (query.isEmpty) return;
     try {
       final results = await _googleBooksService.search(query);
@@ -567,30 +565,22 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                 LabeledFormField(
                   label: t.bookTitle,
                   isRequired: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextFormField(
-                        controller: _titleController,
-                        decoration: InputDecoration(
-                          hintText: t.addBookTitleHint,
-                          border: const OutlineInputBorder(),
-                        ),
-                        textCapitalization: TextCapitalization.words,
-                        validator: (v) => v == null || v.trim().isEmpty
-                            ? t.addBookTitleRequired
-                            : null,
+                  child: TextFormField(
+                    controller: _titleController,
+                    decoration: InputDecoration(
+                      hintText: t.addBookTitleHint,
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.search),
+                        tooltip: t.searchGoogleBooks,
+                        onPressed: _isLoading ? null : _searchGoogleBooks,
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      TextField(
-                        controller: _googleSearchController,
-                        decoration: InputDecoration(
-                          hintText: t.addBookGoogleSearchHint,
-                          border: const OutlineInputBorder(),
-                        ),
-                        onSubmitted: (_) => _searchGoogleBooks(),
-                      ),
-                    ],
+                    ),
+                    textCapitalization: TextCapitalization.words,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? t.addBookTitleRequired
+                        : null,
+                    onFieldSubmitted: (_) => _searchGoogleBooks(),
                   ),
                 ),
                 const SizedBox(height: 16),
