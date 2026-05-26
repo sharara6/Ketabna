@@ -59,6 +59,16 @@ String? notificationDestinationPath({
   final d = normalizeNotificationData(data);
 
   switch (type) {
+    case AppNotificationType.bookSuggestion:
+      final bookId = _readString(d, 'bookId');
+      if (bookId != null) return AppRoutes.bookDetail(bookId);
+      return AppRoutes.home;
+
+    case AppNotificationType.clubSuggestion:
+      final clubId = _readString(d, 'clubId');
+      if (clubId != null) return AppRoutes.clubDetail(clubId);
+      return AppRoutes.clubs;
+
     case AppNotificationType.swapAccepted:
       final conversationId = _readString(d, 'conversationId');
       if (conversationId != null) return AppRoutes.chat(conversationId);
@@ -92,7 +102,7 @@ String? notificationDestinationPath({
   }
 }
 
-/// Navigates via [GoRouter] (safe after popping the notifications screen).
+/// Navigates via [GoRouter] (e.g. after a push-notification tap).
 bool navigateWithGoRouter(
   GoRouter router, {
   required AppNotificationType type,

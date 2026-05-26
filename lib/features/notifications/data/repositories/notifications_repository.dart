@@ -263,4 +263,23 @@ class NotificationsRepository {
         senderName: authorName,
         senderPhotoURL: authorPhotoURL,
       );
+
+  /// Nearby book match (daily Cloud Function or manual trigger).
+  ///
+  /// Navigation payload includes only `bookId` — opens book detail on tap.
+  Future<void> notifyBookSuggestion({
+    required String recipientId,
+    required String bookId,
+    required String bookTitle,
+    required String neighborhood,
+  }) =>
+      _create(
+        userId: recipientId,
+        type: AppNotificationType.bookSuggestion,
+        title: '📚 New book near you!',
+        body:
+            '"$bookTitle" available in $neighborhood - matches your interests',
+        data: {'bookId': bookId},
+        senderName: 'Ketabna',
+      );
 }

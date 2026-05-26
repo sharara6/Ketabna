@@ -8,6 +8,8 @@ enum AppNotificationType {
   newMessage,
   newDiscussion,
   newReply,
+  bookSuggestion,
+  clubSuggestion,
 }
 
 extension AppNotificationTypeX on AppNotificationType {
@@ -27,6 +29,10 @@ extension AppNotificationTypeX on AppNotificationType {
         return 'new_discussion';
       case AppNotificationType.newReply:
         return 'new_reply';
+      case AppNotificationType.bookSuggestion:
+        return 'book_suggestion';
+      case AppNotificationType.clubSuggestion:
+        return 'club_suggestion';
     }
   }
 
@@ -46,6 +52,10 @@ extension AppNotificationTypeX on AppNotificationType {
         return AppNotificationType.newDiscussion;
       case 'new_reply':
         return AppNotificationType.newReply;
+      case 'book_suggestion':
+        return AppNotificationType.bookSuggestion;
+      case 'club_suggestion':
+        return AppNotificationType.clubSuggestion;
       default:
         return AppNotificationType.newMessage;
     }

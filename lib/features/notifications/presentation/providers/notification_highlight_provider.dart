@@ -53,8 +53,11 @@ final notificationHighlightIndexProvider =
         if (id != null) convIds.add(id);
       case AppNotificationType.newDiscussion:
       case AppNotificationType.newReply:
+      case AppNotificationType.clubSuggestion:
         final id = _readId(data, 'clubId');
         if (id != null) clubIds.add(id);
+      case AppNotificationType.bookSuggestion:
+        break;
     }
   }
 
@@ -89,7 +92,8 @@ final unreadClubNotificationCountProvider = Provider<int>((ref) {
     list,
     (n) =>
         n.type == AppNotificationType.newDiscussion ||
-        n.type == AppNotificationType.newReply,
+        n.type == AppNotificationType.newReply ||
+        n.type == AppNotificationType.clubSuggestion,
   );
 });
 

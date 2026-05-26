@@ -23,7 +23,6 @@ import 'package:ketabna/features/clubs/presentation/screens/discussion_thread_sc
 import 'package:ketabna/features/clubs/presentation/screens/my_clubs_screen.dart';
 import 'package:ketabna/features/messaging/presentation/screens/conversations_list_screen.dart';
 import 'package:ketabna/features/messaging/presentation/screens/chat_screen.dart';
-import 'package:ketabna/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:ketabna/features/swap_requests/presentation/screens/requests_screen.dart';
 import 'package:ketabna/features/swap_requests/presentation/screens/swap_request_detail_screen.dart';
 
@@ -99,8 +98,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             location == AppRoutes.requestsHistory ||
             location.startsWith('${AppRoutes.swapRequestDetailPath}/') ||
             location == AppRoutes.profile ||
-            location == AppRoutes.profileMenu ||
-            location == AppRoutes.notifications) {
+            location == AppRoutes.profileMenu) {
           return AppRoutes.onboarding;
         }
       }
@@ -274,11 +272,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           final book = state.extra as BookModel;
           return _buildPage(EditBookScreen(book: book), state);
         },
-      ),
-      GoRoute(
-        path: AppRoutes.notifications,
-        pageBuilder: (context, state) =>
-            _buildPage(const NotificationsScreen(), state),
       ),
     ],
   );

@@ -251,6 +251,10 @@ class _ToastCard extends StatelessWidget {
         return Icons.forum_outlined;
       case AppNotificationType.newReply:
         return Icons.reply_rounded;
+      case AppNotificationType.bookSuggestion:
+        return Icons.menu_book_rounded;
+      case AppNotificationType.clubSuggestion:
+        return Icons.groups_rounded;
     }
   }
 }
