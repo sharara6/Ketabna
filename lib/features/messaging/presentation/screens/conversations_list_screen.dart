@@ -6,6 +6,8 @@ import 'package:ketabna/core/providers/locale_provider.dart';
 import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
+import 'package:ketabna/core/widgets/unread_indicator.dart';
+import 'package:ketabna/features/notifications/presentation/providers/notification_highlight_provider.dart';
 import 'package:ketabna/core/widgets/animated_list_item.dart';
 import 'package:ketabna/core/widgets/detail_screen_app_bar.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
@@ -193,7 +195,10 @@ class _ConversationTile extends ConsumerWidget {
     final storedPhoto = conversation.getOtherUserPhoto(currentUserId);
     final otherUserIsPremium = conversation.getOtherUserIsPremium(currentUserId);
     final unreadCount = conversation.getUnreadCount(currentUserId);
+    final highlight = ref.watch(notificationHighlightIndexProvider);
     final hasUnread = unreadCount > 0;
+    final hasNewActivity =
+        hasUnread || highlight.hasConversation(conversation.id);
     final otherUserAsync = ref.watch(userDataByIdProvider(otherUserId));
     final fetchedPhoto = otherUserAsync.valueOrNull?.photoUrl;
     final photoUrl = (storedPhoto != null && storedPhoto.isNotEmpty)
@@ -201,37 +206,32 @@ class _ConversationTile extends ConsumerWidget {
         : (fetchedPhoto != null && fetchedPhoto.isNotEmpty ? fetchedPhoto : null);
     final isPremium = otherUserIsPremium || (otherUserAsync.valueOrNull?.isPremium ?? false);
 
-    return ListTile(
-      onTap: () {
-        context.push(AppRoutes.chat(conversation.id));
-      },
-      leading: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          PremiumAvatar(
-            radius: 28,
-            photoUrl: photoUrl,
-            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-          ),
-          if (hasUnread)
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: Container(
-                width: 16,
-                height: 16,
-                decoration: BoxDecoration(
-                  color: AppTheme.clubsCreateActionColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.surface,
-                    width: 2,
-                  ),
-                ),
-              ),
+    return UnreadHighlightWrapper(
+      highlighted: hasNewActivity,
+      borderRadius: 12,
+      child: ListTile(
+        onTap: () {
+          context.push(AppRoutes.chat(conversation.id));
+        },
+        tileColor: hasNewActivity
+            ? AppTheme.errorColor.withValues(alpha: 0.04)
+            : null,
+        leading: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            PremiumAvatar(
+              radius: 28,
+              photoUrl: photoUrl,
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
             ),
-        ],
-      ),
+            if (hasNewActivity)
+              const Positioned(
+                right: 0,
+                bottom: 0,
+                child: UnreadDot(size: 14, borderWidth: 2),
+              ),
+          ],
+        ),
       title: Row(
         children: [
           Expanded(
@@ -241,7 +241,8 @@ class _ConversationTile extends ConsumerWidget {
                   child: Text(
                     otherUserName,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
+                          fontWeight:
+                              hasNewActivity ? FontWeight.w700 : FontWeight.w600,
                         ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -258,10 +259,11 @@ class _ConversationTile extends ConsumerWidget {
           Text(
             formatTimeAgo(conversation.lastMessageAt, locale),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: hasUnread
-                      ? AppTheme.clubsCreateActionColor
+                  color: hasNewActivity
+                      ? AppTheme.errorColor
                       : Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
+                  fontWeight:
+                      hasNewActivity ? FontWeight.w600 : FontWeight.normal,
                 ),
           ),
         ],
@@ -272,10 +274,11 @@ class _ConversationTile extends ConsumerWidget {
             child: Text(
               conversation.lastMessage,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: hasUnread
+                    color: hasNewActivity
                         ? Theme.of(context).colorScheme.onSurface
                         : Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
+                    fontWeight:
+                        hasNewActivity ? FontWeight.w600 : FontWeight.normal,
                   ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -301,9 +304,10 @@ class _ConversationTile extends ConsumerWidget {
           ],
         ],
       ),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.screenHorizontal,
-        vertical: 8,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.screenHorizontal,
+          vertical: 8,
+        ),
       ),
     );
   }

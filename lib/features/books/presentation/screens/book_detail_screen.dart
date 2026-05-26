@@ -14,6 +14,7 @@ import 'package:ketabna/core/widgets/skeleton_loader.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/books/presentation/providers/books_provider.dart';
+import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 
@@ -698,7 +699,32 @@ class _RequestSwapSheetState extends ConsumerState<_RequestSwapSheet> {
       );
 
       final swapRepo = ref.read(swapRequestsRepositoryProvider);
-      await swapRepo.createSwapRequest(request);
+      final requestId = await swapRepo.createSwapRequest(request);
+
+      // Deliver the optional note as a real chat message (not only on the swap doc).
+      final note = _messageController.text.trim();
+      if (note.isNotEmpty) {
+        final messagingRepo = ref.read(messagingRepositoryProvider);
+        final conversationId = await messagingRepo.startOrOpenConversation(
+          currentUserId: user.uid,
+          currentUserName: requesterName,
+          currentUserPhoto: userData.photoUrl,
+          currentUserIsPremium: userData.isPremium,
+          otherUserId: widget.book.ownerId,
+          otherUserName: widget.book.ownerName,
+          otherUserPhoto: widget.book.ownerPhotoURL,
+          otherUserIsPremium: false,
+          initialMessage: note,
+          requestedBookId: widget.book.id,
+          requestedBookTitle: widget.book.title,
+          offeredBookTitles: [_selectedBook!.title],
+          accepted: false,
+        );
+        await swapRepo.linkConversation(
+          requestId: requestId,
+          conversationId: conversationId,
+        );
+      }
 
       if (!mounted) return;
       widget.onSent();

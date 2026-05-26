@@ -158,6 +158,33 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Notifications collection (in-app + push trigger docs)
+    match /notifications/{notificationId} {
+      // Recipient can read their own notifications (list + get)
+      allow read: if isSignedIn()
+                  && resource.data.userId == request.auth.uid;
+
+      // Any signed-in user can create a notification for another user
+      // (swap request, message, club activity, etc.)
+      allow create: if isSignedIn()
+                    && request.resource.data.userId is string
+                    && request.resource.data.userId.size() > 0
+                    && request.resource.data.type is string
+                    && request.resource.data.title is string
+                    && request.resource.data.body is string
+                    && request.resource.data.isRead == false;
+
+      // Recipient can mark as read only
+      allow update: if isSignedIn()
+                    && resource.data.userId == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+                    && request.resource.data.isRead == true;
+
+      // Recipient can delete their own notifications
+      allow delete: if isSignedIn()
+                    && resource.data.userId == request.auth.uid;
+    }
+
     // Messages collection
     match /messages/{messageId} {
       // Participants of the conversation can read its messages.

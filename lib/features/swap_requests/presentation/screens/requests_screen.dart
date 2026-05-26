@@ -10,6 +10,10 @@ import 'package:ketabna/core/router/app_routes.dart';
 import 'package:ketabna/core/theme/app_spacing.dart';
 import 'package:ketabna/core/theme/app_theme.dart';
 import 'package:ketabna/core/utils/app_icons.dart';
+import 'package:ketabna/core/widgets/unread_indicator.dart';
+import 'package:ketabna/features/notifications/domain/models/notification_model.dart';
+import 'package:ketabna/features/notifications/presentation/providers/notification_highlight_provider.dart';
+import 'package:ketabna/features/notifications/presentation/providers/notifications_provider.dart';
 import 'package:ketabna/core/utils/timeago_format.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
@@ -80,12 +84,51 @@ Widget _swapRequestCardHeader({
   );
 }
 
+class _RequestTabLabel extends StatelessWidget {
+  const _RequestTabLabel({required this.label, this.showDot = false});
+
+  final String label;
+  final bool showDot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label),
+        if (showDot) ...[
+          const SizedBox(width: 6),
+          const UnreadDot(size: 7, borderWidth: 0),
+        ],
+      ],
+    );
+  }
+}
+
 class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppStrings.get(ref.watch(localeProvider));
+    final pendingCount =
+        ref.watch(pendingReceivedCountProvider).valueOrNull ?? 0;
+    final notifications =
+        ref.watch(notificationsStreamProvider).valueOrNull ?? [];
+    var unreadIncoming = 0;
+    var unreadSentUpdates = 0;
+    for (final n in notifications.where((n) => !n.isRead)) {
+      switch (n.type) {
+        case AppNotificationType.swapRequest:
+          unreadIncoming++;
+        case AppNotificationType.swapAccepted:
+        case AppNotificationType.swapDeclined:
+        case AppNotificationType.swapCompleted:
+          unreadSentUpdates++;
+        default:
+          break;
+      }
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.homeScreenBackground,
@@ -98,8 +141,18 @@ class RequestsScreen extends ConsumerWidget {
                 color: AppTheme.surfaceColor,
                 child: TabBar(
                   tabs: [
-                    Tab(text: t.received),
-                    Tab(text: t.sent),
+                    Tab(
+                      child: _RequestTabLabel(
+                        label: t.received,
+                        showDot: pendingCount > 0 || unreadIncoming > 0,
+                      ),
+                    ),
+                    Tab(
+                      child: _RequestTabLabel(
+                        label: t.sent,
+                        showDot: unreadSentUpdates > 0,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -321,30 +374,54 @@ class _ReceivedRequestCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final locale = ref.watch(localeProvider);
     final myPhoto = ref.watch(currentUserDataProvider).valueOrNull?.photoUrl;
+    final highlight = ref.watch(notificationHighlightIndexProvider);
+    final isNew = request.status == SwapRequestStatus.pending ||
+        highlight.hasSwapRequest(request.id);
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.lg),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(AppRoutes.swapRequestDetail(request.id)),
-        child: Padding(
-          padding: AppSpacing.screenPage,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _swapRequestCardHeader(
-                theme: theme,
-                avatars: SwapPairAvatars(
-                  frontPhotoUrl: request.requesterPhoto,
-                  backPhotoUrl: myPhoto,
-                  backgroundColor: theme.colorScheme.primaryContainer,
+      child: UnreadHighlightWrapper(
+        highlighted: isNew,
+        child: InkWell(
+          onTap: () => context.push(AppRoutes.swapRequestDetail(request.id)),
+          child: Padding(
+            padding: AppSpacing.screenPage,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _swapRequestCardHeader(
+                        theme: theme,
+                        avatars: SwapPairAvatars(
+                          frontPhotoUrl: request.requesterPhoto,
+                          backPhotoUrl: myPhoto,
+                          backgroundColor:
+                              theme.colorScheme.primaryContainer,
+                        ),
+                        youAndName: t.youAndPerson(request.requesterName),
+                        timeAgoLabel: formatTimeAgo(request.createdAt, locale),
+                        t: t,
+                        statusChip: SwapRequestStatusChip(
+                          theme: theme,
+                          status: request.status,
+                          t: t,
+                        ),
+                        distanceKm: request.distance,
+                      ),
+                    ),
+                    if (isNew) ...[
+                      const SizedBox(width: 8),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: UnreadDot(size: 9, borderWidth: 0),
+                      ),
+                    ],
+                  ],
                 ),
-                youAndName: t.youAndPerson(request.requesterName),
-                timeAgoLabel: formatTimeAgo(request.createdAt, locale),
-                t: t,
-                statusChip: SwapRequestStatusChip(theme: theme, status: request.status, t: t),
-                distanceKm: request.distance,
-              ),
               const SizedBox(height: 18),
               _RequestBooksRowWithSwap(
                 requestedCoverUrl: request.requestedBookCover,
@@ -365,6 +442,7 @@ class _ReceivedRequestCard extends ConsumerWidget {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -380,36 +458,60 @@ class _SentRequestCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final locale = ref.watch(localeProvider);
     final myPhoto = ref.watch(currentUserDataProvider).valueOrNull?.photoUrl;
+    final highlight = ref.watch(notificationHighlightIndexProvider);
+    final isNew = highlight.hasSwapRequest(request.id);
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.lg),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(AppRoutes.swapRequestDetail(request.id)),
-        child: Padding(
-          padding: AppSpacing.screenPage,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _swapRequestCardHeader(
-                theme: theme,
-                avatars: SwapPairAvatars(
-                  frontPhotoUrl: request.ownerPhoto,
-                  backPhotoUrl: myPhoto,
-                  backgroundColor: theme.colorScheme.primaryContainer,
+      child: UnreadHighlightWrapper(
+        highlighted: isNew,
+        child: InkWell(
+          onTap: () => context.push(AppRoutes.swapRequestDetail(request.id)),
+          child: Padding(
+            padding: AppSpacing.screenPage,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _swapRequestCardHeader(
+                        theme: theme,
+                        avatars: SwapPairAvatars(
+                          frontPhotoUrl: request.ownerPhoto,
+                          backPhotoUrl: myPhoto,
+                          backgroundColor:
+                              theme.colorScheme.primaryContainer,
+                        ),
+                        youAndName: t.youAndPerson(request.ownerName),
+                        timeAgoLabel: formatTimeAgo(request.createdAt, locale),
+                        t: t,
+                        statusChip: SwapRequestStatusChip(
+                          theme: theme,
+                          status: request.status,
+                          t: t,
+                        ),
+                        distanceKm: request.distance,
+                      ),
+                    ),
+                    if (isNew) ...[
+                      const SizedBox(width: 8),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: UnreadDot(size: 9, borderWidth: 0),
+                      ),
+                    ],
+                  ],
                 ),
-                youAndName: t.youAndPerson(request.ownerName),
-                timeAgoLabel: formatTimeAgo(request.createdAt, locale),
-                t: t,
-                statusChip: SwapRequestStatusChip(theme: theme, status: request.status, t: t),
-                distanceKm: request.distance,
-              ),
-              const SizedBox(height: 18),
-              _RequestBooksRowWithSwap(
-                requestedCoverUrl: request.requestedBookCover,
-                offeredCoverUrl: request.offeredBookCover,
-              ),
-            ],
+                const SizedBox(height: 18),
+                _RequestBooksRowWithSwap(
+                  requestedCoverUrl: request.requestedBookCover,
+                  offeredCoverUrl: request.offeredBookCover,
+                ),
+              ],
+            ),
           ),
         ),
       ),

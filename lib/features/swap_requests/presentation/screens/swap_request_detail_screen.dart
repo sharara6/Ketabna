@@ -750,10 +750,18 @@ class _ReceivedOwnerActionsState extends ConsumerState<_ReceivedOwnerActions> {
           tEn.coordinateMeetupWithBooksEn(requestedTitle, offeredTitle),
           tAr.coordinateMeetupWithBooksAr(requestedTitle, offeredTitle),
         ],
+        requestedBookId: widget.request.requestedBookId,
+        requestedBookTitle: widget.request.requestedBookTitle,
+        offeredBookTitles: [widget.request.offeredBookTitle],
+        accepted: true,
       );
       await swapRepo.acceptRequest(
         requestId: widget.request.id,
         conversationId: conversationId,
+        requesterId: widget.request.requesterId,
+        ownerName: ownerName,
+        ownerPhotoURL: userData.photoUrl,
+        bookTitle: widget.request.requestedBookTitle,
       );
       if (userData.isTrial && userData.trialActivatedAt != null) {
         await ref.read(premiumTrialServiceProvider).logTrialFeatureUsed(
@@ -838,9 +846,18 @@ class _ReceivedOwnerActionsState extends ConsumerState<_ReceivedOwnerActions> {
     if (reason == null) return;
     setState(() => _declining = true);
     try {
+      final userData = ref.read(currentUserDataProvider).valueOrNull;
+      final user = ref.read(currentUserProvider);
+      final ownerDisplayName = userData?.displayName?.trim().isNotEmpty == true
+          ? userData!.displayName!
+          : (user?.phoneNumber ?? 'User');
       await ref.read(swapRequestsRepositoryProvider).declineRequest(
             requestId: widget.request.id,
             declineReason: reason,
+            requesterId: widget.request.requesterId,
+            ownerName: ownerDisplayName,
+            ownerPhotoURL: userData?.photoUrl,
+            bookTitle: widget.request.requestedBookTitle,
           );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

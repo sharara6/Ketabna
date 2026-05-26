@@ -15,8 +15,13 @@ import 'package:ketabna/core/widgets/detail_screen_app_bar.dart';
 import 'package:ketabna/core/widgets/main_shell_scope.dart';
 import 'package:ketabna/core/widgets/offline_banner.dart';
 import 'package:ketabna/core/widgets/premium_trial_modal.dart';
+import 'package:ketabna/core/widgets/unread_indicator.dart';
 import 'package:ketabna/core/services/premium_trial_service.dart';
+import 'package:ketabna/core/services/notification_service.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
+import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
+import 'package:ketabna/features/notifications/presentation/providers/notification_highlight_provider.dart';
+import 'package:ketabna/features/notifications/presentation/providers/notifications_provider.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 
 /// Bottom nav: [Home] [Clubs] [FAB] [Requests] [Profile]. Messages opens from home app bar.
@@ -38,6 +43,7 @@ class MainShellScreen extends ConsumerStatefulWidget {
 class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   bool _shownTrialEndedModal = false;
   bool _checkingTrialState = false;
+  bool _notificationServiceInitialized = false;
   /// Branch index 0..3 from path. FAB is nav index 2, so nav index = branch < 2 ? branch : branch + 1.
   int get _currentBranchIndex => _branchIndexFromPath(widget.state.matchedLocation);
 
@@ -132,10 +138,36 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
                     child: AppBrandLogo(semanticsLabel: t.appTitle),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.chat_bubble_outline),
-                  onPressed: _onMessagesFromAppBar,
-                  tooltip: t.messages,
+                Consumer(
+                  builder: (context, ref, _) {
+                    final unread = ref.watch(unreadNotificationsCountProvider);
+                    return IconButton(
+                      icon: NavIconWithUnreadIndicator(
+                        badgeCount: unread,
+                        child: const Icon(Icons.notifications_outlined),
+                      ),
+                      onPressed: () =>
+                          context.push(AppRoutes.notifications),
+                      tooltip: t.notifications,
+                    );
+                  },
+                ),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final chatUnread =
+                        ref.watch(totalUnreadCountProvider);
+                    final notifUnread =
+                        ref.watch(unreadMessageNotificationCountProvider);
+                    final total = chatUnread + notifUnread;
+                    return IconButton(
+                      icon: NavIconWithUnreadIndicator(
+                        badgeCount: total,
+                        child: const Icon(Icons.chat_bubble_outline),
+                      ),
+                      onPressed: _onMessagesFromAppBar,
+                      tooltip: t.messages,
+                    );
+                  },
                 ),
               ],
             ),
@@ -257,6 +289,15 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     final theme = Theme.of(context);
     final userData = ref.watch(currentUserDataProvider).valueOrNull;
     final trialService = ref.read(premiumTrialServiceProvider);
+
+    if (userData != null && !_notificationServiceInitialized) {
+      _notificationServiceInitialized = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref
+            .read(notificationServiceProvider)
+            .initialize(userData.uid);
+      });
+    }
 
     if (userData != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -409,12 +450,19 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
                       selected: _isBottomNavSlotSelected(0),
                       onTap: () => _onTap(0),
                     ),
-                    _NavItem(
-                      iconBuilder: (color) =>
-                          _navBarSvg(NavBarAssets.bookClubs, color),
-                      label: t.navTabClubs,
-                      selected: _isBottomNavSlotSelected(1),
-                      onTap: () => _onTap(1),
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final clubUnread =
+                            ref.watch(unreadClubNotificationCountProvider);
+                        return _NavItem(
+                          iconBuilder: (color) =>
+                              _navBarSvg(NavBarAssets.bookClubs, color),
+                          label: t.navTabClubs,
+                          selected: _isBottomNavSlotSelected(1),
+                          onTap: () => _onTap(1),
+                          showUnreadDot: clubUnread > 0,
+                        );
+                      },
                     ),
                     _FABNavItem(
                       icon: Icons.add,
@@ -426,13 +474,19 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
                         final pendingCount =
                             ref.watch(pendingReceivedCountProvider).valueOrNull ??
                                 0;
+                        final swapNotifUnread =
+                            ref.watch(unreadSwapNotificationCountProvider);
                         return _NavItem(
                           iconBuilder: (color) =>
                               _navBarSvg(NavBarAssets.swap, color),
                           label: t.requests,
                           selected: _isBottomNavSlotSelected(3),
                           onTap: () => _onTap(3),
-                          badgeCount: pendingCount,
+                          badgeCount: pendingCount > 0
+                              ? pendingCount
+                              : swapNotifUnread,
+                          showUnreadDot: pendingCount > 0 &&
+                              swapNotifUnread > 0,
                         );
                       },
                     ),
@@ -522,6 +576,7 @@ class _NavItem extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.badgeCount = 0,
+    this.showUnreadDot = false,
   });
 
   final _NavIconBuilder iconBuilder;
@@ -529,6 +584,7 @@ class _NavItem extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final int badgeCount;
+  final bool showUnreadDot;
 
   @override
   Widget build(BuildContext context) {
@@ -541,13 +597,11 @@ class _NavItem extends StatelessWidget {
       height: _BottomNavLayout.iconSlotHeight,
       child: Center(child: iconBuilder(color)),
     );
-    final iconWithBadge = badgeCount > 0
-        ? Badge(
-            label: Text('$badgeCount'),
-            isLabelVisible: true,
-            child: iconWidget,
-          )
-        : iconWidget;
+    final iconWithBadge = NavIconWithUnreadIndicator(
+      badgeCount: badgeCount,
+      showDot: showUnreadDot,
+      child: iconWidget,
+    );
 
     return Expanded(
       child: GestureDetector(

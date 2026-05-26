@@ -351,6 +351,8 @@ abstract class AppStrings {
   String get notifications;
   String get globalSearchHint;
   String get notificationsComingSoon;
+  String get notificationsEmpty;
+  String get notificationsMarkAllRead;
 
   // Premium
   String get premiumUpgradeTitle;
@@ -1082,6 +1084,10 @@ class _AppStringsEn extends AppStrings {
   String get globalSearchHint => 'Search books by title or author';
   @override
   String get notificationsComingSoon => 'Notifications coming soon';
+  @override
+  String get notificationsEmpty => 'No notifications yet';
+  @override
+  String get notificationsMarkAllRead => 'Mark all read';
 
   @override
   String get premiumUpgradeTitle => 'Upgrade to Premium';
@@ -1861,6 +1867,10 @@ class _AppStringsAr extends AppStrings {
   String get globalSearchHint => 'البحث بالعنوان أو المؤلف';
   @override
   String get notificationsComingSoon => 'الإشعارات قريباً';
+  @override
+  String get notificationsEmpty => 'لا توجد إشعارات بعد';
+  @override
+  String get notificationsMarkAllRead => 'تحديد الكل كمقروء';
 
   @override
   String get premiumUpgradeTitle => 'ترقية إلى Premium';

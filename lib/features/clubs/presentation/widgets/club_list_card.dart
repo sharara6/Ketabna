@@ -262,7 +262,8 @@ class ClubStripCard extends StatelessWidget {
   final BookClub club;
 
   static const double stripWidth = 112;
-  static const double coverHeight = 148;
+  /// Total card height — must fit inside the My Clubs horizontal list viewport.
+  static const double stripHeight = 188;
 
   @override
   Widget build(BuildContext context) {
@@ -274,18 +275,18 @@ class ClubStripCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: SizedBox(
           width: stripWidth,
+          height: stripHeight,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  height: coverHeight,
-                  width: stripWidth,
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
                   child: club.coverImageURL != null &&
                           club.coverImageURL!.isNotEmpty
                       ? CachedNetworkImage(
                           imageUrl: club.coverImageURL!,
+                          width: stripWidth,
                           fit: BoxFit.cover,
                           placeholder: (_, __) => SkeletonLoader(
                             child: Container(
@@ -298,14 +299,15 @@ class ClubStripCard extends StatelessWidget {
                       : _stripCoverPlaceholder(context),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 club.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelLarge?.copyWith(
+                style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w700,
-                  height: 1.2,
+                  height: 1.15,
+                  fontSize: 12,
                   color: theme.colorScheme.onSurface,
                 ),
               ),
@@ -318,15 +320,14 @@ class ClubStripCard extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      '${club.memberCount}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w500,
-                      ),
+                  Text(
+                    '${club.memberCount}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 11,
                     ),
                   ),
                 ],
@@ -363,25 +364,17 @@ class ClubStripCardSkeleton extends StatelessWidget {
     final surface = Theme.of(context).colorScheme.surfaceContainerHighest;
     return SizedBox(
       width: ClubStripCard.stripWidth,
+      height: ClubStripCard.stripHeight,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SkeletonLoader(
-            child: Container(
-              height: ClubStripCard.coverHeight,
-              decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          SkeletonLoader(
-            child: Container(
-              height: 14,
-              decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(4),
+          Expanded(
+            child: SkeletonLoader(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
           ),
@@ -389,6 +382,16 @@ class ClubStripCardSkeleton extends StatelessWidget {
           SkeletonLoader(
             child: Container(
               height: 12,
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          SkeletonLoader(
+            child: Container(
+              height: 11,
               width: 48,
               decoration: BoxDecoration(
                 color: surface,

@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:ketabna/core/constants/app_constants.dart';
+import 'package:ketabna/features/notifications/data/repositories/notifications_repository.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
 
 class SwapRequestsRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final NotificationsRepository _notifications = NotificationsRepository(
+    FirebaseFirestore.instance,
+  );
 
   static const String _collection = 'swapRequests';
 
@@ -48,6 +54,16 @@ class SwapRequestsRepository {
       final data = request.toMap();
       data['id'] = docRef.id;
       await docRef.set(data);
+
+      // Notify the book owner
+      unawaited(_notifications.notifySwapRequest(
+        recipientId: request.ownerId,
+        senderName: request.requesterName,
+        senderPhotoURL: request.requesterPhoto,
+        requestId: docRef.id,
+        bookTitle: request.requestedBookTitle,
+      ));
+
       return docRef.id;
     } catch (e) {
       debugPrint('SwapRequestsRepository.createSwapRequest: $e');
@@ -115,10 +131,28 @@ class SwapRequestsRepository {
         .map((snap) => snap.docs.length);
   }
 
+  /// Links a chat conversation to a pending swap request (requester opened chat).
+  Future<void> linkConversation({
+    required String requestId,
+    required String conversationId,
+  }) async {
+    try {
+      await _firestore.collection(_collection).doc(requestId).update({
+        'conversationId': conversationId,
+      });
+    } catch (e) {
+      debugPrint('SwapRequestsRepository.linkConversation: $e');
+    }
+  }
+
   /// Mark request as accepted, set conversationId and respondedAt.
   Future<void> acceptRequest({
     required String requestId,
     required String conversationId,
+    String? requesterId,
+    String? ownerName,
+    String? ownerPhotoURL,
+    String? bookTitle,
   }) async {
     try {
       await _firestore.collection(_collection).doc(requestId).update({
@@ -126,6 +160,17 @@ class SwapRequestsRepository {
         'conversationId': conversationId,
         'respondedAt': FieldValue.serverTimestamp(),
       });
+
+      if (requesterId != null && ownerName != null) {
+        unawaited(_notifications.notifySwapAccepted(
+          recipientId: requesterId,
+          ownerName: ownerName,
+          ownerPhotoURL: ownerPhotoURL,
+          requestId: requestId,
+          conversationId: conversationId,
+          bookTitle: bookTitle ?? '',
+        ));
+      }
     } catch (e) {
       debugPrint('SwapRequestsRepository.acceptRequest: $e');
       rethrow;
@@ -150,6 +195,10 @@ class SwapRequestsRepository {
   Future<void> declineRequest({
     required String requestId,
     String? declineReason,
+    String? requesterId,
+    String? ownerName,
+    String? ownerPhotoURL,
+    String? bookTitle,
   }) async {
     try {
       await _firestore.collection(_collection).doc(requestId).update({
@@ -157,6 +206,16 @@ class SwapRequestsRepository {
         if (declineReason != null && declineReason.isNotEmpty) 'declineReason': declineReason,
         'respondedAt': FieldValue.serverTimestamp(),
       });
+
+      if (requesterId != null && ownerName != null) {
+        unawaited(_notifications.notifySwapDeclined(
+          recipientId: requesterId,
+          ownerName: ownerName,
+          ownerPhotoURL: ownerPhotoURL,
+          requestId: requestId,
+          bookTitle: bookTitle ?? '',
+        ));
+      }
     } catch (e) {
       debugPrint('SwapRequestsRepository.declineRequest: $e');
       rethrow;
@@ -253,6 +312,7 @@ class SwapRequestsRepository {
         if (completedByRequester && completedByOwner) {
           didComplete = true;
           final requestedBookId = data['requestedBookId'] as String? ?? '';
+          final requestedBookTitle = data['requestedBookTitle'] as String? ?? '';
           final offeredBookId = data['offeredBookId'] as String? ?? '';
           final now = FieldValue.serverTimestamp();
 
@@ -278,6 +338,22 @@ class SwapRequestsRepository {
           final usersRef = _firestore.collection('users');
           tx.update(usersRef.doc(requesterId), {'swapsCount': FieldValue.increment(1)});
           tx.update(usersRef.doc(ownerId), {'swapsCount': FieldValue.increment(1)});
+
+          // Notify the other participant
+          final otherUserId = userId == requesterId ? ownerId : requesterId;
+          final currentUserName = userId == requesterId
+              ? (data['requesterName'] as String? ?? '')
+              : (data['ownerName'] as String? ?? '');
+          final currentUserPhoto = userId == requesterId
+              ? (data['requesterPhoto'] as String?)
+              : (data['ownerPhoto'] as String?);
+          unawaited(_notifications.notifySwapCompleted(
+            recipientId: otherUserId,
+            otherName: currentUserName,
+            otherPhotoURL: currentUserPhoto,
+            requestId: requestId,
+            bookTitle: requestedBookTitle,
+          ));
         }
       });
       return didComplete;
