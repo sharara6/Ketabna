@@ -21,7 +21,6 @@ import 'package:ketabna/core/services/notification_service.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
 import 'package:ketabna/features/notifications/presentation/providers/notification_highlight_provider.dart';
-import 'package:ketabna/features/notifications/presentation/providers/notifications_provider.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 
 /// Bottom nav: [Home] [Clubs] [FAB] [Requests] [Profile]. Messages opens from home app bar.
@@ -137,20 +136,6 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
                     alignment: AlignmentDirectional.centerStart,
                     child: AppBrandLogo(semanticsLabel: t.appTitle),
                   ),
-                ),
-                Consumer(
-                  builder: (context, ref, _) {
-                    final unread = ref.watch(unreadNotificationsCountProvider);
-                    return IconButton(
-                      icon: NavIconWithUnreadIndicator(
-                        badgeCount: unread,
-                        child: const Icon(Icons.notifications_outlined),
-                      ),
-                      onPressed: () =>
-                          context.push(AppRoutes.notifications),
-                      tooltip: t.notifications,
-                    );
-                  },
                 ),
                 Consumer(
                   builder: (context, ref, _) {

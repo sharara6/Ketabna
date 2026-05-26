@@ -90,6 +90,14 @@
       "collectionGroup": "bookClubs",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "isPrivate", "order": "ASCENDING" },
+        { "fieldPath": "lastActivityAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "bookClubs",
+      "queryScope": "COLLECTION",
+      "fields": [
         { "fieldPath": "memberIds", "arrayConfig": "CONTAINS" },
         { "fieldPath": "lastActivityAt", "order": "DESCENDING" }
       ]
