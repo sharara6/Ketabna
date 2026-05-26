@@ -121,6 +121,15 @@ class ProfileMenuScreen extends ConsumerWidget {
           ),
           const Divider(height: 24),
           rowTile(
+            icon: Icons.block,
+            label: t.blockedUsers,
+            onTap: () {
+              final router = GoRouter.of(context);
+              router.pop();
+              router.push(AppRoutes.blockedUsers);
+            },
+          ),
+          rowTile(
             icon: Icons.privacy_tip_outlined,
             label: t.phonePrivacyPolicyLabel,
             onTap: () => _openPrivacyPolicy(context, ref, t),

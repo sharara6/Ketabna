@@ -25,6 +25,7 @@ import 'package:ketabna/features/messaging/presentation/screens/conversations_li
 import 'package:ketabna/features/messaging/presentation/screens/chat_screen.dart';
 import 'package:ketabna/features/swap_requests/presentation/screens/requests_screen.dart';
 import 'package:ketabna/features/swap_requests/presentation/screens/swap_request_detail_screen.dart';
+import 'package:ketabna/features/moderation/presentation/screens/blocked_users_screen.dart';
 
 final authRefreshNotifierProvider =
     ChangeNotifierProvider<AuthRefreshNotifier>((ref) => AuthRefreshNotifier());
@@ -98,7 +99,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             location == AppRoutes.requestsHistory ||
             location.startsWith('${AppRoutes.swapRequestDetailPath}/') ||
             location == AppRoutes.profile ||
-            location == AppRoutes.profileMenu) {
+            location == AppRoutes.profileMenu ||
+            location == AppRoutes.blockedUsers) {
           return AppRoutes.onboarding;
         }
       }
@@ -243,6 +245,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.profileMenu,
                 pageBuilder: (context, state) =>
                     _buildPage(const ProfileMenuScreen(), state),
+              ),
+              GoRoute(
+                path: AppRoutes.blockedUsers,
+                pageBuilder: (context, state) =>
+                    _buildPage(const BlockedUsersScreen(), state),
               ),
             ],
           ),

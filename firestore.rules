@@ -25,6 +25,25 @@ service cloud.firestore {
                         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['swapsCount'])
                             && request.resource.data.swapsCount == resource.data.swapsCount + 1));
       allow delete: if request.auth != null && request.auth.uid == userId;
+
+      // Users I have blocked (report/block feature)
+      match /blocked/{blockedUserId} {
+        allow read, write: if isSignedIn() && request.auth.uid == userId;
+      }
+    }
+
+    // User reports (moderation)
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+                    && request.resource.data.reporterId == request.auth.uid
+                    && request.resource.data.reportedUserId is string
+                    && request.resource.data.reportedUserId.size() > 0
+                    && request.resource.data.reportedUserId != request.auth.uid
+                    && request.resource.data.reasonCode is string
+                    && request.resource.data.status == 'pending';
+      allow read: if isSignedIn()
+                  && resource.data.reporterId == request.auth.uid;
+      allow update, delete: if false;
     }
 
     // Books collection: books for swapping

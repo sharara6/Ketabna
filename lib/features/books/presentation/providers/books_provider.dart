@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ketabna/features/books/data/repositories/books_repository.dart';
 import 'package:ketabna/features/books/domain/models/book_model.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
+import 'package:ketabna/features/moderation/presentation/providers/moderation_provider.dart';
 
 final booksRepositoryProvider = Provider<BooksRepository>((ref) {
   return BooksRepository();
@@ -65,6 +66,7 @@ final swapFeedBooksProvider = StreamProvider<List<BookModel>>((ref) {
   final repo = ref.watch(booksRepositoryProvider);
   final filters = ref.watch(swapFeedFiltersProvider);
   final currentUserId = currentUser.uid;
+  final blockedIds = ref.watch(blockedUserIdsProvider).valueOrNull ?? {};
 
   return repo.streamAvailableBooks(
     city: filters.city,
@@ -72,7 +74,10 @@ final swapFeedBooksProvider = StreamProvider<List<BookModel>>((ref) {
     language: filters.language,
     condition: filters.condition,
   ).map((books) {
-    var filtered = books.where((b) => b.ownerId != currentUserId).toList();
+    var filtered = books
+        .where((b) =>
+            b.ownerId != currentUserId && !blockedIds.contains(b.ownerId))
+        .toList();
 
     // Apply search query
     final q = filters.searchQuery.trim().toLowerCase();

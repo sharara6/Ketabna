@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
+import 'package:ketabna/features/moderation/presentation/providers/moderation_provider.dart';
 import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
 import 'package:ketabna/features/messaging/domain/models/conversation_model.dart';
 import 'package:ketabna/features/messaging/domain/models/message_model.dart';
@@ -13,7 +14,13 @@ final userConversationsProvider = StreamProvider<List<Conversation>>((ref) {
     return Stream.value([]);
   }
 
-  return repository.streamUserConversations(user.uid);
+  final blockedIds = ref.watch(blockedUserIdsProvider).valueOrNull ?? {};
+
+  return repository.streamUserConversations(user.uid).map((conversations) {
+    return conversations
+        .where((c) => !blockedIds.contains(c.getOtherUserId(user.uid)))
+        .toList();
+  });
 });
 
 /// Provider for a single conversation (stream for real-time updates & auto-retry).

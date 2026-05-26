@@ -354,6 +354,30 @@ abstract class AppStrings {
   String get notificationsEmpty;
   String get notificationsMarkAllRead;
 
+  // Report & block
+  String get reportUser;
+  String get blockUser;
+  String get unblockUser;
+  String reportUserTitle(String name);
+  String get reportUserSubtitle;
+  String get reportReasonHarassment;
+  String get reportReasonSpam;
+  String get reportReasonInappropriate;
+  String get reportReasonScam;
+  String get reportReasonOther;
+  String get reportDetailsHint;
+  String get reportDetailsOptional;
+  String get submitReport;
+  String get reportSubmitted;
+  String blockUserConfirm(String name);
+  String get userBlocked;
+  String get userUnblocked;
+  String get userAlreadyBlocked;
+  String get blockedUsers;
+  String get blockedUsersEmpty;
+  String get defaultUserDisplayName;
+  String get cannotMessageBlockedUser;
+
   // Premium
   String get premiumUpgradeTitle;
   String get premiumBenefitsUnlimitedBooks;
@@ -1088,6 +1112,54 @@ class _AppStringsEn extends AppStrings {
   String get notificationsEmpty => 'No notifications yet';
   @override
   String get notificationsMarkAllRead => 'Mark all read';
+
+  @override
+  String get reportUser => 'Report user';
+  @override
+  String get blockUser => 'Block user';
+  @override
+  String get unblockUser => 'Unblock';
+  @override
+  String reportUserTitle(String name) => 'Report $name';
+  @override
+  String get reportUserSubtitle =>
+      'Tell us what happened. We review reports to keep Ketabna safe.';
+  @override
+  String get reportReasonHarassment => 'Harassment or bullying';
+  @override
+  String get reportReasonSpam => 'Spam';
+  @override
+  String get reportReasonInappropriate => 'Inappropriate content';
+  @override
+  String get reportReasonScam => 'Scam or fraud';
+  @override
+  String get reportReasonOther => 'Other';
+  @override
+  String get reportDetailsHint => 'Add more details (optional)';
+  @override
+  String get reportDetailsOptional => 'Details';
+  @override
+  String get submitReport => 'Submit report';
+  @override
+  String get reportSubmitted => 'Report submitted. Thank you.';
+  @override
+  String blockUserConfirm(String name) =>
+      'Block $name? They won\'t be able to message you and you won\'t see their books or requests.';
+  @override
+  String get userBlocked => 'User blocked';
+  @override
+  String get userUnblocked => 'User unblocked';
+  @override
+  String get userAlreadyBlocked => 'Already blocked';
+  @override
+  String get blockedUsers => 'Blocked users';
+  @override
+  String get blockedUsersEmpty => 'You haven\'t blocked anyone yet';
+  @override
+  String get defaultUserDisplayName => 'User';
+  @override
+  String get cannotMessageBlockedUser =>
+      'You blocked this user. Unblock them from Profile → Blocked users to message again.';
 
   @override
   String get premiumUpgradeTitle => 'Upgrade to Premium';
@@ -1871,6 +1943,54 @@ class _AppStringsAr extends AppStrings {
   String get notificationsEmpty => 'لا توجد إشعارات بعد';
   @override
   String get notificationsMarkAllRead => 'تحديد الكل كمقروء';
+
+  @override
+  String get reportUser => 'إبلاغ عن مستخدم';
+  @override
+  String get blockUser => 'حظر المستخدم';
+  @override
+  String get unblockUser => 'إلغاء الحظر';
+  @override
+  String reportUserTitle(String name) => 'إبلاغ عن $name';
+  @override
+  String get reportUserSubtitle =>
+      'أخبرنا بما حدث. نراجع البلاغات للحفاظ على أمان كتابنا.';
+  @override
+  String get reportReasonHarassment => 'تحرش أو تنمر';
+  @override
+  String get reportReasonSpam => 'رسائل مزعجة';
+  @override
+  String get reportReasonInappropriate => 'محتوى غير لائق';
+  @override
+  String get reportReasonScam => 'احتيال';
+  @override
+  String get reportReasonOther => 'سبب آخر';
+  @override
+  String get reportDetailsHint => 'أضف تفاصيل (اختياري)';
+  @override
+  String get reportDetailsOptional => 'التفاصيل';
+  @override
+  String get submitReport => 'إرسال البلاغ';
+  @override
+  String get reportSubmitted => 'تم إرسال البلاغ. شكراً لك.';
+  @override
+  String blockUserConfirm(String name) =>
+      'حظر $name؟ لن يتمكن من مراسلتك ولن ترى كتبه أو طلباته.';
+  @override
+  String get userBlocked => 'تم حظر المستخدم';
+  @override
+  String get userUnblocked => 'تم إلغاء الحظر';
+  @override
+  String get userAlreadyBlocked => 'محظور مسبقاً';
+  @override
+  String get blockedUsers => 'المستخدمون المحظورون';
+  @override
+  String get blockedUsersEmpty => 'لم تحظر أحداً بعد';
+  @override
+  String get defaultUserDisplayName => 'مستخدم';
+  @override
+  String get cannotMessageBlockedUser =>
+      'لقد حظرت هذا المستخدم. ألغِ الحظر من الملف → المستخدمون المحظورون للمراسلة مجدداً.';
 
   @override
   String get premiumUpgradeTitle => 'ترقية إلى Premium';
