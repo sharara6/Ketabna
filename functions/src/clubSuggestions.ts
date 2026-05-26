@@ -1,12 +1,14 @@
 import * as admin from "firebase-admin";
 import { db } from "./firebaseAdmin";
 import {
+  CLUB_SCORE,
   hoursSince,
-  loadClubGenres,
-  loadSwapGenres,
-  MIN_MATCH_SCORE,
-  scoreGenreAndLanguage,
+  loadSwapPartnerIds,
+  MIN_CLUB_MATCH_SCORE,
+  normalizeText,
+  profileLanguageMatchesUser,
   SUGGESTION_COOLDOWN_HOURS,
+  titlesMatch,
   UserSuggestionProfile,
 } from "./suggestionUtils";
 
@@ -23,54 +25,11 @@ interface ClubCandidate {
   memberIds: string[];
   lastActivityAt: admin.firestore.Timestamp;
   score: number;
-  titleMatchKind: "name" | "bookTitle" | "both" | "none";
 }
 
 interface ClubSuggestionUser extends UserSuggestionProfile {
   lastClubSuggestionAt?: admin.firestore.Timestamp;
   lastClubSuggestionClubId?: string;
-}
-
-function normalizeTitle(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-/** Club name ↔ club name, or bookTitle ↔ bookTitle (same rules for both). */
-export function clubTitlesMatch(a: string, b: string): boolean {
-  const left = normalizeTitle(a);
-  const right = normalizeTitle(b);
-  if (!left || !right) return false;
-  if (left === right) return true;
-  if (left.length >= 4 && right.length >= 4) {
-    return left.includes(right) || right.includes(left);
-  }
-  return false;
-}
-
-export function getClubTitleMatch(
-  candidate: { name: string; bookTitle?: string },
-  userClubs: UserClubTitles,
-): { matched: boolean; kind: ClubCandidate["titleMatchKind"] } {
-  let nameMatch = false;
-  let bookTitleMatch = false;
-
-  for (const userClub of userClubs.clubs) {
-    if (clubTitlesMatch(candidate.name, userClub.name)) {
-      nameMatch = true;
-    }
-    const cBook = candidate.bookTitle ?? "";
-    const uBook = userClub.bookTitle ?? "";
-    if (cBook && uBook && clubTitlesMatch(cBook, uBook)) {
-      bookTitleMatch = true;
-    }
-  }
-
-  if (nameMatch && bookTitleMatch) {
-    return { matched: true, kind: "both" };
-  }
-  if (nameMatch) return { matched: true, kind: "name" };
-  if (bookTitleMatch) return { matched: true, kind: "bookTitle" };
-  return { matched: false, kind: "none" };
 }
 
 async function loadUserClubTitles(userId: string): Promise<UserClubTitles> {
@@ -91,51 +50,74 @@ async function loadUserClubTitles(userId: string): Promise<UserClubTitles> {
   return { clubs };
 }
 
+/** True when the club's book title aligns with the club name (primary club signal). */
+function bookTitleMatchesClubName(
+  name: string,
+  bookTitle?: string,
+): boolean {
+  if (!bookTitle?.trim()) return false;
+  return titlesMatch(bookTitle, name);
+}
+
+/** Secondary title overlap with clubs the user already joined. */
+function titleMatchesUserClubs(
+  candidate: { name: string; bookTitle?: string },
+  userClubs: UserClubTitles,
+): boolean {
+  for (const userClub of userClubs.clubs) {
+    if (titlesMatch(candidate.name, userClub.name)) return true;
+    const cBook = candidate.bookTitle ?? "";
+    const uBook = userClub.bookTitle ?? "";
+    if (cBook && titlesMatch(cBook, userClub.name)) return true;
+    if (cBook && uBook && titlesMatch(cBook, uBook)) return true;
+  }
+  return false;
+}
+
 function scoreClub(
-  club: Omit<ClubCandidate, "score" | "titleMatchKind"> & {
-    titleMatchKind: ClubCandidate["titleMatchKind"];
-  },
+  club: Omit<ClubCandidate, "score">,
   user: ClubSuggestionUser,
-  swapGenres: Set<string>,
-  clubGenres: Set<string>,
-  userHasJoinedClubs: boolean,
+  swapPartnerIds: Set<string>,
+  userClubTitles: UserClubTitles,
 ): number {
   if (club.memberIds.includes(user.uid)) return 0;
+  if (!profileLanguageMatchesUser(user.languages, club.language)) return 0;
 
-  // Gate: if user is in clubs, only suggest when a club title matches theirs.
-  if (userHasJoinedClubs && club.titleMatchKind === "none") return 0;
+  let score = 0;
 
-  let score = scoreGenreAndLanguage(
-    club.genre,
-    club.language,
-    user,
-    swapGenres,
-    clubGenres,
-  );
-
-  if (club.titleMatchKind === "name" || club.titleMatchKind === "both") {
-    score += 20;
+  if (bookTitleMatchesClubName(club.name, club.bookTitle)) {
+    score += CLUB_SCORE.bookTitleMatchesClubName;
   }
-  if (club.titleMatchKind === "bookTitle" || club.titleMatchKind === "both") {
-    score += 15;
+
+  const fav = new Set(user.favoriteGenres.map((g) => normalizeText(g)));
+  if (club.genre && fav.has(normalizeText(club.genre))) {
+    score += CLUB_SCORE.genre;
+  }
+
+  const hasSwapPartnerMember = club.memberIds.some((id) =>
+    swapPartnerIds.has(id),
+  );
+  if (hasSwapPartnerMember) {
+    score += CLUB_SCORE.swapPartnerMember;
+  }
+
+  if (userClubTitles.clubs.length > 0 && titleMatchesUserClubs(club, userClubTitles)) {
+    score += CLUB_SCORE.titleMatchWithUserClubs;
   }
 
   const ageDays =
     (Date.now() - club.lastActivityAt.toDate().getTime()) /
     (1000 * 60 * 60 * 24);
-  if (ageDays <= 7) score += 5;
+  if (ageDays <= 7) score += CLUB_SCORE.recency;
 
   return score;
 }
 
 async function findBestClub(
   user: ClubSuggestionUser,
-  swapGenres: Set<string>,
-  clubGenres: Set<string>,
+  swapPartnerIds: Set<string>,
   userClubTitles: UserClubTitles,
 ): Promise<ClubCandidate | null> {
-  const userHasJoinedClubs = userClubTitles.clubs.length > 0;
-
   const clubsSnap = await db
     .collection("bookClubs")
     .where("isPrivate", "==", false)
@@ -150,19 +132,14 @@ async function findBestClub(
     const memberIds = (data.memberIds as string[]) ?? [];
     if (memberIds.includes(user.uid)) continue;
 
-    const name = (data.name as string) ?? "Book club";
-    const bookTitle = data.bookTitle as string | undefined;
-    const titleMatch = getClubTitleMatch({ name, bookTitle }, userClubTitles);
-
-    const candidateBase = {
+    const candidateBase: Omit<ClubCandidate, "score"> = {
       id: doc.id,
-      name,
-      bookTitle,
+      name: (data.name as string) ?? "Book club",
+      bookTitle: data.bookTitle as string | undefined,
       genre: (data.genre as string) ?? "",
       language: (data.language as string) ?? "English",
       memberIds,
       lastActivityAt: data.lastActivityAt as admin.firestore.Timestamp,
-      titleMatchKind: titleMatch.kind,
     };
 
     if (user.lastClubSuggestionClubId === candidateBase.id) continue;
@@ -170,11 +147,10 @@ async function findBestClub(
     const score = scoreClub(
       candidateBase,
       user,
-      swapGenres,
-      clubGenres,
-      userHasJoinedClubs,
+      swapPartnerIds,
+      userClubTitles,
     );
-    if (score < MIN_MATCH_SCORE) continue;
+    if (score < MIN_CLUB_MATCH_SCORE) continue;
 
     const candidate: ClubCandidate = { ...candidateBase, score };
     if (!best || score > best.score) {
@@ -235,22 +211,18 @@ export async function processUserClubSuggestion(
       | undefined,
   };
 
-  if (user.favoriteGenres.length === 0) return "skipped";
+  if (user.languages.length === 0) return "skipped";
 
   if (hoursSince(user.lastClubSuggestionAt) < SUGGESTION_COOLDOWN_HOURS) {
     return "skipped";
   }
 
-  const [swapGenres, clubGenres, userClubTitles] = await Promise.all([
-    loadSwapGenres(userId),
-    loadClubGenres(userId),
+  const [swapPartnerIds, userClubTitles] = await Promise.all([
+    loadSwapPartnerIds(userId),
     loadUserClubTitles(userId),
   ]);
 
-  // Need at least one joined club so we can match club title ↔ club title.
-  if (userClubTitles.clubs.length === 0) return "skipped";
-
-  const best = await findBestClub(user, swapGenres, clubGenres, userClubTitles);
+  const best = await findBestClub(user, swapPartnerIds, userClubTitles);
   if (!best) return "no_match";
 
   await createClubSuggestionNotification(user, best);
@@ -298,3 +270,6 @@ export async function runDailyClubSuggestions(): Promise<{
 
   return stats;
 }
+
+// Re-export for tests
+export { bookTitleMatchesClubName, titlesMatch };

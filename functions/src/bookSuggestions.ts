@@ -2,10 +2,8 @@ import * as admin from "firebase-admin";
 import { db } from "./firebaseAdmin";
 import {
   hoursSince,
-  loadClubGenres,
-  loadSwapGenres,
-  MIN_MATCH_SCORE,
-  scoreGenreAndLanguage,
+  MIN_BOOK_MATCH_SCORE,
+  scoreBookCandidate,
   SUGGESTION_COOLDOWN_HOURS,
   UserSuggestionProfile,
 } from "./suggestionUtils";
@@ -27,44 +25,12 @@ interface BookCandidate {
   score: number;
 }
 
-function scoreBook(
-  book: Omit<BookCandidate, "score">,
-  user: BookSuggestionUser,
-  swapGenres: Set<string>,
-  clubGenres: Set<string>,
-): number {
-  if (book.ownerId === user.uid) return 0;
-
-  let score = scoreGenreAndLanguage(
-    book.genre,
-    book.language,
-    user,
-    swapGenres,
-    clubGenres,
-  );
-
-  const userCity = (user.city ?? "").trim().toLowerCase();
-  const bookCity = book.city.trim().toLowerCase();
-  if (userCity && bookCity && userCity === bookCity) score += 6;
-
-  const userHood = (user.neighborhood ?? "").trim().toLowerCase();
-  const bookHood = book.neighborhood.trim().toLowerCase();
-  if (userHood && bookHood && userHood === bookHood) score += 20;
-
-  const ageDays =
-    (Date.now() - book.createdAt.toDate().getTime()) / (1000 * 60 * 60 * 24);
-  if (ageDays <= 7) score += 5;
-
-  return score;
-}
-
 async function findBestBook(
   user: BookSuggestionUser,
-  swapGenres: Set<string>,
-  clubGenres: Set<string>,
 ): Promise<BookCandidate | null> {
   const city = user.city?.trim();
   if (!city) return null;
+  if (user.languages.length === 0) return null;
 
   const booksSnap = await db
     .collection("books")
@@ -92,8 +58,8 @@ async function findBestBook(
 
     if (user.lastBookSuggestionBookId === candidate.id) continue;
 
-    const score = scoreBook(candidate, user, swapGenres, clubGenres);
-    if (score < MIN_MATCH_SCORE) continue;
+    const score = scoreBookCandidate(candidate, user);
+    if (score < MIN_BOOK_MATCH_SCORE) continue;
 
     if (!best || score > best.score) {
       best = { ...candidate, score };
@@ -156,18 +122,13 @@ export async function processUserBookSuggestion(
   };
 
   if (!user.city?.trim()) return "skipped";
-  if (user.favoriteGenres.length === 0) return "skipped";
+  if (user.languages.length === 0) return "skipped";
 
   if (hoursSince(user.lastBookSuggestionAt) < SUGGESTION_COOLDOWN_HOURS) {
     return "skipped";
   }
 
-  const [swapGenres, clubGenres] = await Promise.all([
-    loadSwapGenres(userId),
-    loadClubGenres(userId),
-  ]);
-
-  const best = await findBestBook(user, swapGenres, clubGenres);
+  const best = await findBestBook(user);
   if (!best) return "no_match";
 
   await createBookSuggestionNotification(user, best);

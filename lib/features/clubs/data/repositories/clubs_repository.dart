@@ -146,6 +146,59 @@ class ClubsRepository {
     }
   }
 
+  /// Club creator removes a member (cannot remove self).
+  Future<void> kickMember({
+    required String clubId,
+    required String creatorId,
+    required String memberId,
+  }) async {
+    if (memberId == creatorId) {
+      throw Exception('Cannot remove the club owner');
+    }
+    try {
+      final club = await getClub(clubId);
+      if (club == null) throw Exception('Club not found');
+      if (club.creatorId != creatorId) {
+        throw Exception('Only the club owner can remove members');
+      }
+      if (!club.memberIds.contains(memberId)) {
+        throw Exception('User is not a member');
+      }
+
+      await _firestore.collection(_collection).doc(clubId).update({
+        'memberIds': FieldValue.arrayRemove([memberId]),
+        'memberCount': FieldValue.increment(-1),
+      });
+    } catch (e) {
+      debugPrint('ClubsRepository.kickMember: $e');
+      if (e is Exception) rethrow;
+      throw Exception('Failed to remove member: $e');
+    }
+  }
+
+  /// Club creator toggles public / private visibility.
+  Future<void> setClubPrivacy({
+    required String clubId,
+    required String creatorId,
+    required bool isPrivate,
+  }) async {
+    try {
+      final club = await getClub(clubId);
+      if (club == null) throw Exception('Club not found');
+      if (club.creatorId != creatorId) {
+        throw Exception('Only the club owner can change privacy');
+      }
+
+      await _firestore.collection(_collection).doc(clubId).update({
+        'isPrivate': isPrivate,
+      });
+    } catch (e) {
+      debugPrint('ClubsRepository.setClubPrivacy: $e');
+      if (e is Exception) rethrow;
+      throw Exception('Failed to update club privacy: $e');
+    }
+  }
+
   /// Create a new club (Premium only)
   Future<String> createClub({
     required String name,

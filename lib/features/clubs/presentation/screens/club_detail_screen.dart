@@ -51,14 +51,20 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     required BookClub? club,
     required String? currentUserId,
     required bool showLeaveInMenu,
+    required bool isClubOwner,
     VoidCallback? onLeaveClub,
     VoidCallback? onShareInvite,
+    VoidCallback? onTogglePrivacy,
   }) {
     final theme = Theme.of(context);
     final showShare = club != null &&
         onShareInvite != null &&
         canShareClubInvite(club, currentUserId);
-    final showMenu = showShare || (showLeaveInMenu && onLeaveClub != null);
+    final showPrivacyToggle =
+        isClubOwner && club != null && onTogglePrivacy != null;
+    final showMenu = showShare ||
+        showPrivacyToggle ||
+        (showLeaveInMenu && onLeaveClub != null);
 
     return buildDetailScreenAppBar(
       context,
@@ -101,6 +107,29 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                         ],
                       ),
                     ),
+                  if (showPrivacyToggle)
+                    PopupMenuItem<String>(
+                      value: 'privacy',
+                      child: Row(
+                        children: [
+                          Icon(
+                            club!.isPrivate
+                                ? Icons.public_rounded
+                                : Icons.lock_outline_rounded,
+                            size: 20,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            club.isPrivate ? t.makeClubPublic : t.makeClubPrivate,
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   if (showLeaveInMenu && onLeaveClub != null)
                     PopupMenuItem<String>(
                       value: 'leave',
@@ -126,6 +155,8 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                 onSelected: (value) {
                   if (value == 'share') {
                     onShareInvite?.call();
+                  } else if (value == 'privacy') {
+                    onTogglePrivacy?.call();
                   } else if (value == 'leave') {
                     onLeaveClub?.call();
                   }
@@ -140,6 +171,95 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     final t = AppStrings.get(ref.read(localeProvider));
     try {
       await shareClubInvite(club: club, strings: t);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleTogglePrivacy(BookClub club) async {
+    final user = ref.read(currentUserProvider);
+    if (user == null || user.uid != club.creatorId) return;
+
+    final t = AppStrings.get(ref.read(localeProvider));
+    final makePrivate = !club.isPrivate;
+
+    try {
+      await ref.read(clubsRepositoryProvider).setClubPrivacy(
+            clubId: club.id,
+            creatorId: user.uid,
+            isPrivate: makePrivate,
+          );
+      ref.invalidate(clubDetailProvider(widget.clubId));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            makePrivate ? t.clubPrivacyNowPrivate : t.clubPrivacyNowPublic,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleKickMember(BookClub club, String memberId) async {
+    final user = ref.read(currentUserProvider);
+    if (user == null || user.uid != club.creatorId) return;
+    if (memberId == club.creatorId) return;
+
+    final t = AppStrings.get(ref.read(localeProvider));
+    final memberName =
+        ref.read(userDataByIdProvider(memberId)).valueOrNull?.displayName?.trim();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t.kickMemberTitle),
+        content: Text(t.kickMemberConfirm(memberName ?? t.members)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: Text(t.kickMember),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await ref.read(clubsRepositoryProvider).kickMember(
+            clubId: club.id,
+            creatorId: user.uid,
+            memberId: memberId,
+          );
+      ref.invalidate(clubDetailProvider(widget.clubId));
+      if (!mounted) return;
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.memberKicked)),
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -290,9 +410,13 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     final currentUser = ref.watch(currentUserProvider);
 
     final clubForMenu = clubAsync.valueOrNull;
+    final isClubOwner = currentUser != null &&
+        clubForMenu != null &&
+        clubForMenu.creatorId == currentUser.uid;
     final showLeaveInMenu = currentUser != null &&
         clubForMenu != null &&
-        clubForMenu.memberIds.contains(currentUser.uid);
+        clubForMenu.memberIds.contains(currentUser.uid) &&
+        !isClubOwner;
     final canShare = clubForMenu != null &&
         canShareClubInvite(clubForMenu, currentUser?.uid);
 
@@ -303,10 +427,14 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
         t,
         club: clubForMenu,
         currentUserId: currentUser?.uid,
+        isClubOwner: isClubOwner,
         showLeaveInMenu: showLeaveInMenu,
         onLeaveClub:
             showLeaveInMenu ? () => _handleJoinLeave(clubForMenu) : null,
         onShareInvite: canShare ? () => _shareClubInvite(clubForMenu) : null,
+        onTogglePrivacy: isClubOwner && clubForMenu != null
+            ? () => _handleTogglePrivacy(clubForMenu)
+            : null,
       ),
       body: clubAsync.when(
         data: (BookClub? club) {
@@ -348,7 +476,15 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _ClubHeader(club: club, t: t),
+                              _ClubHeader(
+                                club: club,
+                                t: t,
+                                currentUserId: currentUser?.uid,
+                                onKickMember: isClubOwner
+                                    ? (memberId) =>
+                                        _handleKickMember(club, memberId)
+                                    : null,
+                              ),
                               if (canShareClubInvite(club, currentUser?.uid) ||
                                   !isMember)
                                 Padding(
@@ -676,8 +812,11 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
 void _showClubMembersDialog(
   BuildContext context,
   BookClub club,
-  AppStrings t,
-) {
+  AppStrings t, {
+  required String creatorId,
+  Future<void> Function(String memberId)? onKickMember,
+}) {
+  final canKick = onKickMember != null;
   showDialog<void>(
     context: context,
     builder: (dialogContext) {
@@ -720,7 +859,14 @@ void _showClubMembersDialog(
                   separatorBuilder: (_, __) => const SizedBox(height: 4),
                   itemBuilder: (ctx, index) {
                     final memberId = club.memberIds[index];
-                    return _ClubMemberDialogRow(memberId: memberId);
+                    return _ClubMemberDialogRow(
+                      memberId: memberId,
+                      creatorId: creatorId,
+                      canKick: canKick && memberId != creatorId,
+                      onKick: onKickMember,
+                      ownerBadgeLabel: t.clubOwnerBadge,
+                      kickLabel: t.kickMember,
+                    );
                   },
                 ),
               ),
@@ -733,9 +879,21 @@ void _showClubMembersDialog(
 }
 
 class _ClubMemberDialogRow extends ConsumerWidget {
-  const _ClubMemberDialogRow({required this.memberId});
+  const _ClubMemberDialogRow({
+    required this.memberId,
+    required this.creatorId,
+    required this.canKick,
+    required this.ownerBadgeLabel,
+    required this.kickLabel,
+    this.onKick,
+  });
 
   final String memberId;
+  final String creatorId;
+  final bool canKick;
+  final String ownerBadgeLabel;
+  final String kickLabel;
+  final Future<void> Function(String memberId)? onKick;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -743,6 +901,7 @@ class _ClubMemberDialogRow extends ConsumerWidget {
     final name = _displayNameForMember(user);
     final photoUrl = user?.photoUrl;
     final isPremium = user?.isPremium ?? false;
+    final isOwner = memberId == creatorId;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -766,6 +925,25 @@ class _ClubMemberDialogRow extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (isOwner) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      ownerBadgeLabel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ),
+                  ),
+                ],
                 if (isPremium) ...[
                   const SizedBox(width: 6),
                   const PremiumBadgeInline(size: 18),
@@ -773,6 +951,16 @@ class _ClubMemberDialogRow extends ConsumerWidget {
               ],
             ),
           ),
+          if (canKick && onKick != null)
+            IconButton(
+              tooltip: kickLabel,
+              icon: Icon(
+                Icons.person_remove_outlined,
+                color: Theme.of(context).colorScheme.error,
+                size: 22,
+              ),
+              onPressed: () => onKick!(memberId),
+            ),
         ],
       ),
     );
@@ -828,10 +1016,17 @@ class _MemberStackSlot extends ConsumerWidget {
 }
 
 class _ClubMembersPreview extends ConsumerWidget {
-  const _ClubMembersPreview({required this.club, required this.t});
+  const _ClubMembersPreview({
+    required this.club,
+    required this.t,
+    this.currentUserId,
+    this.onKickMember,
+  });
 
   final BookClub club;
   final AppStrings t;
+  final String? currentUserId;
+  final Future<void> Function(String memberId)? onKickMember;
 
   /// 24×24 logical px faces (radius 12), with slight horizontal overlap.
   static const double _avatarRadius = 12;
@@ -854,7 +1049,13 @@ class _ClubMembersPreview extends ConsumerWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => _showClubMembersDialog(context, club, t),
+        onTap: () => _showClubMembersDialog(
+          context,
+          club,
+          t,
+          creatorId: club.creatorId,
+          onKickMember: onKickMember,
+        ),
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
@@ -904,10 +1105,17 @@ class _ClubMembersPreview extends ConsumerWidget {
 }
 
 class _ClubHeader extends ConsumerWidget {
-  const _ClubHeader({required this.club, required this.t});
+  const _ClubHeader({
+    required this.club,
+    required this.t,
+    this.currentUserId,
+    this.onKickMember,
+  });
 
   final BookClub club;
   final AppStrings t;
+  final String? currentUserId;
+  final Future<void> Function(String memberId)? onKickMember;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -985,7 +1193,12 @@ class _ClubHeader extends ConsumerWidget {
                         ),
                       ],
                       const SizedBox(height: 8),
-                      _ClubMembersPreview(club: club, t: t),
+                      _ClubMembersPreview(
+                        club: club,
+                        t: t,
+                        currentUserId: currentUserId,
+                        onKickMember: onKickMember,
+                      ),
                     ],
                   ),
                 ),

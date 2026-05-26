@@ -309,6 +309,15 @@ abstract class AppStrings {
   String get clubDetails;
   String get joinClub;
   String get leaveClub;
+  String get kickMember;
+  String get kickMemberTitle;
+  String kickMemberConfirm(String memberName);
+  String get memberKicked;
+  String get makeClubPrivate;
+  String get makeClubPublic;
+  String get clubPrivacyNowPrivate;
+  String get clubPrivacyNowPublic;
+  String get clubOwnerBadge;
   String get shareClubInvite;
   String get clubInviteShareSubject;
   String clubInviteShareMessage(String clubName, String inviteLink);
@@ -1031,6 +1040,25 @@ class _AppStringsEn extends AppStrings {
   String get joinClub => 'Join club';
   @override
   String get leaveClub => 'Leave club';
+  @override
+  String get kickMember => 'Remove member';
+  @override
+  String get kickMemberTitle => 'Remove member?';
+  @override
+  String kickMemberConfirm(String memberName) =>
+      'Remove $memberName from this club? They can rejoin with an invite if the club is public.';
+  @override
+  String get memberKicked => 'Member removed';
+  @override
+  String get makeClubPrivate => 'Make club private';
+  @override
+  String get makeClubPublic => 'Make club public';
+  @override
+  String get clubPrivacyNowPrivate => 'Club is now private';
+  @override
+  String get clubPrivacyNowPublic => 'Club is now public';
+  @override
+  String get clubOwnerBadge => 'Owner';
   @override
   String get shareClubInvite => 'Share invite';
   @override
@@ -1861,6 +1889,25 @@ class _AppStringsAr extends AppStrings {
   String get joinClub => 'انضم للنادي';
   @override
   String get leaveClub => 'مغادرة النادي';
+  @override
+  String get kickMember => 'إزالة عضو';
+  @override
+  String get kickMemberTitle => 'إزالة العضو؟';
+  @override
+  String kickMemberConfirm(String memberName) =>
+      'إزالة $memberName من هذا النادي؟ يمكنه الانضمام مجدداً عبر دعوة إذا كان النادي عاماً.';
+  @override
+  String get memberKicked => 'تمت إزالة العضو';
+  @override
+  String get makeClubPrivate => 'جعل النادي خاصاً';
+  @override
+  String get makeClubPublic => 'جعل النادي عاماً';
+  @override
+  String get clubPrivacyNowPrivate => 'النادي أصبح خاصاً';
+  @override
+  String get clubPrivacyNowPublic => 'النادي أصبح عاماً';
+  @override
+  String get clubOwnerBadge => 'المالك';
   @override
   String get shareClubInvite => 'مشاركة الدعوة';
   @override
