@@ -80,6 +80,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (_messageController.text.trim().isEmpty || _isSending) return;
 
     final user = ref.read(currentUserProvider);
+    final userData = ref.read(currentUserDataProvider).valueOrNull;
     final conversationAsync = ref.read(conversationDetailProvider(widget.conversationId));
     final t = AppStrings.get(ref.read(localeProvider));
 
@@ -90,6 +91,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final text = _messageController.text.trim();
     final receiverId = conversation.getOtherUserId(user.uid);
+    final senderName = userData?.displayName?.trim().isNotEmpty == true
+        ? userData!.displayName!
+        : (user.phoneNumber ?? 'User');
 
     // Clear field immediately for better UX
     _messageController.clear();
@@ -106,6 +110,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       senderId: user.uid,
       receiverId: receiverId,
       text: text,
+      senderName: senderName,
+      senderPhotoURL: userData?.photoUrl,
     )
         .timeout(
       const Duration(seconds: 10),
@@ -160,11 +166,39 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _acceptSwapRequest() async {
     if (_isAccepting) return;
     final t = AppStrings.get(ref.read(localeProvider));
+    final user = ref.read(currentUserProvider);
+    final userData = ref.read(currentUserDataProvider).valueOrNull;
+    if (user == null || userData == null) return;
+
     setState(() => _isAccepting = true);
     try {
-      await ref.read(messagingRepositoryProvider).acceptConversation(widget.conversationId);
+      final swapRequest = await ref.read(
+        swapRequestByConversationIdProvider(widget.conversationId).future,
+      );
+      final ownerName = userData.displayName?.trim().isNotEmpty == true
+          ? userData.displayName!
+          : (user.phoneNumber ?? 'User');
+
+      if (swapRequest != null) {
+        await ref.read(swapRequestsRepositoryProvider).acceptRequest(
+              requestId: swapRequest.id,
+              conversationId: widget.conversationId,
+              requesterId: swapRequest.requesterId,
+              ownerName: ownerName,
+              ownerPhotoURL: userData.photoUrl,
+              bookTitle: swapRequest.requestedBookTitle,
+            );
+      } else {
+        await ref
+            .read(messagingRepositoryProvider)
+            .acceptConversation(widget.conversationId);
+      }
+
       if (mounted) {
         ref.invalidate(conversationDetailProvider(widget.conversationId));
+        ref.invalidate(
+          swapRequestByConversationIdProvider(widget.conversationId),
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(t.chatSwapAcceptedSnack)),
         );

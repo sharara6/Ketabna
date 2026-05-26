@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ketabna/features/messaging/domain/models/conversation_model.dart';
 import 'package:ketabna/features/messaging/domain/models/message_model.dart';
+import 'package:ketabna/features/notifications/data/repositories/notifications_repository.dart';
 
 final messagingRepositoryProvider = Provider<MessagingRepository>((ref) {
   return MessagingRepository(FirebaseFirestore.instance);
@@ -10,6 +13,7 @@ final messagingRepositoryProvider = Provider<MessagingRepository>((ref) {
 
 class MessagingRepository {
   final FirebaseFirestore _firestore;
+  final _notifications = NotificationsRepository(FirebaseFirestore.instance);
 
   MessagingRepository(this._firestore);
 
@@ -177,6 +181,8 @@ class MessagingRepository {
     required String receiverId,
     required String text,
     String? imageURL,
+    String? senderName,
+    String? senderPhotoURL,
   }) async {
     try {
       final docRef = _firestore.collection('messages').doc();
@@ -195,6 +201,17 @@ class MessagingRepository {
 
       // Send message
       await docRef.set(message.toMap());
+
+      // Notify the receiver (fire-and-forget; non-critical)
+      if (senderName != null) {
+        unawaited(_notifications.notifyNewMessage(
+          recipientId: receiverId,
+          senderName: senderName,
+          senderPhotoURL: senderPhotoURL,
+          conversationId: conversationId,
+          messagePreview: imageURL != null ? '📷 Photo' : text,
+        ));
+      }
 
       final convRef = _firestore.collection('conversations').doc(conversationId);
       await convRef.update({
@@ -285,8 +302,10 @@ class MessagingRepository {
   }
 
   /// Find existing conversation or create a new one, then return conversation ID.
-  /// For swap request from book detail: pass [initialMessages] (EN + AR), [requestedBookId],
-  /// [requestedBookTitle], [offeredBookTitles] to create a pending swap and send both messages.
+  ///
+  /// Swap context: pass [requestedBookId] / [requestedBookTitle] and [offeredBookTitles].
+  /// Set [accepted] to `false` when the requester opens a pending swap chat; pass `true`
+  /// when the owner accepts (see swap request detail screen).
   Future<String> startOrOpenConversation({
     required String currentUserId,
     required String currentUserName,
@@ -301,6 +320,7 @@ class MessagingRepository {
     String? requestedBookId,
     String? requestedBookTitle,
     List<String>? offeredBookTitles,
+    bool? accepted,
   }) async {
     try {
       final existing = await findConversationBetweenUsers(
@@ -317,6 +337,8 @@ class MessagingRepository {
                 senderId: currentUserId,
                 receiverId: otherUserId,
                 text: text,
+                senderName: currentUserName,
+                senderPhotoURL: currentUserPhoto,
               );
             }
           }
@@ -326,14 +348,19 @@ class MessagingRepository {
             senderId: currentUserId,
             receiverId: otherUserId,
             text: initialMessage,
+            senderName: currentUserName,
+            senderPhotoURL: currentUserPhoto,
           );
         }
         return existing.id;
       }
 
-      final isSwapRequest = initialMessages != null &&
-          (requestedBookId != null || requestedBookTitle != null) &&
+      final hasSwapContext =
+          (requestedBookId != null && requestedBookId.isNotEmpty) ||
+          (requestedBookTitle != null && requestedBookTitle.isNotEmpty);
+      final isSwapConversation = hasSwapContext &&
           (offeredBookTitles == null || offeredBookTitles.isNotEmpty);
+      final conversationAccepted = accepted ?? !isSwapConversation;
       final firstMessage = (initialMessages != null && initialMessages.isNotEmpty)
           ? initialMessages.first
           : (initialMessage ?? '');
@@ -348,8 +375,8 @@ class MessagingRepository {
         user2Photo: otherUserPhoto,
         user2IsPremium: otherUserIsPremium,
         initialMessage: firstMessage,
-        accepted: !isSwapRequest,
-        requesterId: isSwapRequest ? currentUserId : null,
+        accepted: conversationAccepted,
+        requesterId: isSwapConversation ? currentUserId : null,
         requestedBookId: requestedBookId,
         requestedBookTitle: requestedBookTitle,
         offeredBookTitles: offeredBookTitles,
@@ -363,6 +390,8 @@ class MessagingRepository {
               senderId: currentUserId,
               receiverId: otherUserId,
               text: text,
+              senderName: currentUserName,
+              senderPhotoURL: currentUserPhoto,
             );
           }
         }
@@ -372,6 +401,8 @@ class MessagingRepository {
           senderId: currentUserId,
           receiverId: otherUserId,
           text: initialMessage,
+          senderName: currentUserName,
+          senderPhotoURL: currentUserPhoto,
         );
       }
 

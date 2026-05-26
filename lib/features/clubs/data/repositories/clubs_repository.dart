@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ketabna/features/clubs/domain/models/book_club_model.dart';
 import 'package:ketabna/features/clubs/domain/models/discussion_model.dart';
 import 'package:ketabna/features/clubs/domain/models/reply_model.dart';
+import 'package:ketabna/features/notifications/data/repositories/notifications_repository.dart';
 
 final clubsRepositoryProvider = Provider<ClubsRepository>((ref) {
   return ClubsRepository(FirebaseFirestore.instance);
@@ -12,6 +15,7 @@ final clubsRepositoryProvider = Provider<ClubsRepository>((ref) {
 
 class ClubsRepository {
   final FirebaseFirestore _firestore;
+  final _notifications = NotificationsRepository(FirebaseFirestore.instance);
   static const String _collection = 'bookClubs';
 
   ClubsRepository(this._firestore);
@@ -278,9 +282,32 @@ class ClubsRepository {
       await docRef.set(discussion.toMap());
 
       // Update club's lastActivityAt
-      await _firestore.collection(_collection).doc(clubId).update({
-        'lastActivityAt': Timestamp.fromDate(now),
-      });
+      final clubRef = _firestore.collection(_collection).doc(clubId);
+      await clubRef.update({'lastActivityAt': Timestamp.fromDate(now)});
+
+      // Notify all club members except the author (fire-and-forget)
+      unawaited(() async {
+        try {
+          final clubSnap = await clubRef.get();
+          if (clubSnap.exists) {
+            final memberIds =
+                List<String>.from(clubSnap.data()?['memberIds'] ?? []);
+            final clubName = clubSnap.data()?['name'] as String? ?? '';
+            await _notifications.notifyNewDiscussion(
+              memberIds: memberIds,
+              authorId: authorId,
+              authorName: authorName,
+              authorPhotoURL: authorPhotoURL,
+              clubId: clubId,
+              clubName: clubName,
+              discussionId: docRef.id,
+              contentPreview: content,
+            );
+          }
+        } catch (e) {
+          debugPrint('ClubsRepository.createDiscussion notify: $e');
+        }
+      }());
 
       return docRef.id;
     } catch (e) {
@@ -376,9 +403,32 @@ class ClubsRepository {
       await docRef.set(reply.toMap());
 
       // Update discussion's repliesCount
-      await _firestore.collection('discussions').doc(discussionId).update({
-        'repliesCount': FieldValue.increment(1),
-      });
+      final discussionRef = _firestore.collection('discussions').doc(discussionId);
+      await discussionRef.update({'repliesCount': FieldValue.increment(1)});
+
+      // Notify discussion author if they're not the one replying (fire-and-forget)
+      unawaited(() async {
+        try {
+          final discSnap = await discussionRef.get();
+          if (discSnap.exists) {
+            final discAuthorId = discSnap.data()?['authorId'] as String? ?? '';
+            final clubId = discSnap.data()?['clubId'] as String? ?? '';
+            if (discAuthorId.isNotEmpty && discAuthorId != authorId) {
+              await _notifications.notifyNewReply(
+                recipientId: discAuthorId,
+                authorId: authorId,
+                authorName: authorName,
+                authorPhotoURL: authorPhotoURL,
+                clubId: clubId,
+                discussionId: discussionId,
+                contentPreview: content,
+              );
+            }
+          }
+        } catch (e) {
+          debugPrint('ClubsRepository.createReply notify: $e');
+        }
+      }());
 
       return docRef.id;
     } catch (e) {

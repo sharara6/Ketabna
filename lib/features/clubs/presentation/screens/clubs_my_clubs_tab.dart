@@ -184,20 +184,23 @@ class _MyClubsHorizontalSection extends StatelessWidget {
                     ),
                   ),
                 )
-              : ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.screenHorizontal,
-                    0,
-                    AppSpacing.screenHorizontal,
-                    14,
+              : SizedBox(
+                  height: ClubStripCard.stripHeight,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      AppSpacing.screenHorizontal,
+                      0,
+                      AppSpacing.screenHorizontal,
+                      0,
+                    ),
+                    clipBehavior: Clip.none,
+                    itemCount: clubs.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) {
+                      return ClubStripCard(club: clubs[index]);
+                    },
                   ),
-                  clipBehavior: Clip.none,
-                  itemCount: clubs.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) {
-                    return ClubStripCard(club: clubs[index]);
-                  },
                 ),
         ),
       ],
@@ -233,18 +236,24 @@ class _MyClubsHorizontalSectionSkeleton extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.screenHorizontal,
-              0,
-              AppSpacing.screenHorizontal,
-              14,
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SizedBox(
+              height: ClubStripCard.stripHeight,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.screenHorizontal,
+                  0,
+                  AppSpacing.screenHorizontal,
+                  0,
+                ),
+                clipBehavior: Clip.none,
+                itemCount: 4,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, __) => const ClubStripCardSkeleton(),
+              ),
             ),
-            clipBehavior: Clip.none,
-            itemCount: 4,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (_, __) => const ClubStripCardSkeleton(),
           ),
         ),
       ],
