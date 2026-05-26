@@ -17,6 +17,8 @@ import 'package:ketabna/features/books/presentation/providers/books_provider.dar
 import 'package:ketabna/features/messaging/data/repositories/messaging_repository.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
+import 'package:ketabna/features/moderation/domain/models/report_context_type.dart';
+import 'package:ketabna/features/moderation/presentation/widgets/user_safety_menu_button.dart';
 
 Future<void> _toggleOwnerBookAvailability(
   BuildContext context,
@@ -130,13 +132,23 @@ class BookDetailScreen extends ConsumerWidget {
         actions: [
           ...bookAsync.maybeWhen(
             data: (BookModel? book) {
-              if (book == null ||
-                  currentUser == null ||
-                  currentUser.uid != book.ownerId) {
+              if (book == null || currentUser == null) {
                 return <Widget>[];
               }
+              if (currentUser.uid == book.ownerId) {
+                return [
+                  _BookOwnerAppBarMenu(book: book, t: t),
+                ];
+              }
               return [
-                _BookOwnerAppBarMenu(book: book, t: t),
+                UserSafetyMenuButton(
+                  targetUserId: book.ownerId,
+                  targetDisplayName: book.ownerName,
+                  targetPhotoUrl: book.ownerPhotoURL,
+                  contextType: ReportContextType.book,
+                  contextId: book.id,
+                  onBlocked: () => context.pop(),
+                ),
               ];
             },
             orElse: () => <Widget>[],

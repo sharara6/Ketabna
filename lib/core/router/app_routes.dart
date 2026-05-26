@@ -54,4 +54,7 @@ abstract class AppRoutes {
   /// Chat screen path; use chat(id) for full path.
   static const String chatPath = '/chat';
   static String chat(String conversationId) => '$chatPath/$conversationId';
+
+  /// Blocked users management (profile menu).
+  static const String blockedUsers = '/profile/blocked-users';
 }

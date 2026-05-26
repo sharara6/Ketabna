@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ketabna/features/auth/presentation/providers/auth_provider.dart';
+import 'package:ketabna/features/moderation/presentation/providers/moderation_provider.dart';
 import 'package:ketabna/features/swap_requests/data/repositories/swap_requests_repository.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
 
@@ -33,14 +34,25 @@ final swapRequestProvider = StreamProvider.family<SwapRequestModel?, String>((re
 final receivedRequestsProvider = StreamProvider<List<SwapRequestModel>>((ref) {
   final user = ref.watch(currentUserProvider);
   if (user == null) return Stream.value([]);
-  return ref.read(swapRequestsRepositoryProvider).streamReceivedRequests(user.uid);
+  final blockedIds = ref.watch(blockedUserIdsProvider).valueOrNull ?? {};
+  return ref
+      .read(swapRequestsRepositoryProvider)
+      .streamReceivedRequests(user.uid)
+      .map((list) => list
+          .where((r) => !blockedIds.contains(r.requesterId))
+          .toList());
 });
 
 /// Stream of requests sent by current user (requesterId == current user).
 final sentRequestsProvider = StreamProvider<List<SwapRequestModel>>((ref) {
   final user = ref.watch(currentUserProvider);
   if (user == null) return Stream.value([]);
-  return ref.read(swapRequestsRepositoryProvider).streamSentRequests(user.uid);
+  final blockedIds = ref.watch(blockedUserIdsProvider).valueOrNull ?? {};
+  return ref
+      .read(swapRequestsRepositoryProvider)
+      .streamSentRequests(user.uid)
+      .map((list) =>
+          list.where((r) => !blockedIds.contains(r.ownerId)).toList());
 });
 
 /// Pending received count (for Requests tab badge).

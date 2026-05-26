@@ -16,6 +16,10 @@ import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
 import 'package:ketabna/features/swap_requests/presentation/widgets/swap_pair_avatars.dart';
 import 'package:ketabna/features/swap_requests/presentation/widgets/swap_request_status_chip.dart';
+import 'package:ketabna/features/moderation/data/repositories/block_repository.dart';
+import 'package:ketabna/features/moderation/domain/models/report_context_type.dart';
+import 'package:ketabna/features/moderation/presentation/providers/moderation_provider.dart';
+import 'package:ketabna/features/moderation/presentation/widgets/report_user_sheet.dart';
 
 class SwapRequestDetailScreen extends ConsumerStatefulWidget {
   const SwapRequestDetailScreen({super.key, required this.requestId});
@@ -29,6 +33,61 @@ class SwapRequestDetailScreen extends ConsumerStatefulWidget {
 
 class _SwapRequestDetailScreenState extends ConsumerState<SwapRequestDetailScreen> {
   bool _cancellingSwap = false;
+
+  Future<void> _blockOtherUser({
+    required String otherId,
+    required String otherName,
+    String? otherPhoto,
+    required AppStrings t,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t.blockUser),
+        content: Text(t.blockUserConfirm(otherName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            child: Text(t.blockUser),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+
+    try {
+      await ref.read(blockRepositoryProvider).blockUser(
+            blockerId: user.uid,
+            blockedUserId: otherId,
+            displayName: otherName,
+            photoUrl: otherPhoto,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.userBlocked)),
+      );
+      context.pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
 
   Future<void> _runCancelSwap(SwapRequestModel request) async {
     if (_cancellingSwap) return;
@@ -94,7 +153,14 @@ class _SwapRequestDetailScreenState extends ConsumerState<SwapRequestDetailScree
     final showCancelSwap = accepted;
 
     Widget? trailing;
-    if (canAccess && (showOpenChat || showCancelSwap)) {
+    if (canAccess) {
+      final r = request!;
+      final u = uid!;
+      final otherId = u == r.ownerId ? r.requesterId : r.ownerId;
+      final otherName = u == r.ownerId ? r.requesterName : r.ownerName;
+      final otherPhoto = u == r.ownerId ? r.requesterPhoto : r.ownerPhoto;
+      final isOtherBlocked = ref.watch(isUserBlockedProvider(otherId));
+
       trailing = _cancellingSwap
           ? const Padding(
               padding: EdgeInsetsDirectional.only(end: 8),
@@ -108,16 +174,69 @@ class _SwapRequestDetailScreenState extends ConsumerState<SwapRequestDetailScree
             )
           : PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert),
-              onSelected: (value) {
-                if (value == 'chat' && showOpenChat) {
-                  context.push(AppRoutes.chat(request.conversationId!));
+              onSelected: (value) async {
+                if (value == 'report') {
+                  final submitted = await showReportUserSheet(
+                    context: context,
+                    ref: ref,
+                    reportedUserId: otherId,
+                    reportedUserName: otherName,
+                    contextType: ReportContextType.swapRequest,
+                    contextId: r.id,
+                  );
+                  if (submitted && mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(t.reportSubmitted)),
+                    );
+                  }
+                } else if (value == 'block') {
+                  await _blockOtherUser(
+                    otherId: otherId,
+                    otherName: otherName,
+                    otherPhoto: otherPhoto,
+                    t: t,
+                  );
+                } else if (value == 'chat' && showOpenChat) {
+                  context.push(AppRoutes.chat(r.conversationId!));
                 } else if (value == 'cancel') {
-                  _runCancelSwap(request);
+                  _runCancelSwap(r);
                 }
               },
               itemBuilder: (ctx) {
                 final scheme = Theme.of(ctx).colorScheme;
                 return <PopupMenuEntry<String>>[
+                  PopupMenuItem<String>(
+                    value: 'report',
+                    child: Row(
+                      children: [
+                        Icon(Icons.flag_outlined,
+                            size: 20, color: scheme.onSurface),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(t.reportUser)),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'block',
+                    enabled: !isOtherBlocked,
+                    child: Row(
+                      children: [
+                        Icon(Icons.block, size: 20, color: scheme.error),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            isOtherBlocked ? t.userAlreadyBlocked : t.blockUser,
+                            style: TextStyle(
+                              color: scheme.error,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (showOpenChat || showCancelSwap)
+                    const PopupMenuDivider(),
                   if (showOpenChat)
                     PopupMenuItem<String>(
                       value: 'chat',

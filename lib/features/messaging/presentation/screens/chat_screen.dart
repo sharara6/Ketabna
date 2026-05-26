@@ -16,6 +16,9 @@ import 'package:ketabna/features/messaging/domain/models/message_model.dart';
 import 'package:ketabna/features/messaging/presentation/providers/messaging_provider.dart';
 import 'package:ketabna/features/swap_requests/domain/models/swap_request_model.dart';
 import 'package:ketabna/features/swap_requests/presentation/providers/swap_requests_provider.dart';
+import 'package:ketabna/features/moderation/domain/models/report_context_type.dart';
+import 'package:ketabna/features/moderation/presentation/providers/moderation_provider.dart';
+import 'package:ketabna/features/moderation/presentation/widgets/user_safety_menu_button.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -91,6 +94,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final text = _messageController.text.trim();
     final receiverId = conversation.getOtherUserId(user.uid);
+    if (ref.read(isUserBlockedProvider(receiverId))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.cannotMessageBlockedUser)),
+      );
+      return;
+    }
     final senderName = userData?.displayName?.trim().isNotEmpty == true
         ? userData!.displayName!
         : (user.phoneNumber ?? 'User');
@@ -313,6 +322,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           error: (_, __) => Text(t.chatScreenTitle),
         ),
         centerTitle: false,
+        actions: [
+          conversationAsync.maybeWhen(
+            data: (conversation) {
+              if (conversation == null || user == null) {
+                return const SizedBox.shrink();
+              }
+              final otherUserId = conversation.getOtherUserId(user.uid);
+              final otherUserName = conversation.getOtherUserName(user.uid);
+              final storedPhoto = conversation.getOtherUserPhoto(user.uid);
+              return UserSafetyMenuButton(
+                targetUserId: otherUserId,
+                targetDisplayName: otherUserName,
+                targetPhotoUrl: storedPhoto,
+                contextType: ReportContextType.chat,
+                contextId: widget.conversationId,
+                onBlocked: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go(AppRoutes.conversations);
+                  }
+                },
+              );
+            },
+            orElse: () => const SizedBox.shrink(),
+          ),
+        ],
       ),
       body: conversationAsync.when(
         data: (conversation) {
